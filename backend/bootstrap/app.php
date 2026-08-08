@@ -6,11 +6,14 @@ use App\Http\Middleware\RequirePlatformAdmin;
 use App\Http\Middleware\RequireTenantMembership;
 use App\Http\Middleware\ResolveTenantFromHost;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -36,6 +39,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->appendToGroup('api', GenerateRequestId::class);
+
+        // D-025: owner panel uses Sanctum session cookies. Add stateful and session
+        // middleware to the `api` group so the SPA can authenticate via cookies.
+        $middleware->appendToGroup('api', EnsureFrontendRequestsAreStateful::class);
+        $middleware->appendToGroup('api', EncryptCookies::class);
+        $middleware->appendToGroup('api', StartSession::class);
 
         // D-013: tenant resolution and membership enforcement MUST run before
         // route-model binding (`SubstituteBindings`), otherwise bound tenant-
