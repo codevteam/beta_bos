@@ -2,14 +2,14 @@
 
 > **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۰۸:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
 > سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAtomicityTest` شامل
-> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۴۵ تست و ۳۹۲ assertion** به‌همراه
-> `pint --test` سبز است. مرحلهٔ فعال، **پنل حداقلی مالک** است؛ storefront، سفارش
-> و پرداخت تا معیار پذیرش این مرحله شروع نمی‌شوند.
+> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۴۷ تست و ۳۹۸ assertion** به‌همراه
+> `pint --test` سبز است. مرحلهٔ فعال، **storefront عمومی** است؛ سفارش و پرداخت
+> تا معیار پذیرش این مرحله شروع نمی‌شوند.
 
-> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۸ (پس از تکمیل پنل حداقلی مالک):** migration
+> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۸ (پس از تکمیل پنل حداقلی مالک و شروع storefront عمومی):** migration
 > `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
-> حاضرند. اجرای پاک `artisan test` اکنون **۱۴۵ پاس و ۳۹۲ assertion** است (شامل تست
-> پذیرش Catalog با **۳ پاس و ۲۴ assertion**، پوشش negative acceptance، delivery
+> حاضرند. اجرای پاک `artisan test` اکنون **۱۴۷ پاس و ۳۹۸ assertion** است (شامل تست
+> پذیرش Catalog با **۵ پاس و ۳۰ assertion**، پوشش negative acceptance، delivery
 > رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست برای CR-004**،
 > **۹ تست برای CR-005** و **۱۲ تست جدید برای پنل مالک**). `pint --test` نیز سبز است.
 > امروز در `backend/` اجرای کامل `artisan test` و `pint --test` تأیید شد. delivery کنترل‌شدهٔ
@@ -24,10 +24,11 @@
 > نامرتبط را نیز موجود نگه می‌دارد؛ بنابراین **گیت Catalog بسته است**.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۰۸  
-**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده و مرحلهٔ فعال پنل حداقلی مالک است.
+**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده و مرحلهٔ فعال storefront عمومی است.
 rollbackهای DB، خطای Storage put false و حذف واقعی فایل همان request پس از rollback
 با Storage fake و assertMissing اثبات شده‌اند. پنل حداقلی مالک با Vue 3 + TypeScript
 تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۱۲ تست backend پاس است.
+API عمومی read-only برای محصولات و دسته‌ها با tenant isolation و mask‌کردن draft/private اضافه شده و ۲ acceptance test آن پاس است.
 **پیشرفت برآوردی MVP:** حدود **۴۵٪** (برآورد، نه معیار پذیرش).
 
 ## هدف غیرقابل‌مذاکره
@@ -106,8 +107,17 @@ storefront، cart، checkout، customer/address، order، payment، shipping، n
 - خانه، فهرست دسته/محصول، جزئیات، تصویر، قیمت و موجودی با یک قالب mobile-first.
 - draft/archived، variant غیرفعال و رسانهٔ خصوصی نمایش داده نشوند.
 - تست visibility و tenant isolation برای هر endpoint عمومی.
+- برای مرحلهٔ بعد، حداقل یک مسیر عمومیِ خواندنی برای home/listing/detail و یک مسیر سادهٔ SEO پایه (title/meta/robots/sitemap) پیاده شود.
 
-**شرط پایان:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند.
+**برنامه عملی مرحله بعد (محدود و قابل اجرا):**
+
+1. یک endpoint عمومیِ خواندنی برای list محصولات active همان tenant اضافه شود.
+2. یک endpoint عمومیِ خواندنی برای detail محصول active همان tenant با variant‌های publishable و media public اضافه شود.
+3. یک endpoint عمومیِ خواندنی برای list دسته‌ها با محصولات active همان tenant اضافه شود.
+4. یک صفحهٔ سادهٔ storefront با Vue 3 + TypeScript یا Blade/SSR اولیه برای نمایش این داده‌ها ایجاد شود.
+5. تست‌های acceptance برای visibility، tenant isolation و عدم نمایش draft/private content افزوده شود.
+
+**شرط پایان:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند و یک صفحهٔ عمومیِ ساده برای مشاهدهٔ محصول و دسته در دسترس است.
 
 ### مرحله ۳ — سفارش و پرداخت (P0؛ معیار اصلی MVP)
 

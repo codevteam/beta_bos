@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\Platform\TenantController;
+use App\Http\Controllers\Api\V1\PublicStorefrontController;
 use App\Http\Controllers\Api\V1\Store\CategoryController;
 use App\Http\Controllers\Api\V1\Store\DomainController;
 use App\Http\Controllers\Api\V1\Store\MediaAssetController;
@@ -37,6 +38,10 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
     Route::post('/auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp');
     Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+
+    Route::get('/public/products', [PublicStorefrontController::class, 'products'])->middleware('tenant.resolve');
+    Route::get('/public/products/{product}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
+    Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware('tenant.resolve');
 
     // ── Authenticated (no tenant resolution) ───────────────────────────────
     Route::get('/me', MeController::class)->middleware('auth:sanctum');

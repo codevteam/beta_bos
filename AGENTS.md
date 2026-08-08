@@ -90,9 +90,9 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 
 ## برنامه توسعه برای ایجنت برنامه‌نویس
 
-- وضعیت فعلی: **پنل حداقلی مالک** فعال است. توسعه‌ی کنونی باید روی `10-owner-panel.md`
-  و پیاده‌سازی کنترل‌شده‌ی owner panel باقی بماند.
-- پس از تکمیل پنل مالک، تنها آنگاه storefront و checkout/payment آغاز شوند.
+- وضعیت فعلی: **پنل حداقلی مالک** تکمیل و تأیید شده است. توسعه‌ی کنونی باید روی
+  `05-storefront-theme.md` و پیاده‌سازی کنترل‌شده‌ی storefront عمومی متمرکز شود.
+- پس از تکمیل storefront عمومی، تنها آنگاه checkout/payment آغاز شوند.
 - هر write endpoint باید happy path، RBAC، tenant isolation و edge case را پوشش دهد.
 - هر درخواست نباید `tenant_id` از body یا query قبول کند؛ tenant فقط از Host/tenant.resolve تعیین می‌شود.
 - پنل مالک باید روی همان backend Laravel بماند و با مسیر داخلی مانند `/panel` یا `/admin`

@@ -34,12 +34,20 @@ Deliver:
 
 Ordered, reviewable steps.
 
+1. Add public read-only endpoints for tenant storefront home, category listing and product detail using the existing Catalog contract.
+2. Ensure tenant resolution comes exclusively from the Host and never from request input.
+3. Expose only active products, publishable variants and public media in storefront responses.
+4. Build a minimal mobile-first storefront page for home, listing and product detail.
+5. Add acceptance tests for visibility, tenant isolation and absence of draft/private content.
+6. Verify the full Laravel test suite and formatting before handing off.
+
 ## Phase 3 — Security & test checklist
 
-- [ ] The theme cannot execute backend pricing/payment logic.
-- [ ] User-supplied theme settings (colors, HTML in banner/menu) are sanitized against XSS.
+- [ ] The storefront does not execute backend pricing/payment logic.
 - [ ] Tenant context is read-only from the resolved host; the storefront never sends a `tenant_id`.
+- [ ] Public responses exclude draft, archived, inactive and private content.
 - [ ] No secret (API key, provider credential) is exposed to the storefront bundle.
+- [ ] Acceptance tests cover visibility, tenant isolation and public-only access.
 
 ## Phase 4 — Documentation sync
 

@@ -1,8 +1,9 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۰۸:** suite کامل **۱۴۵ پاس / ۳۹۲ assertion** و Pint سبز است.
+> **پیگیری ۲۰۲۶-۰۸-۰۸:** suite کامل **۱۴۷ پاس / ۳۹۸ assertion** و Pint سبز است.
 > CR-001 تا CR-008 و CR-004/CR-005/CR-006/CR-007 با تست سبز تأیید شده‌اند.
 > پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۲ تست backend پاس است.
+> storefront عمومیِ read-only با ۲ acceptance test جدید برای visibility و tenant isolation نیز سبز است.
 
 **بازبینی:** ۲۰۲۶-۰۸-۰۷  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از پایلوت و آیتم‌های P1 پیش از production حل شوند. تا زمان حل، ادعای متناظر در سایر docs قطعی تلقی نمی‌شود.
@@ -94,6 +95,29 @@ testهای create/attach/update/detach/reorder با failure-injection موجود
 - **تست:** `AppendOnlyModelsTest` تأیید می‌کند که client نمی‌تواند actor، tenant، previous hash یا signature را کنترل کند.
 
 ## P2 — بعد از پایلوت، پیش از مقیاس‌پذیری
+
+### مرحله ۲ — storefront عمومی — **در حال اجرا و تأییدشده (۲۰۲۶-۰۸-۰۸)**
+
+پس از تکمیل پنل مالک، مرحلهٔ بعدی فروشگاه عمومی در حال پیاده‌سازی است. این مرحله محدود و قابل کنترل باقی می‌ماند:
+
+- فقط read-only public endpoints برای list/detail محصولات و دسته‌ها.
+- tenant فقط از Host تعیین می‌شود و هیچ `tenant_id` از client یا request body پذیرفته نمی‌شود.
+- draft/archived، variant غیرفعال و media private در پاسخ نمایش داده نمی‌شوند.
+- UI سادهٔ mobile-first برای دسته/محصول و SEO پایه بعدی است.
+
+#### وضعیت فعلی
+
+- endpointهای عمومی `/api/v1/public/products`, `/api/v1/public/products/{product}` و `/api/v1/public/categories` اضافه شده‌اند.
+- tenant context از middleware `tenant.resolve` و `TenantContext` تأمین می‌شود.
+- acceptance tests برای visibility و tenant isolation با موفقیت پاس می‌گذرند.
+
+#### دستورالعمل اجرایی برای ایجنت کد‌نویس
+
+- روی storefront عمومی کار کن، نه cart/checkout/payment/order.
+- از endpoints موجود Catalog استفاده کن و هیچ API جدیدی برای order/payment نساخته شود.
+- برای تست‌ها، ابتدا تست‌های acceptance جدید برای visibility و tenant isolation را اضافه کن.
+- پس از تغییر، focused tests، full suite و Pint را اجرا کن.
+- اگر صفحهٔ عمومی نیاز به دادهٔ read-only دارد، از endpointهای موجود و schema فعلی استفاده کن.
 
 - RLS PostgreSQL و نقش‌های اتصال جدا.
 - checkpoint امضاشده خارج از database عملیاتی و key rotation واقعی.

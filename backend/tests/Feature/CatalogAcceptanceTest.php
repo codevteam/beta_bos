@@ -6,6 +6,7 @@ use App\Enums\ProductStatus;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -109,5 +110,41 @@ class CatalogAcceptanceTest extends TestCase
             'sku' => 'CROSS-TENANT',
             'price' => 1_000,
         ], $tokenB)->assertNotFound();
+    }
+
+    public function test_public_storefront_hides_draft_and_private_content(): void
+    {
+        [$tenantA] = $this->setUpTenantMember();
+        $categoryA = Category::factory()->for($tenantA)->create();
+        $draftProduct = Product::factory()->for($tenantA)->for($categoryA)->create(['status' => ProductStatus::Draft]);
+        $activeProduct = Product::factory()->for($tenantA)->for($categoryA)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($activeProduct)->create(['status' => 'active', 'price' => 1_000]);
+
+        $response = $this->tenantRequest('get', '/api/v1/public/products', host: $this->tenantHosts[$tenantA->id])
+            ->assertOk();
+
+        $productIds = array_column($response->json('products'), 'id');
+        $this->assertNotContains($draftProduct->id, $productIds);
+        $this->assertContains($activeProduct->id, $productIds);
+    }
+
+    public function test_public_storefront_respects_tenant_isolation(): void
+    {
+        [$tenantA] = $this->setUpTenantMember();
+        $categoryA = Category::factory()->for($tenantA)->create();
+        $productA = Product::factory()->for($tenantA)->for($categoryA)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($productA)->create(['status' => 'active', 'price' => 1_000]);
+
+        [$tenantB] = $this->setUpTenantMember();
+        $categoryB = Category::factory()->for($tenantB)->create();
+        $productB = Product::factory()->for($tenantB)->for($categoryB)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($productB)->create(['status' => 'active', 'price' => 1_000]);
+
+        $response = $this->tenantRequest('get', '/api/v1/public/products', host: $this->tenantHosts[$tenantA->id])
+            ->assertOk();
+
+        $productIds = array_column($response->json('products'), 'id');
+        $this->assertNotContains($productB->id, $productIds);
+        $this->assertContains($productA->id, $productIds);
     }
 }
