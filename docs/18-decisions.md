@@ -89,6 +89,7 @@
 ### D-013 — تفکیک middleware به چهار لایه
 
 **تصمیم:** چهار middleware جداگانه تعریف شد:
+
 - `tenant.resolve` (`ResolveTenantFromHost`) — host → tenant
 - `platform.admin` (`RequirePlatformAdmin`) — فقط روی `admin.<base-domain>`
 - `tenant.member` (`RequireTenantMembership`) — عضویت فعال الزامی
@@ -107,6 +108,7 @@
 ### D-015 — قرارداد `AuditLogger`
 
 **تصمیم:** یک سرویس `AuditLogger` با متد `log(event, subjectType, subjectId, before, after, request)` پیاده‌سازی شد که:
+
 - `tenant_id` را از `TenantContext` می‌گیرد (nullable برای رویدادهای platform)
 - `actor_id`، `ip` و `request_id` را از request استخراج می‌کند
 
@@ -178,3 +180,31 @@
 
 **دلیل:** نگهداری trail حسابرسی و جلوگیری از حذف ناخواستهٔ دادهٔ فروشگاه. هر تغییر به
 hard delete یا retention باید با تصمیم جدید و سیاست export/delete مرحلهٔ پایلوت همراه باشد.
+
+## ۲۰۲۶-۰۸-۰۸ — تصمیمات جدید پنل مالک و فرانت‌اند
+
+### D-024 — استقرار پنل مالک روی همان backend Laravel
+
+**تصمیم:** پنل مدیریت مالک باید روی همان سرور مرکزی Laravel قرار بگیرد و به صورت
+same-origin تحت یک مسیر داخلی مانند `/panel` یا `/admin` ارائه شود.
+
+**دلیل:** این انتخاب پیچیدگی DNS، TLS و CORS را کاهش می‌دهد و با معماری tenant
+فعلی که صرفاً از Host resolver استفاده می‌کند سازگارتر است. همچنین مدیریت session
+و رابط کاربری پنل کم‌ریسک‌تر می‌شود.
+
+### D-025 — auth پنل مالک با Sanctum session cookie + CSRF
+
+**تصمیم:** برای پنل مالک از `Sanctum` با session cookie و CSRF protection استفاده شود.
+
+**دلیل:** این روش امن‌ترین و سازگارترین راه برای فاز فعلی پنل است. اگر پنل same-origin
+باشد، cookie-based auth تجربهٔ بهتری فراهم می‌کند و نیازی به token-based auth
+stateless ندارد.
+
+### D-026 — شروع با تست‌های API و frontend unit/feature
+
+**تصمیم:** در این فاز frontend را با backend API tests و Vue unit/feature tests شروع کنیم؛
+full browser E2E با Playwright یا Dusk فعلاً ضروری نیست.
+
+**دلیل:** اضافه کردن Chromium و نگهداری E2E کامل در کنار توسعه‌ی سریع پنل، پیچیدگی
+بیش از حد ایجاد می‌کند. مسیر کم‌ریسک‌تر این است که ابتدا جریان اصلی پنل را با
+contract tests و component/unit tests تثبیت کنیم و سپس در صورت نیاز E2E سبک اضافه کنیم.

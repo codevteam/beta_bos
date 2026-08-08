@@ -95,6 +95,9 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 - پس از تکمیل پنل مالک، تنها آنگاه storefront و checkout/payment آغاز شوند.
 - هر write endpoint باید happy path، RBAC، tenant isolation و edge case را پوشش دهد.
 - هر درخواست نباید `tenant_id` از body یا query قبول کند؛ tenant فقط از Host/tenant.resolve تعیین می‌شود.
+- پنل مالک باید روی همان backend Laravel بماند و با مسیر داخلی مانند `/panel` یا `/admin`
+  ارائه شود؛ نیاز به subdomain جدا یا CORS پیچیده ندارد.
+- auth پنل مالک باید با `Sanctum` session cookie و CSRF protection انجام شود.
 - خطاها باید مطابق `docs/21-localization.md` به فارسی نمایش داده شوند.
 - قبل از تحویل هر تغییر، `backend/artisan test` و `backend/vendor/bin/pint --test` باید اجرا شوند.
 - گزارش پیشرفت باید شامل وضعیت تست‌ها، موارد تکمیل‌شده و blockerهای فنی باشد.
