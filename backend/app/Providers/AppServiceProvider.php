@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Providers;
+
+use App\Contracts\HashChainService as HashChainServiceInterface;
+use App\Contracts\IntegritySigner;
+use App\Contracts\SmsProvider;
+use App\Contracts\TenantRepository;
+use App\Infrastructure\Notifications\NullSmsProvider;
+use App\Infrastructure\Persistence\EloquentTenantRepository;
+use App\Infrastructure\Security\Ed25519IntegritySigner;
+use App\Services\DbHashChainService;
+use App\Tenancy\TenantContext;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        $this->app->scoped(TenantContext::class);
+        $this->app->bind(TenantRepository::class, EloquentTenantRepository::class);
+        $this->app->bind(SmsProvider::class, NullSmsProvider::class);
+        $this->app->bind(IntegritySigner::class, Ed25519IntegritySigner::class);
+        $this->app->bind(HashChainServiceInterface::class, DbHashChainService::class);
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->ip().'|'.$request->input('email')));
+        RateLimiter::for('otp', fn (Request $request) => Limit::perMinute(5)->by($request->ip().'|'.$request->input('mobile')));
+    }
+}

@@ -1,0 +1,147 @@
+# دستور کار مدیر پروژه برای توسعهٔ MVP
+
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۰۸:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
+> سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAtomicityTest` شامل
+> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۳۲ تست و ۳۵۲ assertion** به‌همراه
+> `pint --test` سبز است. مرحلهٔ فعال، **پنل حداقلی مالک** است؛ storefront، سفارش
+> و پرداخت تا معیار پذیرش این مرحله شروع نمی‌شوند.
+
+> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۸ (پس از تکمیل proof جبران‌سازی):** migration
+> `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
+> حاضرند. اجرای پاک `artisan test` اکنون **۱۳۲ پاس و ۳۴۷ assertion** است (شامل تست
+> پذیرش Catalog با **۳ پاس و ۲۴ assertion**، پوشش negative acceptance، delivery
+> رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست جدید برای CR-004** و
+> **۴ تست جدید برای CR-005**). `pint --test` نیز سبز است. delivery کنترل‌شدهٔ رسانهٔ
+> public و policy امضاشده/مجازشدهٔ private پیاده شده‌اند. mutationهای Catalog و audit
+> در transaction واحد هستند، جبران storage برای media پیاده شده، مدیریت امن خطا با
+> request ID اضافه شده، و پیکربندی integrity برای production سخت‌گیرانه شد.
+> transactionهای Catalog، rollbackهای audit و بررسی Storage put false در کد وجود
+> دارند و suite کامل سبز است. تست compensation اکنون فایل همان request را با
+> `Storage::fake('local')->assertMissing()` پس از rollback اثبات می‌کند و یک فایل
+> نامرتبط را نیز موجود نگه می‌دارد؛ بنابراین **گیت Catalog بسته است**.
+
+**آخرین بازبینی:** ۲۰۲۶-۰۸-۰۸  
+**وضعیت:** CR-004 و CR-005 بسته‌اند؛ Catalog تا اصلاح proof جبران‌سازی CR-008 باز
+است. rollbackهای DB و خطای Storage put false اثبات شده‌اند، اما حذف واقعی فایل پس
+از rollback هنوز اثبات نشده است.  
+**پیشرفت برآوردی MVP:** حدود **۳۵٪** (برآورد، نه معیار پذیرش).
+
+## هدف غیرقابل‌مذاکره
+
+تا پایان MVP، این مسیر باید کامل شود:
+
+`مالک محصول را ثبت و منتشر می‌کند → مشتری در موبایل محصول را می‌بیند → سبد و checkout را تکمیل می‌کند → پرداخت تأیید می‌شود → مالک سفارش را در پنل پیگیری می‌کند.`
+
+هر کار خارج از این مسیر، تا بعد از پایلوت متوقف است: marketplace، AI، افزونهٔ عمومی، POS، CRM، چندانباره، قیمت‌گذاری پیچیده، قالب‌های چندگانه و حسابداری کامل.
+
+## وضعیت تأییدشدهٔ فعلی
+
+### آماده و تست‌شده
+
+- Identity، Sanctum، OTP و rate limit پایه.
+- Tenant، دامنه، نقش‌ها، تنظیمات فروشگاه، audit و tenant isolation.
+- activity event/hash chain و Ed25519 integrity signer پایه.
+- گیت تاریخی Foundation: **۴۹ تست پاس، ۱۲۲ assertion** و Pint پاس بود؛ وضعیت
+  کامل فعلی در ابتدای همین سند ثبت شده است.
+
+### شروع‌شده اما تکمیل‌نشده
+
+- APIهای عضو-محورِ Category/Product/Variant و attach/detach/reorder رسانه وجود دارند؛
+  lifecycle Catalog به archive محدود است و delete endpoint ندارد.
+- جریان API پذیرش Owner (دسته → محصول draft → variant فعال → دو رسانه → reorder →
+  publish → بازیابی) و audit آن در `CatalogAcceptanceTest` سبز است.
+- `product_media`، redaction audit، factory tenant alignment و persistence append-only
+  با تست پوشش دارند.
+- delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private پیاده و تست شده‌اند.
+- قبل از مرحلهٔ پنل، CR-008 باید update/detach/reorder و پاسخ `Storage::put() = false`
+  را نیز با rollback/compensation واقعی پوشش دهد.
+
+### انجام‌نشده
+
+storefront، cart، checkout، customer/address، order، payment، shipping، notification، پنل سفارش، SEO، export/delete و پایلوت واقعی.
+
+## اصلاحات الزامیِ کشف‌شده در کد
+
+پیش از شروع endpointهای کاتالوگ، `CR-001` تا `CR-003` در `24-code-review-actions.md` باید حل شوند. پیش از staging/pilot نیز `CR-004` تا `CR-007` الزامی‌اند. این موارد بخشی از Definition of Done هستند، نه کارهای اختیاری.
+
+## ترتیب اجرای الزامی
+
+ایجنت نباید یک مرحلهٔ بعدی را تا تکمیل معیار پذیرش مرحلهٔ قبل شروع کند.
+
+### مرحله ۰ — تثبیت کاتالوگ و رسانه (P0)
+
+**هدف:** مالک با API یک دسته، محصول، variant و تصویر محصول بسازد و tenant دیگر به آن دسترسی نداشته باشد.
+
+1. CR-008 را کامل کن: failure audit برای update Category/Product/Variant و detach/
+   reorder media را اضافه و state قبلی DB را اثبات کن.
+2. خروجی `false` از `Storage::put()` را fail امن کن؛ نباید asset یا pivot بسازد.
+3. برای upload، rollback دیتابیس پس از storage write را با `Storage::fake()` و حذف
+   واقعی فقط فایل همان request اثبات کن؛ migration یا پاک‌سازی گسترده ممنوع است.
+4. lifecycle، tenant isolation و delivery موجود نباید regress کنند.
+
+**شرط پایان:** همهٔ acceptanceهای قبلی و failure-injectionهای کامل CR-008 سبز،
+`pint --test` سبز، و در هر failure هیچ mutation ناقص یا فایل orphan جدید باقی نمانده باشد.
+
+### مرحله ۱ — پنل حداقلی مالک (P0)
+
+**هدف:** مالک بدون API client محصول را مدیریت کند.
+
+- Vue 3 + TypeScript: login، فهرست/فرم محصول، variant، تصویر و وضعیت انتشار.
+- فقط UI کاتالوگ؛ dashboard و page builder ممنوع.
+- خطاها طبق `docs/21-localization.md` به فارسی نمایش داده شوند.
+- یک مسیر E2E سبک برای ایجاد و انتشار محصول داشته باش.
+
+**شرط پایان:** Owner محصول دارای variant و تصویر را از پنل ایجاد و منتشر می‌کند.
+
+### مرحله ۲ — storefront عمومی (P0)
+
+**هدف:** مشتری محصول منتشرشده را در دامنهٔ فروشگاه و روی موبایل ببیند.
+
+- APIهای عمومیِ فقط‌خواندنی بساز؛ tenant فقط از Host تعیین شود.
+- خانه، فهرست دسته/محصول، جزئیات، تصویر، قیمت و موجودی با یک قالب mobile-first.
+- draft/archived، variant غیرفعال و رسانهٔ خصوصی نمایش داده نشوند.
+- تست visibility و tenant isolation برای هر endpoint عمومی.
+
+**شرط پایان:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند.
+
+### مرحله ۳ — سفارش و پرداخت (P0؛ معیار اصلی MVP)
+
+**هدف:** یک سفارش sandbox از سبد تا `paid` ایجاد شود و مالک آن را ببیند.
+
+1. ابتدا نام درگاه، sandbox، سیاست ارسال و provider پیامک را از مالک محصول بگیر. در نبود تصمیم، فقط fake adapter/interface بساز.
+2. Cart، customer/address، shipping نرخ ساده، order/order line snapshot و state machine را بساز.
+3. قیمت فقط server-side باشد؛ checkout و آغاز پرداخت idempotency key داشته باشند.
+4. callback امضاشده، verify‌شونده و تکرارپذیر بساز؛ callback تکراری نباید رکورد دوم تولید کند.
+5. stock quantity فقط در transaction سفارش تغییر کند؛ oversell، cancel و timeout تست شوند. ledger کامل بعد از پایلوت است؛ audit موجودی اکنون الزامی است.
+6. اعلان پرداخت/تغییر وضعیت asynchronous و retryable باشد؛ شکست آن پرداخت را fail نکند.
+
+**شرط پایان:** پرداخت sandbox به `paid` برسد، در پنل دیده شود و callback تکراری بی‌اثر باشد.
+
+### مرحله ۴ — عملیات پایلوت (P1)
+
+- ابتدا `CR-004` تا `CR-007` را تکمیل کن.
+- پنل فهرست و تغییر وضعیت سفارش.
+- export محصول/سفارش و فرایند حذف داده.
+- SEO پایه: URL، title/meta، sitemap و robots.
+- health/readiness، صف retry، backup/runbook و staging با TLS.
+- راه‌اندازی یک فروشگاه واقعی و اجرای سناریوی پذیرش کامل.
+
+## قواعد اجباری برای همهٔ ایجنت‌ها
+
+1. ابتدا `docs/03-mvp.md`، این فایل، `docs/18-decisions.md` و prompt مرتبط را بخوان.
+2. migration مخرب، reset database یا refactor نامرتبط ممنوع است.
+3. `tenant_id` هرگز از request پذیرفته نمی‌شود.
+4. هر write endpoint: happy path، tenant isolation/RBAC و edge case؛ پرداخت همچنین duplicate/concurrent path.
+5. دادهٔ tenant دیگر افشا نشود؛ ۴۰۴ برای route-model tenant-scoped حفظ شود مگر تصمیم ثبت‌شده‌ای خلاف آن باشد.
+6. به client برای قیمت، موجودی، پرداخت یا callback اعتماد نکن.
+7. قبل از تحویل `artisan test` و `pint --test` را اجرا و نتیجه را گزارش کن.
+8. تصمیم‌های پایدار جدید را در `18-decisions.md` و وضعیت سند ماژول را به‌روزرسانی کن.
+9. secret، token، credentials، storage key خصوصی یا PII را در log، audit یا response برنگردان.
+
+## تصمیم‌های لازم از مالک محصول
+
+- درگاه پرداخت و credential sandbox/production.
+- provider پیامک و متن پیام‌های تراکنشی.
+- ارسال MVP: توصیهٔ مدیریتی «رایگان یا نرخ ثابت» برای پایلوت اول است.
+- دامنهٔ پایه، hostname پنل و روش DNS/TLS.
+- فروشگاه و محصولات واقعی پایلوت.

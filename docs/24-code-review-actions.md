@@ -1,0 +1,82 @@
+# اقدامات اصلاحیِ کشف‌شده در بازبینی کد
+
+> **پیگیری ۲۰۲۶-۰۸-۰۸:** suite کامل **۱۳۲ پاس / ۳۴۷ assertion** و Pint سبز است.
+> CR-001 تا CR-008 و CR-004/CR-005/CR-006/CR-007 با تست سبز تأیید شده‌اند.
+
+**بازبینی:** ۲۰۲۶-۰۸-۰۷  
+این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از پایلوت و آیتم‌های P1 پیش از production حل شوند. تا زمان حل، ادعای متناظر در سایر docs قطعی تلقی نمی‌شود.
+
+## P0 — پیش از ساخت API کاتالوگ و پنل
+
+### CR-001 — AuditLogger واقعاً redaction انجام نمی‌دهد — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
+
+در `AuditLogger` داده‌های `before` و `after` بدون پالایش ذخیره می‌شوند، در حالی که مستندات redaction را وعده داده‌اند.
+
+- **ریسک:** ثبت ناخواستهٔ password، token، credential درگاه/SMS، header یا PII در audit.
+- **اقدام:** یک sanitizer بازگشتی با deny-list کلیدها و حذف/ماسک‌کردن مقادیر حساس اضافه شود؛ فقط payloadهای allow-listed به audit ارسال شوند.
+- **تست پذیرش:** هیچ secret یا کلید حساس در رکورد audit ذخیره نشود؛ payload تو در تو نیز پالایش شود.
+
+### CR-002 — factoryهای کاتالوگ قابل اتکا نیستند — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
+
+- `CategoryFactory` از `Str` بدون import استفاده می‌کند.
+- `ProductVariantFactory` می‌تواند tenant مستقل از tenant محصول بسازد.
+
+**اقدام:** اصلاح factoryها و افزودن testهایی که tenant یکسان محصول، variant و media را اثبات کنند.
+
+### CR-003 — قرارداد رسانه ناقص است — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
+
+`MediaAsset::owner()` رابطهٔ polymorphic تعریف کرده، اما migration ستون‌های مالک منطقی ندارد و ارتباط `product_media` نیز وجود ندارد.
+
+**اقدام:** پیش از upload/API، رابطهٔ `product_media` با tenant isolation و ترتیب نمایش (توصیه‌شده) یا polymorphic schema کامل را با migration افزایشی انتخاب و ثبت کن.
+
+### CR-008 — proof جبران‌سازی storage برای Catalog ناقص است — **حل‌شده (۲۰۲۶-۰۸-۰۸)**
+
+Controllerهای Catalog و ProductMedia اکنون از `DB::transaction()` استفاده می‌کنند و
+testهای create/attach/update/detach/reorder با failure-injection موجود هستند.
+`prepareUpload()` خروجی `Storage::put()` را بررسی و `false` را به `InvalidArgumentException`
+تبدیل می‌کند. جبران storage در صورت شکست DB یا audit پیاده شده و با
+`Storage::fake()->assertMissing()` تست شده است.
+
+## P1 — پیش از staging/pilot
+
+### CR-004 — مدیریت امن خطا و request ID وجود ندارد — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
+
+`withExceptions` خالی بود و request ID فقط از header کنترل‌نشدهٔ client خوانده می‌شد.
+
+- **اقدام:** middleware تولید UUID سمت سرور (`GenerateRequestId`)، exception handler برای API/HTML، پاسخ production بدون exception/trace و logging ساخت‌یافته/پالایش‌شده اضافه شد.
+- **پوشش:** 404، 405، 419، 422، 429، 500، 503 و خطاهای queue؛ هر پاسخ 5xx باید request ID داشته باشد.
+- **تست:** production response نباید trace، مسیر فایل، query، secret یا پیام exception را نمایش دهد.
+
+### CR-005 — پیکربندی integrity برای production سخت‌گیرانه نیست — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
+
+`Ed25519IntegritySigner` در نبود key pair، کلید موقت تولید می‌کرد و `verify()` ورودی `key_id` را کنترل نمی‌کرد.
+
+- **ریسک:** امضاها بین processها قابل اعتبارسنجی نیستند؛ key rotation/شناسهٔ کلید قابل اتکا نیست.
+- **اقدام:** در production، نبود یا نامعتبر بودن کلید startup را fail می‌کند؛ طول/فرمت key pair (۹۶ بایت) اعتبارسنجی می‌شود و `key_id` از کلید عمومی تولید و با مقدار پیکربندی‌شده تطبیق داده می‌شود. کلید در متغیر محیطی `INTEGRITY_KEY_PAIR` ذخیره می‌شود.
+- **تست:** بدون کلید در production fail، key ID نادرست reject، فرمت نامعتبر رد می‌شود، و verify بین instanceهای جدا موفق باشد.
+
+### CR-006 — سطح دسترسی platform admin در model نباید mass-assignable باشد — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
+
+`User::$fillable` شامل `is_platform_admin` بود.
+
+- **ریسک:** در آینده با هر endpoint create/update کاربر، privilege escalation ممکن می‌شود.
+- **اقدام:** فیلد از mass assignment حذف شد. حالا فقط seeder/service platform کنترل‌شده با روش صریح می‌تواند آن را تغییر دهد.
+- **تست:** `PlatformAdminMassAssignmentTest` تأیید می‌کند که payload کاربر نمی‌تواند platform admin بسازد یا ارتقا دهد.
+
+### CR-007 — مدل‌های append-only بیش از حد باز هستند — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
+
+`ActivityEvent`، `AuditLog` و `IntegritySignature` از `$guarded = []` استفاده می‌کردند.
+
+- **اقدام:** ساخت آن‌ها فقط از serviceهای مشخص انجام می‌شود، فیلدهای قابل نوشتن محدود شده‌اند و ایجاد مستقیم از controller ممنوع/تست شده است.
+- **تست:** `AppendOnlyModelsTest` تأیید می‌کند که client نمی‌تواند actor، tenant، previous hash یا signature را کنترل کند.
+
+## P2 — بعد از پایلوت، پیش از مقیاس‌پذیری
+
+- RLS PostgreSQL و نقش‌های اتصال جدا.
+- checkpoint امضاشده خارج از database عملیاتی و key rotation واقعی.
+- diagnostic portal برای توسعه‌دهنده با MFA، IP allowlist، re-authentication، دسترسی زمان‌دار و audit؛ `APP_DEBUG` در production هرگز فعال نشود.
+- error tracking خارجی/داخلی با retention، alert و data scrubbing.
+
+## روش تحویل
+
+هر CR در PR جدا یا در PR ماژول وابسته، با reference این شناسه، testهای لازم و به‌روزرسانی `22-mvp-handoff.md` تحویل شود. حل یک مورد فقط پس از سبزشدن کل suite و `pint --test` کامل است.
