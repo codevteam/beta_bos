@@ -43,6 +43,14 @@ Ordered, reviewable steps.
 
 ## Phase 3 — Security & test checklist
 
+Before handing off any change, run the exact verification commands below from the backend folder:
+
+```powershell
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test --filter=CatalogAcceptanceTest
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
+```
+
 - [ ] The storefront does not execute backend pricing/payment logic.
 - [ ] Tenant context is read-only from the resolved host; the storefront never sends a `tenant_id`.
 - [ ] Public responses exclude draft, archived, inactive and private content.

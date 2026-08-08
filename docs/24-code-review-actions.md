@@ -61,7 +61,13 @@ testهای create/attach/update/detach/reorder با failure-injection موجود
 - از APIهای موجود Catalog استفاده کن و هرگز API یا schema کاتالوگ را بازطراحی نکن.
 - خطاها باید با ساختار پایدار `code`/`errors`/`request_id` ارائه شوند و متن انگلیسیِ raw پیام را برای parsing استفاده نکن.
 - برای تست‌ها ابتدا تست‌های جدید یا تغییرشده را اضافه کن، سپس کد را پیاده‌سازی کن.
-- پس از تغییر، اجرای focused test، full suite و Pint را لازم دان کن.
+- پس از تغییر، اجرای focused test، full suite و Pint را لازم دان کن. دستورهای دقیق از پوشهٔ `backend/`:
+
+```powershell
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test --filter=CatalogAcceptanceTest
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
+```
 
 ### CR-004 — مدیریت امن خطا و request ID وجود ندارد — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
 

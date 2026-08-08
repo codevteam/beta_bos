@@ -147,4 +147,26 @@ class CatalogAcceptanceTest extends TestCase
         $this->assertNotContains($productB->id, $productIds);
         $this->assertContains($productA->id, $productIds);
     }
+
+    public function test_public_storefront_lists_categories_and_product_details_for_active_content(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $draftProduct = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Draft]);
+        $activeProduct = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($activeProduct)->create(['status' => 'active', 'price' => 1_000]);
+
+        $categoriesResponse = $this->tenantRequest('get', '/api/v1/public/categories', host: $this->tenantHosts[$tenant->id])
+            ->assertOk();
+
+        $categoryPayload = $categoriesResponse->json('categories.0');
+        $this->assertSame($category->id, $categoryPayload['id']);
+        $this->assertNotContains($draftProduct->id, array_column($categoryPayload['products'], 'id'));
+        $this->assertContains($activeProduct->id, array_column($categoryPayload['products'], 'id'));
+
+        $this->tenantRequest('get', '/api/v1/public/products/'.$activeProduct->id, host: $this->tenantHosts[$tenant->id])
+            ->assertOk()
+            ->assertJsonPath('id', $activeProduct->id)
+            ->assertJsonPath('variants.0.price', 1_000);
+    }
 }
