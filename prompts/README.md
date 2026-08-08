@@ -26,15 +26,19 @@ audit مشخص استفاده می‌شوند. AI content، RLS، marketplace و
    اضافه کنید.
 5. پیش از پذیرش، تست focused، suite کامل و `pint --test` الزامی است.
 
+> وضعیت فعلی: مرحلهٔ فعال پنل حداقلی مالک است و تمرکز توسعه کنونی روی `10-owner-panel.md` است.
+
+> پس از تکمیل هر وظیفه، یک commit با پیام خلاصه و مناسب به زبان انگلیسی بزن و سپس تغییرات را push کن.
+
 ## فهرست promptها
 
-| فایل | کاربرد |
-|---|---|
-| `00-project-context.md` | قوانین مشترک و ترتیب اجرای MVP |
-| `02-foundation.md` | رفع defect یا audit Foundation |
-| `03-catalog.md` | رفع defectهای Catalog و Media |
-| `10-owner-panel.md` | پنل حداقلی مالک — مرحلهٔ فعال |
-| `05-storefront-theme.md` | storefront پس از پنل |
-| `04-checkout-order-payment.md` | سفارش و پرداخت پس از storefront |
-| `08-quality-security.md` | بازبینی امنیت و کیفیت |
-| `09-implementation-delivery.md` | قرارداد پیاده‌سازی و تحویل |
+| فایل                            | کاربرد                          |
+| ------------------------------- | ------------------------------- |
+| `00-project-context.md`         | قوانین مشترک و ترتیب اجرای MVP  |
+| `02-foundation.md`              | رفع defect یا audit Foundation  |
+| `03-catalog.md`                 | رفع defectهای Catalog و Media   |
+| `10-owner-panel.md`             | پنل حداقلی مالک — مرحلهٔ فعال   |
+| `05-storefront-theme.md`        | storefront پس از پنل            |
+| `04-checkout-order-payment.md`  | سفارش و پرداخت پس از storefront |
+| `08-quality-security.md`        | بازبینی امنیت و کیفیت           |
+| `09-implementation-delivery.md` | قرارداد پیاده‌سازی و تحویل      |

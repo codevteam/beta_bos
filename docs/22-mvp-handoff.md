@@ -11,13 +11,14 @@
 > حاضرند. اجرای پاک `artisan test` اکنون **۱۳۶ پاس و ۳۶۶ assertion** است (شامل تست
 > پذیرش Catalog با **۳ پاس و ۲۴ assertion**، پوشش negative acceptance، delivery
 > رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست جدید برای CR-004** و
-> **۹ تست برای CR-005**). `pint --test` نیز سبز است. delivery کنترل‌شدهٔ رسانهٔ
-> public و policy امضاشده/مجازشدهٔ private پیاده شده‌اند. mutationهای Catalog و audit
-> در transaction واحد هستند، جبران storage برای media پیاده شده، مدیریت امن خطا با
-> request ID اضافه شده، و پیکربندی integrity برای production سخت‌گیرانه شد.
-> transactionهای Catalog، rollbackهای audit و بررسی Storage put false در کد وجود
-> دارند و suite کامل سبز است. تست compensation اکنون فایل همان request را با
-> `Storage::fake('local')->assertMissing()` پس از rollback اثبات می‌کند و یک فایل
+> **۹ تست برای CR-005**). `pint --test` نیز سبز است. امروز در `backend/` اجرای
+> کامل `artisan test` و `pint --test` تأیید شد. delivery کنترل‌شدهٔ رسانهٔ public و policy
+> امضاشده/مجازشدهٔ private پیاده شده‌اند. mutationهای Catalog و audit در transaction
+> واحد هستند، جبران storage برای media پیاده شده، مدیریت امن خطا با request ID اضافه
+> شده، و پیکربندی integrity برای production سخت‌گیرانه شد. transactionهای Catalog،
+> rollbackهای audit و بررسی Storage put false در کد وجود دارند و suite کامل سبز است.
+> تست compensation اکنون فایل همان request را با `Storage::fake('local')->assertMissing()`
+> پس از rollback اثبات می‌کند و یک فایل
 > نامرتبط را نیز موجود نگه می‌دارد؛ بنابراین **گیت Catalog بسته است**.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۰۸  
