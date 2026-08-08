@@ -10,14 +10,23 @@
                     <RouterLink to="/dashboard" class="text-slate-600 hover:text-slate-900">
                         محصولات
                     </RouterLink>
-                    <button
-                        v-if="auth.isAuthenticated"
-                        type="button"
-                        class="rounded-md bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-800"
-                        @click="handleLogout"
-                    >
-                        خروج
-                    </button>
+                    <template v-if="auth.isAuthenticated">
+                        <button
+                            type="button"
+                            class="rounded-md bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-800"
+                            @click="handleLogout"
+                        >
+                            خروج
+                        </button>
+                    </template>
+                    <template v-else>
+                        <RouterLink to="/panel/register" class="text-slate-600 hover:text-slate-900">
+                            ثبت‌نام
+                        </RouterLink>
+                        <RouterLink to="/panel/forgot-password" class="text-slate-600 hover:text-slate-900">
+                            فراموشی رمز عبور
+                        </RouterLink>
+                    </template>
                 </nav>
             </div>
         </header>

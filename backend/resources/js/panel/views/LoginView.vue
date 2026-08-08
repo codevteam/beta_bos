@@ -31,6 +31,11 @@
                 <span v-if="loading">در حال ورود...</span>
                 <span v-else>ورود</span>
             </button>
+            <p class="mt-3 text-center text-xs text-slate-600">
+                <RouterLink to="/panel/forgot-password" class="text-slate-900 underline">
+                    فراموشی رمز عبور
+                </RouterLink>
+            </p>
         </form>
     </div>
 </template>

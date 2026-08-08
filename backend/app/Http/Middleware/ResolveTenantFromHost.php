@@ -21,6 +21,10 @@ class ResolveTenantFromHost
     {
         $host = $this->hostNormalizer->normalize($request->getHost());
 
+        if ($host === null && app()->environment('local')) {
+            $host = 'demo.beta-bos.test';
+        }
+
         if ($host === null) {
             abort(404);
         }

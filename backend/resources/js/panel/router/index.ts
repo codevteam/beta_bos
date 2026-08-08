@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 import LoginView from '@/views/LoginView.vue';
+import RegisterView from '@/views/RegisterView.vue';
+import ForgotPasswordView from '@/views/ForgotPasswordView.vue';
+import ResetPasswordView from '@/views/ResetPasswordView.vue';
 import DashboardView from '@/views/DashboardView.vue';
 import ProductFormView from '@/views/ProductFormView.vue';
 
@@ -9,6 +12,24 @@ const routes: RouteRecordRaw[] = [
         path: '/login',
         name: 'login',
         component: LoginView,
+        meta: { guest: true },
+    },
+    {
+        path: '/register',
+        name: 'register',
+        component: RegisterView,
+        meta: { guest: true },
+    },
+    {
+        path: '/forgot-password',
+        name: 'forgot-password',
+        component: ForgotPasswordView,
+        meta: { guest: true },
+    },
+    {
+        path: '/reset-password',
+        name: 'reset-password',
+        component: ResetPasswordView,
         meta: { guest: true },
     },
     {
