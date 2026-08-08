@@ -4,6 +4,8 @@
 > `docs/22-mvp-handoff.md`, `docs/25-catalog-acceptance.md`, the API routes and the
 > existing Catalog feature tests. Catalog is accepted; do not redesign its API or
 > begin storefront, cart, checkout, payment, order management or page building.
+> A Blade/session prototype may exist, but it is unauthenticated and disconnected from
+> the Catalog API; treat it as disposable scaffolding, not as accepted panel behavior.
 
 ## Role
 

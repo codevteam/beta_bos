@@ -17,6 +17,9 @@ Catalog API، رسانه، isolation، audit، delivery و تست‌های عا�
 (اتمی‌سازی upload/media و rollback audit) با proof واقعی بسته شد. مرحلهٔ مجاز فعلی
 مرحلهٔ ۱، پنل حداقلی مالک است. storefront، cart، checkout و payment تا تکمیل معیار
 پذیرش پنل مالک ممنوع‌اند.
+prototype فعلی Blade/session فقط برای نمایش اولیه است و معیار پذیرش نیست: دسترسی
+بدون احراز هویت، persistence در session و هر مسیر غیرمتصل به Catalog API باید در
+پیاده‌سازی پنل واقعی حذف یا جایگزین شود.
 
 ### CR-008 — تکمیل موردنیاز — **حل‌شده**
 
@@ -52,6 +55,11 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 4. تست focused، سپس suite کامل و Pint را اجرا کن.
 5. فقط پس از سبزشدن کامل، `docs/22-mvp-handoff.md`،
    `docs/24-code-review-actions.md` و `docs/25-catalog-acceptance.md` را همسو کن.
+6. پس از نهایی‌شدن کار، فقط فایل‌های مرتبط را با `git add` مرحله‌بندی کن، یک commit
+   انگلیسیِ دقیق و معتبر بساز و همان commit را به شاخهٔ فعال remote push کن. قبل از
+   commit/push، `git status` و remote/branch را بازبینی کن؛ `.env`، `vendor/`، cache،
+   خروجی تست، secret و تغییر نامرتبط هرگز وارد commit نمی‌شوند. اگر push رد شد یا
+   remote/branch مبهم بود، توقف کن و مانع را گزارش بده؛ history را بازنویسی نکن.
 
 ## دستورهای اجباری تأیید
 

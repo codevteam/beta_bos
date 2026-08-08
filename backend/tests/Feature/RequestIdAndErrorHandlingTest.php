@@ -57,6 +57,7 @@ class RequestIdAndErrorHandlingTest extends TestCase
     {
         $this->get('/missing-page')
             ->assertNotFound()
-            ->assertSee('Not Found');
+            ->assertSee('صفحه مورد نظر یافت نشد')
+            ->assertDontSee('missing-page');
     }
 }

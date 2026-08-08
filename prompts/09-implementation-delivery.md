@@ -25,6 +25,10 @@
 8. هر write و audit متناظر باید در یک مرز تراکنش باشد. برای side effect بیرون از DB
    (مانند storage)، failure و جبران محدود را با test اثبات کن.
 9. در پایان فقط پس از اجرای تست‌های مرتبط، کل `artisan test` و `pint --test` تحویل بده.
+10. پس از نهایی‌شدن و سبزشدن تأییدها، `git status` را بازبینی کن، فقط تغییرات مرتبط را
+    stage کن، یک commit انگلیسی دقیق بساز و شاخهٔ فعال را به remote پیکربندی‌شده push کن.
+    `.env`، `vendor/`، cache، خروجی تست، secret و تغییر نامرتبط را commit نکن و هرگز
+    force-push یا بازنویسی history انجام نده. ردشدن push یا ابهام remote/branch blocker است.
 
 ## خروجی تحویل
 

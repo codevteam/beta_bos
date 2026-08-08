@@ -3,7 +3,7 @@
 ## وضعیت اجرایی — ۲۰۲۶-۰۸-۰۸
 
 Catalog، media delivery و CR-004 تا CR-008 پذیرفته شده‌اند. `CatalogAtomicityTest`
-۱۲ سناریو و ۳۷ assertion دارد؛ suite کامل ۱۳۲ تست و ۳۵۲ assertion را پاس می‌کند.
+۱۲ سناریو و ۳۷ assertion دارد؛ suite کامل ۱۳۶ تست و ۳۶۶ assertion را پاس می‌کند.
 
 ترتیب مجاز و اجباری توسعه:
 

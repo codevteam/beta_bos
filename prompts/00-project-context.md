@@ -8,20 +8,20 @@ The MVP must deliver: a store with a custom domain, product catalog, cart, order
 
 ## Current execution priority (mandatory)
 
-Foundation is verified. Catalog now has internal member APIs, owner acceptance,
-negative isolation coverage, and controlled public/private media delivery. The current
-full suite is 132 tests / 347 assertions and Pint is green. Catalog is **not yet
-accepted**: audit rollback for create/update/detach/reorder and a storage write
-returning false are covered, but the compensation test mocks deletion and does not
-prove removal of the actual new object. Replace it with Storage fake for the local
-disk plus assertMissing for the generated storage key. Do not start a later phase
-until this failure-injection proof passes. Work must follow this order:
+Foundation and Catalog are verified. Catalog has internal member APIs, owner
+acceptance, negative isolation coverage and controlled public/private media delivery.
+CR-004 through CR-008 are accepted: the full suite is 136 tests / 366 assertions and
+Pint is green. The active stage is the **minimal owner panel**. Work must follow this
+order:
 
-1. Finish and test Catalog + product media.
-2. Build the minimal owner panel for Catalog.
-3. Build read-only public Storefront only after CR-008 is accepted.
-4. Build Cart → Checkout → Order → Payment.
-5. Prepare pilot operations.
+1. Build and accept the minimal owner panel for Catalog.
+2. Build read-only public Storefront only after the owner panel is accepted.
+3. Build Cart → Checkout → Order → Payment only after Storefront is accepted.
+4. Prepare pilot operations only after sandbox payment is accepted.
+
+Do not start storefront, cart, checkout, payment, order management or pilot work
+while the owner-panel acceptance criteria remain open. Use `10-owner-panel.md` for the
+active module; use `03-catalog.md` only for a concrete Catalog defect.
 
 Read `docs/22-mvp-handoff.md` before implementing anything. Do not start a later stage while the preceding stage lacks its acceptance criteria.
 
@@ -48,6 +48,10 @@ Read `docs/22-mvp-handoff.md` before implementing anything. Do not start a later
   compensation if a later DB step fails.
 - **Output language**: the design discussion and prose should be in **Persian**; all code identifiers, API names, migration names, and commit messages stay in **English**.
 - **Documentation sync is the last step of every module**: update `docs/18-decisions.md` with any new decisions (give them IDs continuing the sequence) and append a status note to the relevant module doc.
+- **Versioned delivery is mandatory**: after focused tests, the full suite and formatter
+  are green, inspect `git status`, stage only related files, create one precise English
+  commit and push the active branch to its configured remote. Never commit `.env`,
+  `vendor/`, cache, test artefacts, credentials or unrelated edits; never force-push.
 
 ## Stack (locked for the foundation)
 

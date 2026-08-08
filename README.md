@@ -10,7 +10,7 @@ Beta BOS یک **Commerce OS سبک و ماژولار** برای کسب‌وکا�
 - **پایگاه داده:** PostgreSQL 16 (Docker)
 - **Cache/Rate-limit:** Redis 7 (Docker) — با predis روی میزبان، phpredis در Docker
 - **Auth:** Sanctum (token)؛ OTP موبایل با adapter قابل‌پیکربندی
-- **پنل (آینده):** Vue 3 + TypeScript + Vite
+- **پنل (مرحلهٔ فعال):** Vue 3 + TypeScript + Vite برای پنل حداقلی مالک
 
 ## اجرای محلی
 

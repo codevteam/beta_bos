@@ -88,7 +88,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($e instanceof HttpExceptionInterface) {
                 return response()->view('errors.generic', [
-                    'message' => $e->getMessage(),
+                    'message' => match ($e->getStatusCode()) {
+                        404 => 'صفحه مورد نظر یافت نشد',
+                        405 => 'روش درخواست مجاز نیست',
+                        419 => 'نشست شما منقضی شده است',
+                        429 => 'تعداد درخواست‌ها بیش از حد مجاز است',
+                        default => 'خطایی رخ داده است',
+                    },
                 ], $e->getStatusCode())->header('X-Request-Id', $requestId);
             }
 

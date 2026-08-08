@@ -14,9 +14,12 @@
 
 ## وضعیت فعلی
 
-- Foundation: تکمیل و green (۴۹ تست، ۱۲۲ assertion، Pint green).
-- Catalog: schema/model شروع شده اما API، تست و رسانهٔ عملیاتی ندارد.
-- باقی MVP: انجام نشده.
+- Foundation: تکمیل و تأییدشده.
+- Catalog و media: تأییدشده؛ CR-004 تا CR-008 بسته‌اند و failure-injection جبران storage
+  با CatalogAtomicityTest اثبات شده است.
+- مرحلهٔ فعال: پنل حداقلی مالک با Vue 3 + TypeScript. یک prototype Blade/session
+  بدون احراز هویت وجود دارد، اما نه Vue است، نه به Catalog API متصل است و معیار پذیرش نیست.
+- storefront، cart، checkout، payment و عملیات پایلوت: شروع نشده و تا پذیرش پنل مالک ممنوع‌اند.
 
 ## Definition of Done برای هر مرحله
 
