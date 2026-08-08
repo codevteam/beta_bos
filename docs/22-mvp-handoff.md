@@ -2,16 +2,16 @@
 
 > **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۰۸:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
 > سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAtomicityTest` شامل
-> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۳۹ تست و ۳۶۸ assertion** به‌همراه
+> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۴۵ تست و ۳۹۲ assertion** به‌همراه
 > `pint --test` سبز است. مرحلهٔ فعال، **پنل حداقلی مالک** است؛ storefront، سفارش
 > و پرداخت تا معیار پذیرش این مرحله شروع نمی‌شوند.
 
 > **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۸ (پس از تکمیل پنل حداقلی مالک):** migration
 > `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
-> حاضرند. اجرای پاک `artisan test` اکنون **۱۳۹ پاس و ۳۶۸ assertion** است (شامل تست
+> حاضرند. اجرای پاک `artisan test` اکنون **۱۴۵ پاس و ۳۹۲ assertion** است (شامل تست
 > پذیرش Catalog با **۳ پاس و ۲۴ assertion**، پوشش negative acceptance، delivery
 > رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست برای CR-004**،
-> **۹ تست برای CR-005** و **۶ تست جدید برای پنل مالک**). `pint --test` نیز سبز است.
+> **۹ تست برای CR-005** و **۱۲ تست جدید برای پنل مالک**). `pint --test` نیز سبز است.
 > امروز در `backend/` اجرای کامل `artisan test` و `pint --test` تأیید شد. delivery کنترل‌شدهٔ
 > رسانهٔ public و policy امضاشده/مجازشدهٔ private پیاده شده‌اند. mutationهای Catalog و
 > audit در transaction واحد هستند، جبران storage برای media پیاده شده، مدیریت امن خطا
@@ -27,8 +27,8 @@
 **وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده و مرحلهٔ فعال پنل حداقلی مالک است.
 rollbackهای DB، خطای Storage put false و حذف واقعی فایل همان request پس از rollback
 با Storage fake و assertMissing اثبات شده‌اند. پنل حداقلی مالک با Vue 3 + TypeScript
-تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۶ تست backend پاس است.
-**پیشرفت برآوردی MVP:** حدود **۴۰٪** (برآورد، نه معیار پذیرش).
+تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۱۲ تست backend پاس است.
+**پیشرفت برآوردی MVP:** حدود **۴۵٪** (برآورد، نه معیار پذیرش).
 
 ## هدف غیرقابل‌مذاکره
 

@@ -1,8 +1,8 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۰۸:** suite کامل **۱۳۹ پاس / ۳۶۸ assertion** و Pint سبز است.
+> **پیگیری ۲۰۲۶-۰۸-۰۸:** suite کامل **۱۴۵ پاس / ۳۹۲ assertion** و Pint سبز است.
 > CR-001 تا CR-008 و CR-004/CR-005/CR-006/CR-007 با تست سبز تأیید شده‌اند.
-> پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۶ تست backend پاس است.
+> پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۲ تست backend پاس است.
 
 **بازبینی:** ۲۰۲۶-۰۸-۰۷  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از پایلوت و آیتم‌های P1 پیش از production حل شوند. تا زمان حل، ادعای متناظر در سایر docs قطعی تلقی نمی‌شود.
@@ -43,13 +43,24 @@ testهای create/attach/update/detach/reorder با failure-injection موجود
 ### پنل حداقلی مالک — **در حال اجرا (۲۰۲۶-۰۸-۰۸)**
 
 پنل حداقلی مالک با Vue 3 + TypeScript + Vite پیاده شده:
+
 - SPA تحت مسیر `/panel` روی همان backend Laravel
 - Sanctum session cookie + CSRF
 - کامپوننت‌ها: Login، Dashboard (فهرست محصولات)، ProductForm (CRUD محصول + variant + media)
 - مدیریت خطا با کدهای پایدار و ترجمهٔ فارسی
-- تست‌های backend: `OwnerPanelTest` شامل login/logout session، CRUD محصول، دسته‌بندی و فهرست محصولات
+- تست‌های backend: `OwnerPanelTest` شامل login/logout session، CRUD محصول، دسته‌بندی، فهرست محصولات، پذیرش کامل publish/media، reject publish بدون variant، unauthenticated deny، RBAC deny، tenant isolation و عدم افشای اطلاعات حساس
 
-**تست‌های پاس:** ۶ تست backend برای پنل مالک.
+**تست‌های پاس:** ۱۲ تست backend برای پنل مالک، شامل پذیرش کامل، RBAC، tenant isolation و امنیت خطاها.
+
+#### دستورالعمل اجرایی برای ایجنت کد‌نویس
+
+- فقط روی پنل حداقلی مالک کار کن؛ storefront، cart، checkout، payment، order management و page builder ممنوع‌اند.
+- از همان backend Laravel و مسیر داخلی `/panel` استفاده کن؛ subdomain جدا یا CORS پیچیده ممنوع است.
+- برای احراز هویت از Sanctum session cookie و CSRF استفاده کن؛ هرگز tenant_id از client ارسال نکن.
+- از APIهای موجود Catalog استفاده کن و هرگز API یا schema کاتالوگ را بازطراحی نکن.
+- خطاها باید با ساختار پایدار `code`/`errors`/`request_id` ارائه شوند و متن انگلیسیِ raw پیام را برای parsing استفاده نکن.
+- برای تست‌ها ابتدا تست‌های جدید یا تغییرشده را اضافه کن، سپس کد را پیاده‌سازی کن.
+- پس از تغییر، اجرای focused test، full suite و Pint را لازم دان کن.
 
 ### CR-004 — مدیریت امن خطا و request ID وجود ندارد — **حل‌شده (۲۰۲۶-۰۸-۰۷)**
 

@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Tests\Helpers\ActsAsTenantMember;
 use Tests\TestCase;
@@ -78,5 +79,128 @@ class OwnerPanelTest extends TestCase
         $this->tenantRequest('get', '/api/v1/store/products', token: $token)
             ->assertOk()
             ->assertJsonPath('products.0.name', 'محصول تست');
+    }
+
+    public function test_owner_acceptance_flow_can_create_variant_media_and_publish_product(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember(MembershipRole::TenantOwner);
+
+        $category = $this->tenantRequest('post', '/api/v1/store/categories', [
+            'name' => 'کفش رسمی',
+            'slug' => 'formal-shoes',
+        ], $token)->assertCreated()->json();
+
+        $product = $this->tenantRequest('post', '/api/v1/store/products', [
+            'name' => 'کفش اداری',
+            'description' => 'تست پذیرش پنل مالک',
+            'status' => 'draft',
+            'category_id' => $category['id'],
+        ], $token)->assertCreated()->json();
+
+        $variant = $this->tenantRequest('post', '/api/v1/store/products/'.$product['id'].'/variants', [
+            'name' => 'سایز 40',
+            'sku' => 'panel-acceptance-001',
+            'price' => 1250000,
+            'stock_quantity' => 8,
+            'status' => 'active',
+        ], $token)->assertCreated()->json();
+
+        $media = $this->tenantRequest('post', '/api/v1/store/products/'.$product['id'].'/media', [
+            'file' => UploadedFile::fake()->image('acceptance.jpg', 800, 600, 90),
+            'visibility' => 'public',
+        ], $token)->assertCreated()->json();
+
+        $this->tenantRequest('patch', '/api/v1/store/products/'.$product['id'], [
+            'status' => 'active',
+        ], $token)->assertOk();
+
+        $this->tenantRequest('get', '/api/v1/store/products/'.$product['id'], token: $token)
+            ->assertOk()
+            ->assertJsonPath('status', 'active')
+            ->assertJsonPath('variants.0.sku', $variant['sku']);
+
+        $this->assertDatabaseHas('product_media', [
+            'product_id' => $product['id'],
+            'media_asset_id' => $media['id'],
+        ]);
+    }
+
+    public function test_owner_publish_requires_publishable_variant(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember(MembershipRole::TenantOwner);
+
+        $category = $this->tenantRequest('post', '/api/v1/store/categories', [
+            'name' => 'لباس',
+            'slug' => 'clothes',
+        ], $token)->assertCreated()->json();
+
+        $product = $this->tenantRequest('post', '/api/v1/store/products', [
+            'name' => 'پوشاک آزمایشی',
+            'description' => 'بدون variant فعال',
+            'status' => 'draft',
+            'category_id' => $category['id'],
+        ], $token)->assertCreated()->json();
+
+        $this->tenantRequest('patch', '/api/v1/store/products/'.$product['id'], [
+            'status' => 'active',
+        ], $token)->assertUnprocessable();
+    }
+
+    public function test_unauthenticated_user_cannot_access_panel_api(): void
+    {
+        $this->postJson('/api/v1/store/products', [
+            'name' => 'ناشناخته',
+            'status' => 'draft',
+        ])->assertUnauthorized();
+
+        $this->getJson('/api/v1/store/products')
+            ->assertUnauthorized();
+    }
+
+    public function test_non_owner_role_cannot_create_or_modify_protected_catalog_resources(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember(MembershipRole::OrderOperator);
+
+        $this->tenantRequest('post', '/api/v1/store/products', [
+            'name' => 'ویرایشگر نامعتبر',
+            'status' => 'draft',
+        ], $token)->assertForbidden();
+
+        $product = Product::factory()->for($tenant)->create(['status' => 'draft']);
+
+        $this->tenantRequest('patch', '/api/v1/store/products/'.$product->id, [
+            'status' => 'active',
+        ], $token)->assertForbidden();
+    }
+
+    public function test_cross_tenant_access_remains_denied(): void
+    {
+        [$tenantA, , , $tokenA] = $this->setUpTenantMember(MembershipRole::TenantOwner);
+        [$tenantB, , , $tokenB] = $this->setUpTenantMember(MembershipRole::TenantOwner);
+
+        $productA = Product::factory()->for($tenantA)->create(['status' => 'draft']);
+
+        $this->tenantRequest('get', '/api/v1/store/products/'.$productA->id, token: $tokenB)
+            ->assertNotFound();
+
+        $this->tenantRequest('patch', '/api/v1/store/products/'.$productA->id, [
+            'status' => 'active',
+        ], $tokenB)->assertNotFound();
+    }
+
+    public function test_api_errors_never_expose_storage_keys_or_debug_details(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember(MembershipRole::TenantOwner);
+
+        $response = $this->tenantRequest('post', '/api/v1/store/products', [
+            'invalid_field' => 'no value',
+        ], $token);
+
+        $response->assertUnprocessable();
+        $this->assertNotEmpty($response->json('request_id'));
+        $this->assertNotEmpty($response->json('errors'));
+        $this->assertStringNotContainsString('storage_key', $response->getContent());
+        $this->assertStringNotContainsString('debug', $response->getContent());
+        $this->assertStringNotContainsString('secret', $response->getContent());
     }
 }

@@ -44,11 +44,23 @@ active purchasable variant, uploads media, publishes, then sees the active produ
 panel. Include unauthenticated redirect, role denial, tenant isolation, validation display
 and request-ID display in supportable errors.
 
+Required test cases:
+
+- owner can complete the full acceptance flow from category → draft product → active variant → media → publish.
+- publish is rejected when no publishable variant exists.
+- unauthenticated user is redirected to login.
+- non-owner role cannot create or modify protected catalog resources.
+- tenant isolation remains enforced for cross-tenant access.
+- API errors expose stable request ID and never leak storage keys or debug details.
+
 ## Phase 3 — implementation rules
 
 - Add tests before production UI code.
+- Prefer minimal, secure, typed Vue 3 + TypeScript structure and keep the panel focused on catalog management only.
 - Do not add tenant selection or send `tenant_id` from the client; Host remains the source.
 - Do not expose `storage_key`, tokens, secrets or debug details.
 - Keep the bundle limited to the catalog panel; no dashboard, order UI or storefront.
+- For API errors, rely on stable `code`/`errors`/`request_id` and never parse English `message` text.
+- Implement loading/error/empty states and Persian RTL copy in the UI.
 - Update `docs/22-mvp-handoff.md` and this prompt only after focused tests, full suite and
   formatting are green.

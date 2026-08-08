@@ -4,7 +4,7 @@
 `CatalogAcceptanceTest` به‌صورت خودکار سبز است (۳ تست، ۲۴ assertion). همهٔ
 سناریوهای منفی، delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private نیز
 با تست خودکار پوشش داده شده‌اند. Pint سبز است. امروز در `backend/` اجرای کامل
-`artisan test` و `pint --test` تأیید شد و **۱۳۹ تست پاس / ۳۶۸ assertion** است.
+`artisan test` و `pint --test` تأیید شد و **۱۴۵ تست پاس / ۳۹۲ assertion** است.
 **گیت Catalog بسته است**؛ جبران واقعی
 object تازه‌نوشته‌شده با Storage fake و `assertMissing` برای همان کلید اثبات شده است.
 
@@ -56,7 +56,15 @@ object تازه‌نوشته‌شده با Storage fake و `assertMissing` بر�
 - `ProductMediaApiTest`: upload، detach، reorder، MIME/size و عدم افشای key.
 - `CatalogAtomicityTest`: failure-injection برای CR-008 — audit fail، storage fail و
   compensation پس از DB rollback.
+- `OwnerPanelTest`: login/logout session، CRUD محصول، دسته/variant/media و سناریوهای publish/acceptance.
 - در هر فایل: happy path، tenant isolation و نقش غیرمجاز.
+
+## سناریوهای پذیرش جدید برای پنل مالک
+
+- مالک می‌تواند از پنل وارد شود، category و draft product ایجاد کند، variant فعال ایجاد کند، رسانه آپلود کند و محصول را به `active` منتشر کند.
+- انتشار محصول بدون variant فعال یا بدون دادهٔ publishable رد می‌شود و خطای قابل‌فهم به کاربر نمایش داده می‌شود.
+- پنل باید در صورت نبود احراز هویت، کاربر را به صفحه ورود هدایت کند و در صورت عدم دسترسی نقش، اجازهٔ write ندهد.
+- برای خطاهای API، request_id در پاسخ دیده شود و اطلاعات حساس در پاسخ یا audit ظاهر نشود.
 
 ### پوشش افزوده‌شده
 
