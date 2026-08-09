@@ -1,35 +1,39 @@
 # دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۰۸:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۰۹:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
 > سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAtomicityTest` شامل
-> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۴۷ تست و ۳۹۸ assertion** به‌همراه
-> `pint --test` سبز است. مرحلهٔ فعال، **storefront عمومی** است؛ سفارش و پرداخت
+> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۶۲ تست و ۴۶۵ assertion** به‌همراه
+> `pint --test` سبز است. مرحلهٔ فعال، **storefront عمومی read-only** است؛ سفارش و پرداخت
 > تا معیار پذیرش این مرحله شروع نمی‌شوند.
 
-> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۸ (پس از تکمیل پنل حداقلی مالک و شروع storefront عمومی):** migration
+> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۹ (پس از تکمیل پنل حداقلی مالک و شروع storefront عمومی read-only):** migration
 > `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
-> حاضرند. اجرای پاک `artisan test` اکنون **۱۴۷ پاس و ۳۹۸ assertion** است (شامل تست
+> حاضرند. اجرای پاک `artisan test` اکنون **۱۶۲ پاس و ۴۶۵ assertion** است (شامل تست
 > پذیرش Catalog با **۵ پاس و ۳۰ assertion**، پوشش negative acceptance، delivery
 > رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست برای CR-004**،
-> **۹ تست برای CR-005** و **۱۲ تست جدید برای پنل مالک**). `pint --test` نیز سبز است.
+> **۹ تست برای CR-005**، **۱۲ تست جدید برای پنل مالک** و **۹ تست جدید برای storefront عمومی**).
+> `pint --test` نیز سبز است.
 > امروز در `backend/` اجرای کامل `artisan test` و `pint --test` تأیید شد. delivery کنترل‌شدهٔ
 > رسانهٔ public و policy امضاشده/مجازشدهٔ private پیاده شده‌اند. mutationهای Catalog و
 > audit در transaction واحد هستند، جبران storage برای media پیاده شده، مدیریت امن خطا
 > با request ID اضافه شده، و پیکربندی integrity برای production سخت‌گیرانه شد.
 > پنل حداقلی مالک با Vue 3 + TypeScript پیاده شده، تحت مسیر `/panel` یک‌سان با
-> backend، با Sanctum session cookie + CSRF. transactionهای Catalog،
+> backend، با Sanctum session cookie + CSRF. storefront عمومی read-only با صفحه‌های
+> Blade mobile-first، SEO پایه (sitemap.xml، robots.txt) و tenant isolation کامل
+> پیاده شده و suite کامل سبز است. transactionهای Catalog،
 > rollbackهای audit و بررسی Storage put false در کد وجود دارند و suite کامل سبز است.
 > تست compensation اکنون فایل همان request را با `Storage::fake('local')->assertMissing()`
 > پس از rollback اثبات می‌کند و یک فایل
 > نامرتبط را نیز موجود نگه می‌دارد؛ بنابراین **گیت Catalog بسته است**.
 
-**آخرین بازبینی:** ۲۰۲۶-۰۸-۰۸  
-**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده و مرحلهٔ فعال storefront عمومی است.
+**آخرین بازبینی:** ۲۰۲۶-۰۸-۰۹  
+**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده و مرحلهٔ فعال storefront عمومی read-only است.
 rollbackهای DB، خطای Storage put false و حذف واقعی فایل همان request پس از rollback
 با Storage fake و assertMissing اثبات شده‌اند. پنل حداقلی مالک با Vue 3 + TypeScript
 تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۱۲ تست backend پاس است.
-API عمومی read-only برای محصولات و دسته‌ها با tenant isolation و mask‌کردن draft/private اضافه شده و ۲ acceptance test آن پاس است.
-**پیشرفت برآوردی MVP:** حدود **۴۵٪** (برآورد، نه معیار پذیرش).
+Storefront عمومی read-only با صفحه‌های Blade mobile-first، SEO پایه (sitemap.xml، robots.txt)
+و tenant isolation کامل پیاده شده و ۹ تست acceptance پاس است.
+**پیشرفت برآوردی MVP:** حدود **۵۰٪** (برآورد، نه معیار پذیرش).
 
 ## هدف غیرقابل‌مذاکره
 
@@ -99,7 +103,7 @@ storefront، cart، checkout، customer/address، order، payment، shipping، n
 
 **شرط پایان:** Owner محصول دارای variant و تصویر را از پنل ایجاد و منتشر می‌کند.
 
-### مرحله ۲ — storefront عمومی (P0)
+### مرحله ۲ — storefront عمومی read-only (P0)
 
 **هدف:** مشتری محصول منتشرشده را در دامنهٔ فروشگاه و روی موبایل ببیند.
 
@@ -119,7 +123,7 @@ storefront، cart، checkout، customer/address، order، payment، shipping، n
 
 **شرط پایان:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند و یک صفحهٔ عمومیِ ساده برای مشاهدهٔ محصول و دسته در دسترس است.
 
-### مرحله ۳ — سفارش و پرداخت (P0؛ معیار اصلی MVP)
+### مرحله ۳ — سفارش و پرداخت (P0؛ پس از پذیرش storefront read-only)
 
 **هدف:** یک سفارش sandbox از سبد تا `paid` ایجاد شود و مالک آن را ببیند.
 

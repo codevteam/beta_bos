@@ -1,0 +1,223 @@
+# Backlog اجرایی جداسازی Appها
+
+این سند برای ایجنت توسعه نوشته شده و باید پیش از هر refactor ساختاری خوانده شود.
+مرجع معماری اصلی: `docs/26-architecture-contract.md`.
+
+## هدف
+
+پروژه باید به این ساختار برسد:
+
+1. `backend` فقط API و منطق دامنه.
+2. `platform-admin` یک Vue app مستقل برای مدیریت کل.
+3. `store-admin` یک Vue app مستقل برای مدیریت فروشگاه.
+4. `storefront` یک Vue app مستقل برای مشتری.
+
+همهٔ ارتباط‌ها باید API-only باشند، حتی اگر deployment روی یک دامنه باشد.
+
+## قوانین غیرقابل‌مذاکره
+
+- Blade نباید منبع حقیقت هیچ appی باشد.
+- هیچ UI نباید مستقیم به DB یا storage path خام وابسته شود.
+- tenant فقط از Host و resolver می‌آید.
+- `tenant_id` از request body/query/route پذیرفته نمی‌شود.
+- هر app باید localizable باشد.
+- هیچ متن فارسی hardcoded در فرم‌ها، labelها، placeholderها یا validationها مجاز نیست.
+- validation باید هم در Vue و هم در Laravel وجود داشته باشد.
+- فایل‌ها باید upload، list، preview, public delivery و signed delivery داشته باشند.
+
+## ترتیب اجرا
+
+### فاز 0 - کشف و حذف وابستگی‌های مخلوط
+
+1. تمام routeهای `web.php` و controllerهای Blade-based را inventory کن.
+2. هر routeی که UI تولید می‌کند را مشخص کن و بگو مربوط به کدام app است.
+3. هر routeی که هنوز نقش API دارد ولی از web layer عبور می‌کند را علامت بزن.
+4. هر صفحه یا componentی که متن hardcoded فارسی دارد را فهرست کن.
+5. هر جریان auth که با app هدفش قاطی شده را مشخص کن.
+
+### فایل‌هایی که باید در این فاز بررسی شوند
+
+- `backend/routes/web.php`
+- `backend/routes/api.php`
+- `backend/app/Http/Controllers/StorefrontController.php`
+- `backend/resources/views/*.blade.php`
+- `backend/resources/js/panel/**`
+- `backend/tests/Feature/OwnerPanelTest.php`
+- `backend/tests/Feature/StorefrontTest.php`
+- `backend/tests/Feature/AuthApiTest.php`
+- `backend/tests/e2e/register.spec.ts`
+
+**خروجی مورد انتظار**
+- یک لیست کوتاه از فایل‌های حذف‌شدنی
+- یک لیست از فایل‌های قابل‌انتقال به API
+- یک لیست از صفحات/کامپوننت‌های قابل‌تقسیم به app مستقل
+
+### فاز 1 - backend را API-only کن
+
+1. مسیرهای Blade/HTML را از backend جدا کن.
+2. برای storefront فقط API contract نگه دار.
+3. برای مدیریت کل و مدیریت فروشگاه فقط endpointهای API را حفظ کن.
+4. هر routeای که UI می‌سازد باید به SPA shell یا حذف کامل منتقل شود.
+5. هیچ viewی نباید رفتار اصلی محصول را پیاده کند.
+
+### معیارهای پذیرش فاز 1
+
+- `backend/routes/web.php` دیگر route عملیاتی storefront نداشته باشد.
+- `StorefrontController` دیگر `view()` برنگرداند.
+- `backend/resources/views/storefront*.blade.php` منبع حقیقت نباشند.
+- `backend/tests/Feature/StorefrontTest.php` فقط رفتار API را پوشش دهد.
+
+**تست‌های لازم**
+- یک تست برای هر route web که باید حذف یا shell-only شود.
+- یک تست برای هر endpoint API که باید بدون Blade کار کند.
+- یک تست برای اطمینان از اینکه response API به view وابسته نیست.
+
+### فاز 2 - سه app مستقل بساز
+
+#### platform-admin
+
+- Vue 3 + TypeScript app مستقل.
+- فقط برای مدیریت کل.
+- auth مخصوص platform admin.
+- route و build مستقل.
+
+#### store-admin
+
+- Vue 3 + TypeScript app مستقل.
+- فقط برای مدیریت فروشگاه.
+- auth مخصوص store admin.
+- catalog, media, settings, publish, members flows در این app.
+
+#### storefront
+
+- Vue 3 + TypeScript app مستقل.
+- فقط read-only و customer-facing.
+- auth مشتری جدا.
+- public catalog, category, product detail, later cart/checkout.
+
+**تست‌های لازم**
+- هر app باید entrypoint و build جدا داشته باشد.
+- هر app باید route navigation مستقل داشته باشد.
+- هر app باید از یک API client مشترک یا نسخه‌دار استفاده کند، نه مستقیم از blade state.
+
+### فایل‌هایی که احتمالا تغییر می‌کنند
+
+- `backend/vite.config.js`
+- `backend/tsconfig.json`
+- `backend/resources/js/panel/**`
+- مسیرهای جدید برای `platform-admin`
+- مسیرهای جدید برای `store-admin`
+- مسیرهای جدید برای `storefront`
+
+### فاز 3 - auth را جدا کن
+
+1. Platform admin auth را از store admin auth جدا کن.
+2. Customer auth را از هر دو جدا کن.
+3. اگر یک auth provider مشترک می‌ماند، policy و scope آن باید متفاوت باشد.
+4. برای store signup، credential مخصوص فروشگاه صادر شود.
+5. این credential باید scoped و قابل revoke و rotation باشد.
+
+**تست‌های لازم**
+- platform admin نباید به مسیر store دسترسی داشته باشد.
+- store admin نباید به مسیر platform دسترسی داشته باشد.
+- customer نباید به مسیرهای مدیریتی دسترسی داشته باشد.
+- store credential باید فقط به tenant خودش scope داشته باشد.
+
+### نکته اجرایی
+
+- اگر فعلا یک provider مشترک نگه داشته می‌شود، policy و scope آن باید متفاوت باشد.
+- هر app باید login/logout/session خود را از جریان اختصاصی خودش بگیرد.
+
+### فاز 4 - localization contract را enforce کن
+
+1. برای هر app، language bundle تعریف کن.
+2. هیچ label / placeholder / button / validation hint فارسی hardcoded نداشته باش.
+3. backend فقط `code`, `params`, `request_id` بدهد.
+4. frontend متن نهایی را با translation key render کند.
+5. Admin default می‌تواند `en` باشد.
+6. Storefront باید locale-aware باشد.
+
+**تست‌های لازم**
+- یک تست static یا lint-like برای پیدا کردن string فارسی hardcoded در فرم‌ها.
+- یک تست UI که ترجمه از key خوانده شود.
+- یک تست backend که `message` را به‌جای frontend translation منبع حقیقت نکند.
+
+### فایل‌های حساس
+
+- `backend/resources/js/**/i18n/**`
+- `backend/resources/js/**/views/**`
+- `backend/lang/**`
+- هر فرم جدید در هر سه app
+
+### فاز 5 - validation دوطرفه
+
+1. در Vue validation برای UX اضافه کن.
+2. در Laravel validation نهایی را نگه دار.
+3. error contract بین frontend و backend را هم‌معنا نگه دار.
+4. هیچ فرم جدیدی بدون validation سمت backend پذیرفته نشود.
+
+**تست‌های لازم**
+- one happy path
+- one frontend validation case
+- one backend validation case
+- one field-mismatch case
+
+### قانون
+
+- Vue validation برای UX است.
+- Laravel validation منبع نهایی صحت است.
+- هیچ فرم جدیدی بدون دو لایه validation نباید merge شود.
+
+### فاز 6 - media lifecycle را کامل کن
+
+1. upload از API.
+2. list از API.
+3. public delivery از API.
+4. private/signed delivery از API.
+5. preview در frontend فقط با URLی که API داده.
+6. after upload باید قابلیت نمایش دوباره وجود داشته باشد.
+
+**تست‌های لازم**
+- upload success
+- upload invalid/oversize failure
+- preview/render URL presence
+- public media visibility
+- private media signed delivery
+
+### قانون نمایش مجدد فایل
+
+- API باید بعد از upload، `url` یا `signed_url` قابل مصرف برگرداند.
+- UI نباید storage path خام را render کند.
+- اگر فایل آپلود شد ولی قابل نمایش نبود، این فاز هنوز done نیست.
+
+### فاز 7 - page errors را جمع کن
+
+1. هر صفحه‌ای که fail می‌شود، root cause آن را مشخص کن.
+2. route mismatch، auth mismatch، API mismatch و media mismatch را جدا بررسی کن.
+3. هر صفحه را به app درست خودش منتقل کن.
+4. هر shared component باید localizable و API-driven باشد.
+
+**تست‌های لازم**
+- smoke test برای هر app
+- 404/401/403/validation handling
+- tenant isolation
+
+## معیار پذیرش نهایی
+
+- backend فقط API باشد.
+- سه app جدا build و run شوند.
+- auth سه‌گانه و جدا باشد.
+- API key فروشگاه scoped باشد.
+- localization در همهٔ appها فعال باشد.
+- هیچ متن فارسی hardcoded در فرم‌ها وجود نداشته باشد.
+- فایل upload شده قابل نمایش دوباره باشد.
+- همه چیز از API بگذرد، حتی در same-domain deployment.
+- مستندات مرتبط باید با `docs/18-decisions.md`، `docs/22-mvp-handoff.md` و
+  `docs/24-code-review-actions.md` هم‌راستا بمانند.
+
+## ترتیب مستندسازی پس از هر فاز
+
+1. تغییرات معماری در `docs/18-decisions.md`.
+2. به‌روزرسانی وضعیت در `docs/22-mvp-handoff.md`.
+3. در صورت نیاز، به‌روزرسانی `docs/24-code-review-actions.md`.
+4. اگر app جدید یا مسیر جدید اضافه شد، همین backlog را هم update کن.

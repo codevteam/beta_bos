@@ -1,9 +1,9 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۰۸:** suite کامل **۱۴۷ پاس / ۳۹۸ assertion** و Pint سبز است.
-> CR-001 تا CR-008 و CR-004/CR-005/CR-006/CR-007 با تست سبز تأیید شده‌اند.
+> **پیگیری ۲۰۲۶-۰۸-۰۹:** suite کامل **۱۶۲ پاس / ۴۶۵ assertion** و Pint سبز است.
+> CR-001 تا CR-008 و CR-004 تا CR-007 با تست سبز تأیید شده‌اند.
 > پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۲ تست backend پاس است.
-> storefront عمومیِ read-only با ۲ acceptance test جدید برای visibility و tenant isolation نیز سبز است.
+> storefront عمومی read-only با ۹ acceptance test جدید برای visibility، tenant isolation و صفحات عمومی نیز سبز است.
 
 **بازبینی:** ۲۰۲۶-۰۸-۰۷  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از پایلوت و آیتم‌های P1 پیش از production حل شوند. تا زمان حل، ادعای متناظر در سایر docs قطعی تلقی نمی‌شود.
@@ -102,28 +102,31 @@ C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
 
 ## P2 — بعد از پایلوت، پیش از مقیاس‌پذیری
 
-### مرحله ۲ — storefront عمومی — **در حال اجرا و تأییدشده (۲۰۲۶-۰۸-۰۸)**
+### مرحله ۲ — storefront عمومی read-only — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۰۹)**
 
-پس از تکمیل پنل مالک، مرحلهٔ بعدی فروشگاه عمومی در حال پیاده‌سازی است. این مرحله محدود و قابل کنترل باقی می‌ماند:
+مرحلهٔ فروشگاه عمومی read-only با موفقیت تکمیل شد. این مرحله محدود و قابل کنترل است:
 
 - فقط read-only public endpoints برای list/detail محصولات و دسته‌ها.
 - tenant فقط از Host تعیین می‌شود و هیچ `tenant_id` از client یا request body پذیرفته نمی‌شود.
 - draft/archived، variant غیرفعال و media private در پاسخ نمایش داده نمی‌شوند.
-- UI سادهٔ mobile-first برای دسته/محصول و SEO پایه بعدی است.
+- UI سادهٔ mobile-first با Blade + Tailwind برای دسته/محصول و SEO پایه پیاده شده است.
+- صفحه‌های عمومی: `/` (فهرست محصولات و دسته‌بندی‌ها)، `/products/{slug}` (جزئیات محصول)، `/categories` (فهرست دسته‌ها).
+- SEO پایه: `sitemap.xml` و `robots.txt` اضافه شده‌اند.
 
 #### وضعیت فعلی
 
 - endpointهای عمومی `/api/v1/public/products`, `/api/v1/public/products/{product}` و `/api/v1/public/categories` اضافه شده‌اند.
+- StorefrontController با صفحه‌های Blade برای نمایش عمومی پیاده شده است.
 - tenant context از middleware `tenant.resolve` و `TenantContext` تأمین می‌شود.
-- acceptance tests برای visibility و tenant isolation با موفقیت پاس می‌گذرند.
+- acceptance tests برای visibility، tenant isolation و صفحات عمومی با موفقیت پاس می‌گذرند (۹ تست جدید).
+- اجرای کامل `artisan test` == **۱۶۲ پاس / ۴۶۵ assertion** و `pint --test` سبز است.
 
 #### دستورالعمل اجرایی برای ایجنت کد‌نویس
 
-- روی storefront عمومی کار کن، نه cart/checkout/payment/order.
+- storefront عمومی read-only تکمیل شده است.cart/checkout/payment/order هنوز ممنوع‌اند.
 - از endpoints موجود Catalog استفاده کن و هیچ API جدیدی برای order/payment نساخته شود.
-- برای تست‌ها، ابتدا تست‌های acceptance جدید برای visibility و tenant isolation را اضافه کن.
+- برای تغییرات بعدی، ابتدا تست‌های acceptance جدید را اضافه کن، سپس کد را پیاده‌سازی کن.
 - پس از تغییر، focused tests، full suite و Pint را اجرا کن.
-- اگر صفحهٔ عمومی نیاز به دادهٔ read-only دارد، از endpointهای موجود و schema فعلی استفاده کن.
 
 - RLS PostgreSQL و نقش‌های اتصال جدا.
 - checkpoint امضاشده خارج از database عملیاتی و key rotation واقعی.

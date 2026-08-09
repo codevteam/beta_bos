@@ -1,10 +1,10 @@
 # معیار پذیرش کاتالوگ و رسانه (P0)
 
-**وضعیت در ۲۰۲۶-۰۸-۰۸ (پس از تکمیل پنل حداقلی مالک و شروع storefront عمومی):** جریان اصلی API در
+**وضعیت در ۲۰۲۶-۰۸-۰۹ (پس از تکمیل پنل حداقلی مالک و شروع storefront عمومی read-only):** جریان اصلی API در
 `CatalogAcceptanceTest` به‌صورت خودکار سبز است (۵ تست، ۳۰ assertion). همهٔ
 aسناریوهای منفی، delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private نیز
 با تست خودکار پوشش داده شده‌اند. Pint سبز است. امروز در `backend/` اجرای کامل
-`artisan test` و `pint --test` تأیید شد و **۱۴۷ تست پاس / ۳۹۸ assertion** است.
+`artisan test` و `pint --test` تأیید شد و **۱۶۲ تست پاس / ۴۶۵ assertion** است.
 **گیت Catalog بسته است**؛ جبران واقعی
 object تازه‌نوشته‌شده با Storage fake و `assertMissing` برای همان کلید اثبات شده است.
 
@@ -66,7 +66,7 @@ object تازه‌نوشته‌شده با Storage fake و `assertMissing` بر�
 - پنل باید در صورت نبود احراز هویت، کاربر را به صفحه ورود هدایت کند و در صورت عدم دسترسی نقش، اجازهٔ write ندهد.
 - برای خطاهای API، request_id در پاسخ دیده شود و اطلاعات حساس در پاسخ یا audit ظاهر نشود.
 
-## سناریوهای پذیرش جدید برای storefront عمومی
+## سناریوهای پذیرش جدید برای storefront عمومی read-only
 
 - مشتری ناشناس می‌تواند از endpoint عمومی محصول active همان tenant را با variant publishable و media public دریافت کند.
 - draft/archived، variant غیرفعال و media private در پاسخ storefront ظاهر نمی‌شوند.

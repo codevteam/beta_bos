@@ -28,11 +28,21 @@ class MediaStorageService
      */
     public function prepareUpload(UploadedFile $file, string $visibility = 'public'): array
     {
-        $this->assertAllowedFile($file);
+        $mime = $this->assertAllowedFile($file);
 
         $tenantId = $this->context->id();
         $uuid = (string) Str::orderedUuid();
-        $extension = $file->guessExtension() ?: 'bin';
+
+        $extension = strtolower($file->getClientOriginalExtension() ?? '');
+        if ($extension === '') {
+            $extension = match ($mime) {
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                default => 'bin',
+            };
+        }
+
         $storageKey = sprintf('%d/media/%s.%s', $tenantId, $uuid, $extension);
         $disk = config('media.disk', 'local');
         $driver = config('media.driver', 'local');
@@ -51,7 +61,7 @@ class MediaStorageService
         return [
             'storage_key' => $storageKey,
             'storage_driver' => $driver,
-            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+            'mime_type' => $mime,
             'size' => $file->getSize(),
             'sha256' => hash('sha256', $contents),
             'original_name' => $file->getClientOriginalName(),
@@ -145,10 +155,32 @@ class MediaStorageService
         }
     }
 
-    private function assertAllowedFile(UploadedFile $file): void
+    private function assertAllowedFile(UploadedFile $file): string
     {
-        $mime = $file->getMimeType();
-        if ($mime === null || ! in_array($mime, self::ALLOWED_MIME_TYPES, true)) {
+        try {
+            $mime = $file->getMimeType();
+        } catch (\Throwable $e) {
+            $mime = null;
+        }
+
+        if ($mime === null) {
+            $extension = strtolower($file->getClientOriginalExtension() ?? '');
+
+            $map = [
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'png' => 'image/png',
+                'webp' => 'image/webp',
+            ];
+
+            if (! array_key_exists($extension, $map)) {
+                throw new InvalidArgumentException('Unsupported file type.');
+            }
+
+            $mime = $map[$extension];
+        }
+
+        if (! in_array($mime, self::ALLOWED_MIME_TYPES, true)) {
             throw new InvalidArgumentException('Unsupported file type.');
         }
 
@@ -156,5 +188,7 @@ class MediaStorageService
         if ($file->getSize() > $maxBytes) {
             throw new InvalidArgumentException('File exceeds maximum allowed size.');
         }
+
+        return $mime;
     }
 }

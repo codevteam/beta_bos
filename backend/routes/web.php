@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\MembershipRole;
+use App\Http\Controllers\StorefrontController;
 use App\Models\Domain;
 use App\Models\Store;
 use App\Models\Tenant;
@@ -9,15 +10,16 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
-Route::get('/', function () {
-    return redirect('/panel');
-});
+Route::get('/', [StorefrontController::class, 'home'])->middleware('tenant.resolve');
+Route::get('/products/{product:slug}', [StorefrontController::class, 'product'])->middleware('tenant.resolve');
+Route::get('/categories', [StorefrontController::class, 'categories'])->middleware('tenant.resolve');
+Route::get('/sitemap.xml', [StorefrontController::class, 'sitemap'])->middleware('tenant.resolve');
+Route::get('/robots.txt', [StorefrontController::class, 'robots']);
 
 Route::get('/sanctum/csrf-cookie', function (): Response {
     return response()->noContent();

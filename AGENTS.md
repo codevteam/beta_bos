@@ -11,15 +11,15 @@
 4. `docs/24-code-review-actions.md`
 5. prompt ماژول و، برای Catalog، `docs/25-catalog-acceptance.md`
 
-## وضعیت و گیت فعال — ۲۰۲۶-۰۸-۰۸
+## وضعیت و گیت فعال — ۲۰۲۶-۰۸-۰۹
 
 Catalog API، رسانه، isolation، audit، delivery و تست‌های عادی سبزند. CR-008
 (اتمی‌سازی upload/media و rollback audit) با proof واقعی بسته شد. مرحلهٔ مجاز فعلی
-مرحلهٔ ۱، پنل حداقلی مالک است. storefront، cart، checkout و payment تا تکمیل معیار
-پذیرش پنل مالک ممنوع‌اند.
-prototype فعلی Blade/session فقط برای نمایش اولیه است و معیار پذیرش نیست: دسترسی
-بدون احراز هویت، persistence در session و هر مسیر غیرمتصل به Catalog API باید در
-پیاده‌سازی پنل واقعی حذف یا جایگزین شود.
+storefront عمومی read-only است؛ checkout، payment و عملیات پایلوت تا تکمیل معیار
+پذیرش storefront ممنوع‌اند.
+prototype فعلی Blade/session دیگر منبع حقیقت نیست و فقط برای بقای backward-compat
+در صورتی که به Catalog API وصل باشد قابل تحمل است؛ هر مسیر بدون auth یا وابسته به
+session-local state که از Catalog API جدا بماند باید حذف یا جایگزین شود.
 
 ### CR-008 — تکمیل موردنیاز — **حل‌شده**
 
@@ -61,6 +61,123 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
    خروجی تست، secret و تغییر نامرتبط هرگز وارد commit نمی‌شوند. اگر push رد شد یا
    remote/branch مبهم بود، توقف کن و مانع را گزارش بده؛ history را بازنویسی نکن.
 
+## هم‌راستاسازی اسناد و پرامپت‌ها
+
+اگر هر سند یا پرامپت هنوز مرحلهٔ فعال را «پنل مالک» نشان می‌دهد، باید آن را به
+«storefront عمومی» به‌روزرسانی کند و پنل مالک را به‌عنوان مرحلهٔ پذیرفته‌شدهٔ قبلی
+ذکر کند، نه مرحلهٔ جاری. این هم‌راستاسازی حداقل شامل این موارد است:
+
+1. `docs/22-mvp-handoff.md` و `docs/24-code-review-actions.md` منبع حقیقت وضعیت‌اند.
+2. `prompts/README.md` باید ترتیب توسعه را با وضعیت واقعی فعلی هم‌سو کند.
+3. `prompts/05-storefront-theme.md` باید فقط برای storefront read-only بماند و
+   cart/checkout/payment را به مرحلهٔ بعدی ارجاع دهد.
+4. اگر سندی عدد تست یا assertion را نقل می‌کند، آن عدد باید با suite واقعی backend
+   و خروجی `artisan test` و `pint --test` بازبینی شود؛ عدد قدیمی بدون proof نباید
+   باقی بماند.
+
+## قرارداد معماری مرحله‌ای
+
+هدف نهایی پروژه چهار سطح جدا دارد:
+
+1. `backend` فقط API و منطق دامنه، tenant، auth، فایل، audit و delivery را ارائه می‌کند.
+2. `platform-admin` یک Vue 3 + TypeScript app مستقل برای مدیریت کل است.
+3. `store-admin` یک Vue 3 + TypeScript app مستقل برای مدیریت فروشگاه است.
+4. `storefront` یک Vue 3 + TypeScript app مستقل و read-only/customer-facing است.
+
+قواعد اجرایی:
+
+- هیچ appای نباید برای کار اصلی به Blade وابسته باشد.
+- هر app فقط از API عمومی/privileged خودش تغذیه می‌شود.
+- deployment می‌تواند same-domain باشد، اما ارتباط باید API-only باقی بماند.
+- هر app build، env، routing و release مستقل دارد.
+- backend نباید UI state را نگه دارد؛ فقط session/token/cookie policy و API contract.
+
+نسخهٔ اجرایی این قرارداد برای ایجنت توسعه در `docs/27-app-separation-backlog.md`
+ثبت می‌شود و باید قبل از هر تغییر ساختاری خوانده شود.
+
+## پشته فنی قطعی
+
+- PHP `8.4.24`
+- Laravel `12`
+- PostgreSQL `16`
+- Redis `7`
+- Node/Vite stack برای Vue 3 + TypeScript
+- Sanctum برای API/session auth، ولی با policy جدا برای platform/store/customer
+- backend tests با PHPUnit و Pint
+
+## احراز هویت
+
+سه مسیر auth باید جدا تعریف شوند:
+
+1. Platform admin auth برای `admin.*`
+2. Store admin auth برای مدیریت فروشگاه
+3. Customer auth برای storefront و سفارش
+
+قانون‌ها:
+
+- `tenant_id` هرگز از client پذیرفته نمی‌شود.
+- `platform admin` نباید با مدل tenant-owned اشتباه شود.
+- `store admin` فقط روی tenant مجاز خودش کار می‌کند.
+- `customer` نباید به مسیرهای مدیریت دسترسی داشته باشد.
+- هر app فقط auth flow خودش را مصرف می‌کند.
+
+## API key فروشگاه
+
+- هر فروشگاه بعد از ثبت باید یک `api_key` یا client credential دریافت کند.
+- این کلید برای storefront app ثبت می‌شود تا بتواند به API ارتباط بگیرد.
+- کلید باید scoped، قابل revoke و قابل rotation باشد.
+- secret واقعی نباید در frontend به‌صورت قابل‌سوءاستفاده افشا شود؛ اگر چیزی در app ذخیره می‌شود باید public client key یا credential محدودشده باشد.
+
+## ترجمه و محلی‌سازی
+
+تمام appها باید localizable باشند.
+
+- هیچ متن فارسی hardcoded در فرم‌ها، buttonها، labelها، placeholderها و validation hintها مجاز نیست.
+- UI باید فقط از keyهای ترجمه و فایل‌های language bundle استفاده کند.
+- backend فقط `code` و `params` و `request_id` تولید می‌کند؛ متن نهایی در frontend ترجمه می‌شود.
+- پیام‌های فارسی در storefront و store-admin باید از فایل ترجمه بیایند، نه از string مستقیم در markup.
+- admin UI می‌تواند `en` پیش‌فرض داشته باشد، storefront باید بر اساس locale کاربر/فروشگاه ترجمه شود.
+- هر فرم باید هم validation سمت Vue داشته باشد و هم validation نهایی سمت Laravel.
+
+## فایل و رسانه
+
+- upload، list، reorder، detach، delete، public delivery و signed delivery همگی باید از API بگذرند.
+- UI نباید storage path خام را رندر کند.
+- فایل باید بعد از upload قابلیت نمایش دوباره داشته باشد؛ برای این کار API باید URL یا signed URL قابل مصرف برگرداند.
+- public/private policy باید از backend بیاید و frontend فقط مصرف‌کننده باشد.
+
+## مواردی که باید در اجرای بعدی بررسی شوند
+
+### 1) storefront public contract
+
+- وضعیت فعلی codebase نشان می‌دهد public endpoints برای catalog/read-only storefront
+  وجود دارند.
+- اگر سند یا پرامپت هنوز cart/checkout/payment را در همین مرحله فهرست می‌کند، آن بخش
+  باید حذف یا به مرحلهٔ بعد منتقل شود.
+- acceptance test های مرجع: `CatalogAcceptanceTest` برای visibility و tenant
+  isolation، و `OwnerPanelTest` برای مسیر owner/panel.
+
+### 2) stale progress counters
+
+- هر عددی مثل «X test / Y assertion» که بدون ارجاع به خروجی واقعی نوشته شده، باید
+  یا با proof جدید جایگزین شود یا حذف شود.
+- اگر proof جدید نداریم، از عبارت‌های کیفی مثل «suite سبز است» استفاده شود، نه
+  شمارندهٔ ثابت.
+
+### 3) prompt duplication
+
+- `prompts/README.md` باید index canonical باشد و نباید status فعال را خلاف `docs/22`
+  نشان دهد.
+- پرامپت‌های stage بعدی باید به‌صورت واضح gated باشند و تکرار policyها از
+  `00-project-context.md` را به حداقل برسانند.
+
+### 4) localization contract
+
+- هیچ فرم یا componentی نباید string فارسی hardcoded داشته باشد.
+- هر label/placeholder/helper/error باید از translation key بیاید.
+- validation messageها باید در Vue و Laravel جداگانه ولی هم‌معنا باشند.
+- هر app باید locale bundle خودش را داشته باشد.
+
 ## دستورهای اجباری تأیید
 
 از پوشهٔ `backend/` و با ini پروژه اجرا کنید:
@@ -77,10 +194,10 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 
 ## نقشهٔ توسعه پس از گیت Catalog
 
-1. **مرحله ۱ — پنل حداقلی مالک (فعال):** Vue 3 + TypeScript برای ورود، فهرست/فرم محصول،
-   variant، media و publish؛ یک E2E سبک Owner.
-2. **مرحله ۲ — storefront عمومی:** فقط‌خواندنی، mobile-first، نمایش محصولات active
-   همان Host، SEO پایه و تست visibility.
+1. **مرحله ۱ — storefront عمومی read-only (فعال):** Vue 3 + TypeScript برای نمایش
+   محصولات active، دسته‌ها، جزئیات محصول، SEO پایه و تست visibility.
+2. **مرحله ۲ — پنل حداقلی مالک (پذیرفته‌شده):** Vue 3 + TypeScript برای ورود،
+   فهرست/فرم محصول، variant، media و publish؛ یک E2E سبک Owner.
 3. **مرحله ۳ — سفارش و پرداخت:** فقط پس از انتخاب درگاه، sandbox و سیاست ارسال؛
    snapshot قیمت، idempotency، callback امضاشده و جلوگیری از oversell.
 4. **مرحله ۴ — پایلوت:** عملیات سفارش، export/delete، TLS، backup/runbook و بستن
@@ -90,15 +207,20 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 
 ## برنامه توسعه برای ایجنت برنامه‌نویس
 
-- وضعیت فعلی: **پنل حداقلی مالک** تکمیل و تأیید شده است. توسعه‌ی کنونی باید روی
-  `05-storefront-theme.md` و پیاده‌سازی کنترل‌شده‌ی storefront عمومی متمرکز شود.
+- وضعیت فعلی: **storefront عمومی read-only** در حال توسعه است. پنل حداقلی مالک
+  قبلاً پذیرفته شده و در backlog اجرایی به‌عنوان مرحلهٔ بعدی ثبت شده است.
+- توسعه‌ی کنونی باید روی `05-storefront-theme.md` و
+  `docs/27-app-separation-backlog.md` و پیاده‌سازی کنترل‌شده‌ی storefront عمومی
+  متمرکز شود.
 - پس از تکمیل storefront عمومی، تنها آنگاه checkout/payment آغاز شوند.
 - هر write endpoint باید happy path، RBAC، tenant isolation و edge case را پوشش دهد.
 - هر درخواست نباید `tenant_id` از body یا query قبول کند؛ tenant فقط از Host/tenant.resolve تعیین می‌شود.
 - پنل مالک باید روی همان backend Laravel بماند و با مسیر داخلی مانند `/panel` یا `/admin`
   ارائه شود؛ نیاز به subdomain جدا یا CORS پیچیده ندارد.
 - auth پنل مالک باید با `Sanctum` session cookie و CSRF protection انجام شود.
-- خطاها باید مطابق `docs/21-localization.md` به فارسی نمایش داده شوند.
+- خطاها و متن‌های UI باید مطابق `docs/21-localization.md` و قرارداد localizable
+  در همین فایل، از translation key ارائه شوند؛ متن فارسی hardcoded در فرم‌ها و
+  placeholderها مجاز نیست.
 - قبل از تحویل هر تغییر، `backend/artisan test` و `backend/vendor/bin/pint --test` باید اجرا شوند.
 - گزارش پیشرفت باید شامل وضعیت تست‌ها، موارد تکمیل‌شده و blockerهای فنی باشد.
 - پس از تکمیل وظیفه، یک commit با پیام مناسب و خلاصه‌وار به زبان انگلیسی ایجاد کن و سپس تغییرات را push کن.

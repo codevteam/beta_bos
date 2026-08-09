@@ -12,7 +12,6 @@ use App\Http\Controllers\Api\V1\Store\ProductController;
 use App\Http\Controllers\Api\V1\Store\ProductMediaController;
 use App\Http\Controllers\Api\V1\Store\ProductVariantController;
 use App\Http\Controllers\Api\V1\Store\SettingsController;
-use App\Http\Controllers\Api\V1\Test\TestUploadController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -116,8 +115,5 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/media/{mediaAsset}', [MediaAssetController::class, 'show'])
         ->middleware('tenant.resolve');
     Route::get('/media/{mediaAsset}/download', [MediaAssetController::class, 'download'])
-        ->middleware('tenant.resolve');
-
-    Route::post('/_test/upload', [TestUploadController::class, 'store'])
         ->middleware('tenant.resolve');
 });

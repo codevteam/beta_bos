@@ -24,35 +24,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withCommands([
-        // Override Collision's `artisan test` so the PHPUnit subprocess honours
-        // the project php.ini (D-010) and loads sodium/gd/exif/intl. Registered
-        // explicitly so it takes precedence over the package-discovered command.
         TestCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'tenant.resolve' => ResolveTenantFromHost::class,
             'platform.admin' => RequirePlatformAdmin::class,
-            // `tenant.member` (any active member) or `tenant.role:owner,manager`.
             'tenant.member' => RequireTenantMembership::class,
             'tenant.role' => RequireTenantMembership::class,
         ]);
 
         $middleware->appendToGroup('api', GenerateRequestId::class);
-
-        // D-025: owner panel uses Sanctum session cookies. Add stateful and session
-        // middleware to the `api` group so the SPA can authenticate via cookies.
         $middleware->appendToGroup('api', EnsureFrontendRequestsAreStateful::class);
         $middleware->appendToGroup('api', EncryptCookies::class);
         $middleware->appendToGroup('api', StartSession::class);
 
-        // D-013: tenant resolution and membership enforcement MUST run before
-        // route-model binding (`SubstituteBindings`), otherwise bound tenant-
-        // owned models are resolved with an empty TenantContext and the
-        // `BelongsToTenant` global scope collapses to `WHERE 1 = 0`, surfacing
-        // as 404 instead of the intended 403/422. The default `api` group
-        // already prepends SubstituteBindings, so we force these two middlewares
-        // to a higher priority than SubstituteBindings in the kernel.
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveTenantFromHost::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireTenantMembership::class);
     })
