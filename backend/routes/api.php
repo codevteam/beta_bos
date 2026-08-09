@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\Store\ProductController;
 use App\Http\Controllers\Api\V1\Store\ProductMediaController;
 use App\Http\Controllers\Api\V1\Store\ProductVariantController;
 use App\Http\Controllers\Api\V1\Store\SettingsController;
+use App\Http\Controllers\Api\V1\Test\TestUploadController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -96,6 +98,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('tenant.role:owner,manager,editor');
         Route::patch('/products/{product}/variants/{variant}', [ProductVariantController::class, 'update'])
             ->middleware('tenant.role:owner,manager,editor');
+        Route::delete('/products/{product}/variants/{variant}', [ProductVariantController::class, 'destroy'])
+            ->middleware('tenant.role:owner,manager,editor');
 
         Route::get('/products/{product}/media', [ProductMediaController::class, 'index']);
         Route::post('/products/{product}/media', [ProductMediaController::class, 'store'])
@@ -112,5 +116,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/media/{mediaAsset}', [MediaAssetController::class, 'show'])
         ->middleware('tenant.resolve');
     Route::get('/media/{mediaAsset}/download', [MediaAssetController::class, 'download'])
+        ->middleware('tenant.resolve');
+
+    Route::post('/_test/upload', [TestUploadController::class, 'store'])
         ->middleware('tenant.resolve');
 });

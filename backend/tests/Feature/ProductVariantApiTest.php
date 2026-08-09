@@ -44,6 +44,14 @@ class ProductVariantApiTest extends TestCase
             'price' => 90000,
         ], $token)->assertOk()
             ->assertJsonPath('price', 90000);
+
+        $this->tenantRequest('delete', '/api/v1/store/products/'.$product->id.'/variants/'.$variantId, [], $token)
+            ->assertOk()
+            ->assertJsonPath('status', 'deleted');
+
+        $this->assertDatabaseMissing('product_variants', [
+            'id' => $variantId,
+        ]);
     }
 
     public function test_active_variant_with_zero_price_is_rejected(): void
@@ -138,6 +146,28 @@ class ProductVariantApiTest extends TestCase
         $this->assertDatabaseHas('audit_logs', [
             'tenant_id' => $tenant->id,
             'event' => 'product_variant.updated',
+            'subject_type' => ProductVariant::class,
+            'subject_id' => $variant->id,
+        ]);
+    }
+
+    public function test_owner_can_delete_variant_and_creates_audit(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
+        $variant = ProductVariant::factory()->for($product)->create(['sku' => 'DEL']);
+
+        $this->tenantRequest('delete', '/api/v1/store/products/'.$product->id.'/variants/'.$variant->id, [], $token)
+            ->assertOk()
+            ->assertJsonPath('status', 'deleted');
+
+        $this->assertDatabaseMissing('product_variants', [
+            'id' => $variant->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'tenant_id' => $tenant->id,
+            'event' => 'product_variant.deleted',
             'subject_type' => ProductVariant::class,
             'subject_id' => $variant->id,
         ]);

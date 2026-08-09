@@ -77,6 +77,30 @@ class ProductVariantController extends Controller
         return response()->json($this->serializeVariant($variant));
     }
 
+    public function destroy(Request $request, Product $product, ProductVariant $variant): JsonResponse
+    {
+        if ((int) $variant->product_id !== (int) $product->id) {
+            abort(404);
+        }
+
+        $before = $this->auditSnapshot($variant);
+
+        DB::transaction(function () use ($variant, $request, $before): void {
+            $variant->delete();
+
+            $this->audit->log(
+                'product_variant.deleted',
+                ProductVariant::class,
+                $variant->id,
+                $before,
+                null,
+                $request,
+            );
+        });
+
+        return response()->json(['status' => 'deleted']);
+    }
+
     /**
      * @return array<string, mixed>
      */

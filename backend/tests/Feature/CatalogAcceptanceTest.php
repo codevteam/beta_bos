@@ -39,6 +39,21 @@ class CatalogAcceptanceTest extends TestCase
             'status' => ProductStatus::Active->value,
         ], $token)->assertCreated();
 
+        $variant = $this->tenantRequest('post', '/api/v1/store/products/'.$product->json('id').'/variants', [
+            'sku' => 'SHOE-002',
+            'price' => 1_100_000,
+            'stock_quantity' => 2,
+            'status' => ProductStatus::Draft->value,
+        ], $token)->assertCreated();
+
+        $this->tenantRequest('patch', '/api/v1/store/products/'.$product->json('id').'/variants/'.$variant->json('id'), [
+            'name' => 'Running Shoe Updated',
+        ], $token)->assertOk();
+
+        $this->tenantRequest('delete', '/api/v1/store/products/'.$product->json('id').'/variants/'.$variant->json('id'), [], $token)
+            ->assertOk()
+            ->assertJsonPath('status', 'deleted');
+
         $firstMedia = $this->tenantRequest('post', '/api/v1/store/products/'.$product->json('id').'/media', [
             'file' => UploadedFile::fake()->image('first.jpg'),
         ], $token)->assertCreated();
@@ -64,6 +79,8 @@ class CatalogAcceptanceTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'category.created']);
         $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'product.created']);
         $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'product_variant.created']);
+        $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'product_variant.updated']);
+        $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'product_variant.deleted']);
         $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'product_media.attached']);
         $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'product_media.reordered']);
         $this->assertDatabaseHas('audit_logs', ['tenant_id' => $tenant->id, 'event' => 'product.updated']);
