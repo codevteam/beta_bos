@@ -8,6 +8,13 @@ export const translations: Record<string, (params?: Record<string, unknown>) => 
     'validation.in': () => 'مقدار انتخاب شده معتبر نیست.',
     'validation.unique': () => 'این مقدار قبلاً ثبت شده است.',
     'validation.exists': () => 'منبع انتخابی وجود ندارد.',
+    'validation.regex': () => 'قالب فیلد معتبر نیست.',
+    'password.min_length': (params) => `رمز عبور باید حداقل ${String(params?.min ?? 8)} کاراکتر باشد.`,
+    'password.uppercase': () => 'رمز عبور باید حداقل یک حرف بزرگ داشته باشد.',
+    'password.lowercase': () => 'رمز عبور باید حداقل یک حرف کوچک داشته باشد.',
+    'password.number': () => 'رمز عبور باید حداقل یک عدد داشته باشد.',
+    'password.special': () => 'رمز عبور باید حداقل یک کارکتر خاص داشته باشد.',
+    'password.confirmed': () => 'تکرار رمز عبور مطابقت ندارد.',
     'auth.invalid_credentials': () => 'اطلاعات ورود نادرست است.',
     'auth.unauthorized': () => 'لطفاً ابتدا وارد شوید.',
     'auth.access_denied': () => 'شما دسترسی لازم برای این عملیات را ندارید.',
@@ -26,6 +33,9 @@ export function translate(code: string, params?: Record<string, unknown>): strin
     }
     if (code.startsWith('validation.')) {
         return 'خطای اعتبارسنجی.';
+    }
+    if (code.startsWith('password.')) {
+        return 'خطای اعتبارسنجی رمز عبور.';
     }
     return 'خطایی رخ داده است.';
 }

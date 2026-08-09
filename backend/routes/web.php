@@ -1,9 +1,15 @@
 <?php
 
+use App\Enums\MembershipRole;
+use App\Models\Domain;
+use App\Models\Store;
+use App\Models\Tenant;
+use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -18,16 +24,61 @@ Route::get('/sanctum/csrf-cookie', function (): Response {
 });
 
 Route::post('/register', function (Request $request): JsonResponse {
+    $passwordRules = ['required', 'string', 'min:'.config('password.min_length'), 'confirmed'];
+
+    if (config('password.require_uppercase')) {
+        $passwordRules[] = 'regex:/[A-Z]/';
+    }
+    if (config('password.require_lowercase')) {
+        $passwordRules[] = 'regex:/[a-z]/';
+    }
+    if (config('password.require_numbers')) {
+        $passwordRules[] = 'regex:/[0-9]/';
+    }
+    if (config('password.require_special_characters')) {
+        $passwordRules[] = 'regex:/[^A-Za-z0-9]/';
+    }
+
     $data = $request->validate([
         'name' => ['required', 'string', 'max:255'],
         'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-        'password' => ['required', 'string', 'min:8', 'confirmed'],
+        'password' => $passwordRules,
     ]);
 
     $user = User::create([
         'name' => $data['name'],
         'email' => mb_strtolower($data['email']),
-        'password' => $data['password'],
+        'password' => Hash::make($data['password']),
+    ]);
+
+    $tenant = Tenant::create([
+        'slug' => 'user-'.$user->id,
+        'name' => $data['name']."'s Store",
+        'status' => 'active',
+    ]);
+
+    Domain::create([
+        'tenant_id' => $tenant->id,
+        'host' => 'user-'.$user->id.'.'.config('tenancy.base_domain', 'beta-bos.test'),
+        'type' => 'subdomain',
+        'is_primary' => true,
+        'status' => 'active',
+        'verified_at' => now(),
+        'verification_token' => null,
+    ]);
+
+    Store::create([
+        'tenant_id' => $tenant->id,
+        'name' => $data['name']."'s Store",
+        'legal_name' => $data['name']."'s Store",
+        'status' => 'active',
+    ]);
+
+    TenantMembership::create([
+        'tenant_id' => $tenant->id,
+        'user_id' => $user->id,
+        'role' => MembershipRole::TenantOwner->value,
+        'status' => 'active',
     ]);
 
     Auth::login($user);
@@ -51,10 +102,25 @@ Route::post('/forgot-password', function (Request $request): JsonResponse {
 })->middleware('web');
 
 Route::post('/reset-password', function (Request $request): JsonResponse {
+    $passwordRules = ['required', 'string', 'min:'.config('password.min_length'), 'confirmed'];
+
+    if (config('password.require_uppercase')) {
+        $passwordRules[] = 'regex:/[A-Z]/';
+    }
+    if (config('password.require_lowercase')) {
+        $passwordRules[] = 'regex:/[a-z]/';
+    }
+    if (config('password.require_numbers')) {
+        $passwordRules[] = 'regex:/[0-9]/';
+    }
+    if (config('password.require_special_characters')) {
+        $passwordRules[] = 'regex:/[^A-Za-z0-9]/';
+    }
+
     $data = $request->validate([
         'email' => ['required', 'email'],
         'token' => ['required', 'string'],
-        'password' => ['required', 'string', 'min:8', 'confirmed'],
+        'password' => $passwordRules,
     ]);
 
     $record = DB::table('password_reset_tokens')->where('email', mb_strtolower($data['email']))->first();
@@ -64,7 +130,7 @@ Route::post('/reset-password', function (Request $request): JsonResponse {
     }
 
     $user = User::where('email', mb_strtolower($data['email']))->firstOrFail();
-    $user->update(['password' => $data['password']]);
+    $user->update(['password' => Hash::make($data['password'])]);
 
     DB::table('password_reset_tokens')->where('email', mb_strtolower($data['email']))->delete();
 

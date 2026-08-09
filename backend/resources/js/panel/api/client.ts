@@ -16,6 +16,8 @@ const http = axios.create({
         'Accept': 'application/json',
         'Accept-Language': 'en',
     },
+    xsrfCookieName: 'XSRF-TOKEN',
+    xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
 http.interceptors.request.use(async (config) => {
@@ -45,12 +47,17 @@ export async function getCsrfCookie(): Promise<void> {
 }
 
 export async function login(email: string, password: string): Promise<{ user: { id: number; name: string; email: string; mobile?: string } }> {
-    const response = await http.post('/auth/login', { email, password });
+    const response = await http.post('/login', { email, password }, { baseURL: '/' });
+    return response.data;
+}
+
+export async function register(name: string, email: string, password: string): Promise<{ user: { id: number; name: string; email: string; mobile?: string } }> {
+    const response = await http.post('/register', { name, email, password, password_confirmation: password }, { baseURL: '/' });
     return response.data;
 }
 
 export async function logout(): Promise<void> {
-    await http.post('/auth/logout');
+    await http.post('/logout', {}, { baseURL: '/' });
 }
 
 export async function fetchMe(): Promise<{ id: number; name: string; email: string; mobile?: string }> {

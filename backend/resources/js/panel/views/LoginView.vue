@@ -8,7 +8,7 @@
                 <input
                     v-model="email"
                     type="email"
-                    class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    :class="fieldClass('email')"
                     autocomplete="email"
                 />
                 <p v-if="fieldErrors.email" class="mt-1 text-xs text-red-600">{{ fieldErrors.email }}</p>
@@ -18,7 +18,7 @@
                 <input
                     v-model="password"
                     type="password"
-                    class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    :class="fieldClass('password')"
                     autocomplete="current-password"
                 />
                 <p v-if="fieldErrors.password" class="mt-1 text-xs text-red-600">{{ fieldErrors.password }}</p>
@@ -55,6 +55,21 @@ const password = ref('');
 const loading = ref(false);
 const error = ref<string | null>(null);
 const fieldErrors: Record<string, string> = {};
+const touched: Record<string, boolean> = {};
+
+function fieldClass(field: string): string {
+    if (!touched[field]) {
+        return 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none';
+    }
+    if (fieldErrors[field]) {
+        return 'w-full rounded-md border border-red-500 px-3 py-2 text-sm focus:border-red-700 focus:outline-none';
+    }
+    return 'w-full rounded-md border border-green-500 px-3 py-2 text-sm focus:border-green-700 focus:outline-none';
+}
+
+function markTouched(field: string): void {
+    touched[field] = true;
+}
 
 function clearErrors(): void {
     error.value = null;
@@ -64,6 +79,8 @@ function clearErrors(): void {
 
 async function submit(): Promise<void> {
     clearErrors();
+    markTouched('email');
+    markTouched('password');
     loading.value = true;
     try {
         await auth.login(email.value, password.value);

@@ -13,7 +13,7 @@ class Domain extends Model
     /** @use HasFactory<DomainFactory> */
     use BelongsToTenant, HasFactory;
 
-    protected $fillable = ['host', 'type', 'is_primary', 'verification_token', 'verified_at', 'status'];
+    protected $fillable = ['tenant_id', 'host', 'type', 'is_primary', 'verification_token', 'verified_at', 'status'];
 
     protected $casts = ['is_primary' => 'boolean', 'verified_at' => 'datetime'];
 

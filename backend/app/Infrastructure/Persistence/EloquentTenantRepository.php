@@ -17,4 +17,12 @@ class EloquentTenantRepository implements TenantRepository
             ->first()
             ?->tenant;
     }
+
+    public function findActive(int $id): ?Tenant
+    {
+        return Tenant::withoutGlobalScopes()
+            ->where('id', $id)
+            ->where('status', 'active')
+            ->first();
+    }
 }

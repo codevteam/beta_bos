@@ -13,7 +13,7 @@ class Store extends Model
     /** @use HasFactory<StoreFactory> */
     use BelongsToTenant, HasFactory;
 
-    protected $fillable = ['name', 'legal_name', 'status', 'timezone', 'locale'];
+    protected $fillable = ['tenant_id', 'name', 'legal_name', 'status', 'timezone', 'locale'];
 
     public function tenant(): BelongsTo
     {

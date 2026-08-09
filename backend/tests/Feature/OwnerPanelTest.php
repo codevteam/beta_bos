@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Helpers\ActsAsTenantMember;
 use Tests\TestCase;
@@ -202,5 +203,61 @@ class OwnerPanelTest extends TestCase
         $this->assertStringNotContainsString('storage_key', $response->getContent());
         $this->assertStringNotContainsString('debug', $response->getContent());
         $this->assertStringNotContainsString('secret', $response->getContent());
+    }
+
+    public function test_user_can_register_via_session(): void
+    {
+        $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'register@example.test',
+            'password' => 'StrongPass1!',
+            'password_confirmation' => 'StrongPass1!',
+        ])->assertOk()
+            ->assertJsonPath('user.email', 'register@example.test');
+
+        $this->assertDatabaseHas('users', ['email' => 'register@example.test']);
+    }
+
+    public function test_user_can_login_and_logout_via_session(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret')]);
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'secret',
+        ])->assertOk()
+            ->assertJsonPath('user.email', $user->email);
+
+        $this->post('/logout')->assertNoContent();
+    }
+
+    public function test_user_can_request_password_reset(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post('/forgot-password', [
+            'email' => $user->email,
+        ])->assertStatus(202);
+
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => mb_strtolower($user->email)]);
+    }
+
+    public function test_user_can_reset_password_with_valid_token(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('old-secret')]);
+
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => mb_strtolower($user->email)],
+            ['token' => 'valid-token-123', 'created_at' => now()]
+        );
+
+        $this->post('/reset-password', [
+            'email' => $user->email,
+            'token' => 'valid-token-123',
+            'password' => 'NewSecret1!',
+            'password_confirmation' => 'NewSecret1!',
+        ])->assertNoContent();
+
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => mb_strtolower($user->email)]);
     }
 }

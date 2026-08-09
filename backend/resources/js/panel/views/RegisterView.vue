@@ -8,7 +8,7 @@
                 <input
                     v-model="name"
                     type="text"
-                    class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    :class="fieldClass('name')"
                     autocomplete="name"
                 />
                 <p v-if="fieldErrors.name" class="mt-1 text-xs text-red-600">{{ fieldErrors.name }}</p>
@@ -18,7 +18,7 @@
                 <input
                     v-model="email"
                     type="email"
-                    class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    :class="fieldClass('email')"
                     autocomplete="email"
                 />
                 <p v-if="fieldErrors.email" class="mt-1 text-xs text-red-600">{{ fieldErrors.email }}</p>
@@ -28,9 +28,23 @@
                 <input
                     v-model="password"
                     type="password"
-                    class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    :class="fieldClass('password')"
                     autocomplete="new-password"
+                    @focus="showPasswordRules = true"
+                    @blur="showPasswordRules = false"
                 />
+                <div
+                    v-if="showPasswordRules"
+                    class="z-10 mt-1 rounded-md border border-slate-200 bg-white p-3 shadow-sm"
+                >
+                    <ul class="space-y-1 text-xs">
+                        <li :class="passwordRules.minLength ? 'text-green-700' : 'text-red-600'">حداقل ۸ کاراکتر</li>
+                        <li :class="passwordRules.uppercase ? 'text-green-700' : 'text-red-600'">حداقل یک حرف بزرگ</li>
+                        <li :class="passwordRules.lowercase ? 'text-green-700' : 'text-red-600'">حداقل یک حرف کوچک</li>
+                        <li :class="passwordRules.number ? 'text-green-700' : 'text-red-600'">حداقل یک عدد</li>
+                        <li :class="passwordRules.special ? 'text-green-700' : 'text-red-600'">حداقل یک کارکتر خاص</li>
+                    </ul>
+                </div>
                 <p v-if="fieldErrors.password" class="mt-1 text-xs text-red-600">{{ fieldErrors.password }}</p>
             </div>
             <div class="mb-4">
@@ -38,14 +52,14 @@
                 <input
                     v-model="password_confirmation"
                     type="password"
-                    class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    :class="fieldClass('password_confirmation')"
                     autocomplete="new-password"
                 />
                 <p v-if="fieldErrors.password_confirmation" class="mt-1 text-xs text-red-600">{{ fieldErrors.password_confirmation }}</p>
             </div>
             <button
                 type="submit"
-                :disabled="loading"
+                :disabled="loading || !isFormValid"
                 class="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
                 <span v-if="loading">در حال ثبت‌نام...</span>
@@ -62,9 +76,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { auth } from '@/stores/auth';
+import { register as apiRegister } from '@/api/client';
 import { translate } from '@/i18n/fa';
 import ErrorAlert from '@/components/ErrorAlert.vue';
 
@@ -75,8 +89,57 @@ const email = ref('');
 const password = ref('');
 const password_confirmation = ref('');
 const loading = ref(false);
+const showPasswordRules = ref(false);
 const error = ref<string | null>(null);
 const fieldErrors: Record<string, string> = {};
+const touched: Record<string, boolean> = {};
+
+const passwordRules = computed(() => ({
+    minLength: password.value.length >= 8,
+    uppercase: /[A-Z]/.test(password.value),
+    lowercase: /[a-z]/.test(password.value),
+    number: /[0-9]/.test(password.value),
+    special: /[^A-Za-z0-9]/.test(password.value),
+}));
+
+const isFormValid = computed(() => {
+    return (
+        name.value.trim().length > 0 &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value) &&
+        passwordRules.value.minLength &&
+        passwordRules.value.uppercase &&
+        passwordRules.value.lowercase &&
+        passwordRules.value.number &&
+        passwordRules.value.special &&
+        password.value === password_confirmation.value
+    );
+});
+
+function fieldClass(field: string): string {
+    if (!touched[field]) {
+        return 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none';
+    }
+    if (fieldErrors[field]) {
+        return 'w-full rounded-md border border-red-500 px-3 py-2 text-sm focus:border-red-700 focus:outline-none';
+    }
+    if (field === 'password' && password.value) {
+        const rules = passwordRules.value;
+        if (rules.minLength && rules.uppercase && rules.lowercase && rules.number && rules.special) {
+            return 'w-full rounded-md border border-green-500 px-3 py-2 text-sm focus:border-green-700 focus:outline-none';
+        }
+    }
+    if (field === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+        return 'w-full rounded-md border border-green-500 px-3 py-2 text-sm focus:border-green-700 focus:outline-none';
+    }
+    if (field === 'password_confirmation' && password.value && password.value === password_confirmation.value) {
+        return 'w-full rounded-md border border-green-500 px-3 py-2 text-sm focus:border-green-700 focus:outline-none';
+    }
+    return 'w-full rounded-md border border-red-500 px-3 py-2 text-sm focus:border-red-700 focus:outline-none';
+}
+
+function markTouched(field: string): void {
+    touched[field] = true;
+}
 
 function clearErrors(): void {
     error.value = null;
@@ -88,12 +151,13 @@ function clearErrors(): void {
 
 async function submit(): Promise<void> {
     clearErrors();
+    ['name', 'email', 'password', 'password_confirmation'].forEach(markTouched);
     loading.value = true;
     try {
-        await auth.login(email.value, password.value);
+        await apiRegister(name.value, email.value, password.value);
         router.push({ name: 'dashboard' });
     } catch (e: unknown) {
-        const apiError = (e as { apiError?: { code?: string; errors?: Array<{ field: string; code: string }> } }).apiError;
+        const apiError = (e as { apiError?: { code?: string; errors?: Array<{ field: string; code: string; params?: Record<string, unknown> }> } }).apiError;
         if (apiError?.errors) {
             for (const err of apiError.errors) {
                 fieldErrors[err.field] = translate(err.code, err.params);
