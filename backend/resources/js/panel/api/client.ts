@@ -51,8 +51,21 @@ export async function login(email: string, password: string): Promise<{ user: { 
     return response.data;
 }
 
-export async function register(name: string, email: string, password: string): Promise<{ user: { id: number; name: string; email: string; mobile?: string } }> {
-    const response = await http.post('/register', { name, email, password, password_confirmation: password }, { baseURL: '/' });
+export async function register(
+    storeName: string,
+    managerFirstName: string,
+    managerLastName: string,
+    email: string,
+    password: string,
+): Promise<{ user: { id: number; name: string; email: string; mobile?: string } }> {
+    const response = await http.post('/register', {
+        store_name: storeName,
+        manager_first_name: managerFirstName,
+        manager_last_name: managerLastName,
+        email,
+        password,
+        password_confirmation: password,
+    }, { baseURL: '/' });
     return response.data;
 }
 

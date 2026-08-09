@@ -208,7 +208,9 @@ class OwnerPanelTest extends TestCase
     public function test_user_can_register_via_session(): void
     {
         $this->post('/register', [
-            'name' => 'Test User',
+            'store_name' => 'Test Store',
+            'manager_first_name' => 'Test',
+            'manager_last_name' => 'User',
             'email' => 'register@example.test',
             'password' => 'StrongPass1!',
             'password_confirmation' => 'StrongPass1!',
@@ -216,6 +218,9 @@ class OwnerPanelTest extends TestCase
             ->assertJsonPath('user.email', 'register@example.test');
 
         $this->assertDatabaseHas('users', ['email' => 'register@example.test']);
+        $this->assertDatabaseHas('tenants', ['name' => 'Test Store']);
+        $this->assertDatabaseHas('stores', ['name' => 'Test Store']);
+        $this->assertDatabaseHas('domains', ['host' => 'store-1.beta-bos.test']);
     }
 
     public function test_user_can_login_and_logout_via_session(): void

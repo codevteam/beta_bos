@@ -1,17 +1,37 @@
 <template>
     <div class="mx-auto max-w-sm">
         <form class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm" @submit.prevent="submit">
-            <h2 class="mb-4 text-lg font-bold text-slate-900">ثبت‌نام</h2>
+            <h2 class="mb-4 text-lg font-bold text-slate-900">ثبت‌نام فروشگاه</h2>
             <ErrorAlert :error="error" @dismiss="error = null" />
             <div class="mb-3">
-                <label class="mb-1 block text-sm font-medium text-slate-700">نام</label>
+                <label class="mb-1 block text-sm font-medium text-slate-700">نام فروشگاه</label>
                 <input
-                    v-model="name"
+                    v-model="storeName"
                     type="text"
-                    :class="fieldClass('name')"
-                    autocomplete="name"
+                    :class="fieldClass('store_name')"
+                    autocomplete="organization"
                 />
-                <p v-if="fieldErrors.name" class="mt-1 text-xs text-red-600">{{ fieldErrors.name }}</p>
+                <p v-if="fieldErrors.store_name" class="mt-1 text-xs text-red-600">{{ fieldErrors.store_name }}</p>
+            </div>
+            <div class="mb-3">
+                <label class="mb-1 block text-sm font-medium text-slate-700">نام مدیر</label>
+                <input
+                    v-model="managerFirstName"
+                    type="text"
+                    :class="fieldClass('manager_first_name')"
+                    autocomplete="given-name"
+                />
+                <p v-if="fieldErrors.manager_first_name" class="mt-1 text-xs text-red-600">{{ fieldErrors.manager_first_name }}</p>
+            </div>
+            <div class="mb-3">
+                <label class="mb-1 block text-sm font-medium text-slate-700">نام خانوادگی مدیر</label>
+                <input
+                    v-model="managerLastName"
+                    type="text"
+                    :class="fieldClass('manager_last_name')"
+                    autocomplete="family-name"
+                />
+                <p v-if="fieldErrors.manager_last_name" class="mt-1 text-xs text-red-600">{{ fieldErrors.manager_last_name }}</p>
             </div>
             <div class="mb-3">
                 <label class="mb-1 block text-sm font-medium text-slate-700">ایمیل</label>
@@ -63,7 +83,7 @@
                 class="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
                 <span v-if="loading">در حال ثبت‌نام...</span>
-                <span v-else>ثبت‌نام</span>
+                <span v-else>ثبت‌نام فروشگاه</span>
             </button>
             <p class="mt-3 text-center text-xs text-slate-600">
                 حساب دارید؟
@@ -84,7 +104,9 @@ import ErrorAlert from '@/components/ErrorAlert.vue';
 
 const router = useRouter();
 
-const name = ref('');
+const storeName = ref('');
+const managerFirstName = ref('');
+const managerLastName = ref('');
 const email = ref('');
 const password = ref('');
 const password_confirmation = ref('');
@@ -104,7 +126,9 @@ const passwordRules = computed(() => ({
 
 const isFormValid = computed(() => {
     return (
-        name.value.trim().length > 0 &&
+        storeName.value.trim().length > 0 &&
+        managerFirstName.value.trim().length > 0 &&
+        managerLastName.value.trim().length > 0 &&
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value) &&
         passwordRules.value.minLength &&
         passwordRules.value.uppercase &&
@@ -143,7 +167,9 @@ function markTouched(field: string): void {
 
 function clearErrors(): void {
     error.value = null;
-    fieldErrors.name = '';
+    fieldErrors.store_name = '';
+    fieldErrors.manager_first_name = '';
+    fieldErrors.manager_last_name = '';
     fieldErrors.email = '';
     fieldErrors.password = '';
     fieldErrors.password_confirmation = '';
@@ -151,10 +177,10 @@ function clearErrors(): void {
 
 async function submit(): Promise<void> {
     clearErrors();
-    ['name', 'email', 'password', 'password_confirmation'].forEach(markTouched);
+    ['store_name', 'manager_first_name', 'manager_last_name', 'email', 'password', 'password_confirmation'].forEach(markTouched);
     loading.value = true;
     try {
-        await apiRegister(name.value, email.value, password.value);
+        await apiRegister(storeName.value, managerFirstName.value, managerLastName.value, email.value, password.value);
         router.push({ name: 'dashboard' });
     } catch (e: unknown) {
         const apiError = (e as { apiError?: { code?: string; errors?: Array<{ field: string; code: string; params?: Record<string, unknown> }> } }).apiError;

@@ -40,26 +40,32 @@ Route::post('/register', function (Request $request): JsonResponse {
     }
 
     $data = $request->validate([
-        'name' => ['required', 'string', 'max:255'],
+        'store_name' => ['required', 'string', 'max:255'],
+        'manager_first_name' => ['required', 'string', 'max:255'],
+        'manager_last_name' => ['required', 'string', 'max:255'],
         'email' => ['required', 'email', 'max:255', 'unique:users,email'],
         'password' => $passwordRules,
     ]);
 
+    $managerName = trim($data['manager_first_name'].' '.$data['manager_last_name']);
+
     $user = User::create([
-        'name' => $data['name'],
+        'name' => $managerName,
+        'first_name' => $data['manager_first_name'],
+        'last_name' => $data['manager_last_name'],
         'email' => mb_strtolower($data['email']),
         'password' => Hash::make($data['password']),
     ]);
 
     $tenant = Tenant::create([
-        'slug' => 'user-'.$user->id,
-        'name' => $data['name']."'s Store",
+        'slug' => 'store-'.$user->id,
+        'name' => $data['store_name'],
         'status' => 'active',
     ]);
 
     Domain::create([
         'tenant_id' => $tenant->id,
-        'host' => 'user-'.$user->id.'.'.config('tenancy.base_domain', 'beta-bos.test'),
+        'host' => 'store-'.$user->id.'.'.config('tenancy.base_domain', 'beta-bos.test'),
         'type' => 'subdomain',
         'is_primary' => true,
         'status' => 'active',
@@ -69,8 +75,8 @@ Route::post('/register', function (Request $request): JsonResponse {
 
     Store::create([
         'tenant_id' => $tenant->id,
-        'name' => $data['name']."'s Store",
-        'legal_name' => $data['name']."'s Store",
+        'name' => $data['store_name'],
+        'legal_name' => $data['store_name'],
         'status' => 'active',
     ]);
 
