@@ -1,18 +1,20 @@
 # دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۰۹:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۰:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
 > سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAcceptanceTest` شامل
-> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۷۲ تست و ۵۲۳ assertion** به‌همراه
+> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۸۴ تست و ۵۸۰ assertion** به‌همراه
 > `pint --test` سبز است. مراحل storefront عمومی read-only و پنل حداقلی مالک تأیید شده‌اند؛
 > مرحلهٔ فعال **سفارش و پرداخت** است.
 
-> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۹ (پس از تکمیل پنل حداقلی مالک و storefront عمومی read-only، شروع سفارش و پرداخت):** migration
+> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۱۰ (پس از تکمیل پنل حداقلی مالک و storefront عمومی read-only، در جریان سفارش و پرداخت):** migration
 > `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
-> حاضرند. اجرای پاک `artisan test` اکنون **۱۷۲ پاس و ۵۲۳ assertion** است (شامل تست
+> حاضرند. اجرای پاک `artisan test` اکنون **۱۸۴ پاس و ۵۸۰ assertion** است (شامل تست
 > پذیرش Catalog با **۵ پاس و ۳۰ assertion**، پوشش negative acceptance، delivery
 > رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست برای CR-004**،
-> **۹ تست برای CR-005**، **۱۲ تست جدید برای پنل مالک**، **۹ تست جدید برای storefront عمومی**)
-> و **۱۰ تست جدید برای checkout/order/payment با fake payment adapter**). `pint --test` نیز سبز است.
+> **۹ تست برای CR-005**، **۱۲ تست جدید برای پنل مالک**، **۹ تست جدید برای storefront عمومی**،
+> **۱۰ تست جدید برای checkout/order/payment با fake payment adapter** و
+> **۱۲ تست جدید برای مدیریت سفارش — list/detail/cancel/expiry با RBAC و audit**).
+> `pint --test` نیز سبز است.
 > امروز در `backend/` اجرای کامل `artisan test` و `pint --test` تأیید شد. delivery
 > رسانهٔ public و policy امضاشده/مجازشدهٔ private، storefront read-only، تراکنش
 > واحدی کاتالوگ/auction و جبران storage پیاده شده‌اند. پنل حداقلی مالک با Vue 3 +
@@ -22,7 +24,7 @@
 > سفارش و پرداخت — شاموع دیتابیس، مدل، enum، fake payment service، checkout flow،
 > callback امضاشده و idempotency — در حال اجرا است.
 
-**آخرین بازبینی:** ۲۰۲۶-۰۸-۰۹  
+**آخرین بازبینی:** ۲۰۲۶-۰۸-۱۰  
 **وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده، پنل مالک و storefront read-only accepted؛
 مرحلهٔ فعال **سفارش و پرداخت** است.
 rollbackهای DB، خطای Storage put false و حذف واقعی فایل همان request پس از rollback
@@ -123,6 +125,12 @@ storefront، cart، checkout، customer/address، order، payment، shipping، n
 ### مرحله ۳ — سفارش و پرداخت (P0؛ پس از پذیرش storefront read-only) — **در حال اجرا**
 
 **هدف:** یک سفارش sandbox از سبد تا `paid` ایجاد شود و مالک آن را ببیند.
+
+**وضعیت backend تا اینجا:** checkout با fake adapter و idempotency، callback امضاشده،
+state machine سفارش (`OrderStatus`) و مدیریت سفارش سمت فروشگاه — لیست/جزئیات/cancel با
+RBAC (`tenant.role:owner,manager,order_operator`)، لغو و بازگشت موجودی، انقضای
+سفارش‌های pending، audit بدون دادهٔ حساس — پیاده و با `OrderManagementTest`
+(۱۲ سناریو) سبز است.
 
 1. ابتدا نام درگاه، sandbox، سیاست ارسال و provider پیامک را از مالک محصول بگیر. در نبود تصمیم، فقط fake adapter/interface بساز.
 2. Cart، customer/address، shipping نرخ ساده، order/order line snapshot و state machine را بساز.

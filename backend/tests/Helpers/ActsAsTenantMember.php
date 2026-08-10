@@ -83,7 +83,15 @@ trait ActsAsTenantMember
             $headers['Authorization'] = 'Bearer '.$token;
         }
 
-        return $this->json(strtoupper($method), $url, $data, $headers);
+        $response = $this->json(strtoupper($method), $url, $data, $headers);
+
+        // The Sanctum guard caches the resolved user on the guard instance for
+        // the lifetime of the test, so between two requests the previously
+        // authenticated user would leak into the next one. Reset guards after
+        // every request so each call authenticates from its own credentials.
+        auth()->forgetGuards();
+
+        return $response;
     }
 
     /**

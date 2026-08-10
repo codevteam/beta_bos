@@ -1,10 +1,10 @@
 # معیار پذیرش کاتالوگ و رسانه (P0)
 
-**وضعیت در ۲۰۲۶-۰۸-۰۹ (پس از تکمیل پنل حداقلی مالک و شروع storefront عمومی read-only):** جریان اصلی API در
+**وضعیت در ۲۰۲۶-۰۸-۱۰ (پس از تکمیل پنل حداقلی مالک، storefront عمومی read-only و مدیریت سفارش backend):** جریان اصلی API در
 `CatalogAcceptanceTest` به‌صورت خودکار سبز است (۵ تست، ۳۰ assertion). همهٔ
 aسناریوهای منفی، delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private نیز
 با تست خودکار پوشش داده شده‌اند. Pint سبز است. امروز در `backend/` اجرای کامل
-`artisan test` و `pint --test` تأیید شد و **۱۷۲ تست پاس / ۵۲۳ assertion** است.
+`artisan test` و `pint --test` تأیید شد و **۱۸۴ تست پاس / ۵۸۰ assertion** است.
 **گیت Catalog بسته است**؛ جبران واقعی
 object تازه‌نوشته‌شده با Storage fake و `assertMissing` برای همان کلید اثبات شده است.
 

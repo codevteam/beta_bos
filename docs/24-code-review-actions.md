@@ -1,10 +1,10 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۰۹:** suite کامل **۱۷۲ پاس / ۵۲۳ assertion** و Pint سبز است.
+> **پیگیری ۲۰۲۶-۰۸-۱۰:** suite کامل **۱۸۴ پاس / ۵۸۰ assertion** و Pint سبز است.
 > CR-001 تا CR-008 و CR-004 تا CR-007 با تست سبز تأیید شده‌اند.
 > پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۲ تست backend پاس است؛ accepted.
 > storefront عمومی read-only با ۹ acceptance test جدید برای visibility، tenant isolation و صفحات عمومی نیز سبز و accepted است.
-> سفارش و پرداخت در حال اجرا؛ ۱۰ تست جدید برای checkout/order/payment با fake payment adapter و callback امضاشده در پایگاه‌داده و storage.
+> سفارش و پرداخت در حال اجرا؛ ۱۰ تست جدید برای checkout/order/payment با fake payment adapter و callback امضاشده و ۱۲ تست مدیریت سفارش (list/detail/cancel/expiry با RBAC و audit) سبز هستند.
 
 **بازبینی:** ۲۰۲۶-۰۸-۰۷  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از پایلوت و آیتم‌های P1 پیش از production حل شوند. تا زمان حل، ادعای متناظر در سایر docs قطعی تلقی نمی‌شود.
@@ -120,7 +120,7 @@ C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
 - StorefrontController با صفحه‌های Blade برای نمایش عمومی پیاده شده است.
 - tenant context از middleware `tenant.resolve` و `TenantContext` تأمین می‌شود.
 - acceptance tests برای visibility، tenant isolation و صفحات عمومی با موفقیت پاس می‌گذرند (۹ تست جدید).
-- اجرای کامل `artisan test` == **۱۷۲ پاس / ۵۲۳ assertion** و `pint --test` سبز است.
+- اجرای کامل `artisan test` == **۱۸۴ پاس / ۵۸۰ assertion** و `pint --test` سبز است.
 
 #### دستورالعمل اجرایی برای ایجنت کد‌نویس
 
@@ -145,7 +145,15 @@ atomicity در transaction و audit trail پیاده شده است:
 - `PaymentCallbackController`: HMAC-SHA256 signature verification، ۴۰۳ برای امضای نامعتبر یا مقدار تغییر یافته.
 - `ShippingService`: نرخ ثابت ۲۰ هزار تومان (قابل پیکربندی).
 - ۱۰ تست جدید در `CheckoutOrderPaymentTest`: create order + stock reservation + payment, idempotency, missing key, insufficient stock, inactive variant, cross-tenant variant, callback success, callback replay, tampered amount, invalid signature.
-- اجرای کامل `artisan test` == **۱۷۲ پاس / ۵۲۳ assertion** و `pint --test` سبز.
+
+مدیریت سفارش سمت فروشگاه نیز آماده شده است:
+
+- `OrderService::cancel()`: لغو اتمیک سفارش‌های PendingPayment با بازگشت موجودی، تبدیل payment Pending به Failed و ثبت audit `order.cancelled` + `stock.increased` بدون دادهٔ حساس؛ لغو سفارش Paid → 422.
+- `OrderService::expirePending()`: انقضای زمان‌دار سفارش‌های pending با پاک‌سازی موجودی per-tenant.
+- `OrderController` (store): `GET /api/v1/store/orders` (با فیلتر `status`)، `GET /orders/{order}` و `POST /orders/{order}/cancel` با RBAC `tenant.role:owner,manager,order_operator` و ۴۰۴ بین‌تنسنت.
+- `OrderStatus::canTransitionTo()` state machine و `SerializesOrders` trait مشترک (شامل `cancelled_at`/`paid_at`).
+- ۱۲ تست جدید در `OrderManagementTest`: لیست/جزئیات با RBAC، cancel و بازگشت موجودی، audit بدون PII، امتناع لغو سفارش paid، ۴۰۴ بین‌تنسنت، انقضای pending و عدم انقضای تازه.
+- اجرای کامل `artisan test` == **۱۸۴ پاس / ۵۸۰ assertion** و `pint --test` سبز.
 
 ## روش تحویل
 
