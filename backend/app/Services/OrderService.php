@@ -16,7 +16,10 @@ use Throwable;
 
 class OrderService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly TransactionalNotifier $notifier,
+    ) {}
 
     /**
      * Cancels an order: transitions state, marks any pending payment as
@@ -24,7 +27,9 @@ class OrderService
      */
     public function cancel(Order $order, ?Request $request = null, string $reason = 'owner_cancelled'): Order
     {
-        DB::transaction(function () use ($order, $request): void {
+        $notification = null;
+
+        DB::transaction(function () use ($order, $request, $reason, &$notification): void {
             if (! $order->status->canTransitionTo(OrderStatus::Cancelled)) {
                 throw ValidationException::withMessages([
                     'status' => ['Order cannot be cancelled in its current state.'],
@@ -80,7 +85,21 @@ class OrderService
                 ['status' => $order->status->value, 'cancelled_at' => $order->cancelled_at?->toIso8601String()],
                 $request,
             );
+
+            $notification = $this->notifier->record(
+                type: 'order.cancelled',
+                tenantId: $order->tenant_id,
+                orderId: $order->id,
+                payload: [
+                    'order_id' => $order->id,
+                    'status' => $order->status->value,
+                    'cancelled_at' => $order->cancelled_at?->toIso8601String(),
+                    'reason' => $reason,
+                ],
+            );
         });
+
+        $this->notifier->dispatch($notification);
 
         return $order->fresh(['items', 'payment']);
     }

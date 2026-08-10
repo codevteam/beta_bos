@@ -232,4 +232,54 @@ export type ProductSummary = {
     updated_at: string | null;
 };
 
+export type OrderItem = {
+    id: number;
+    variant_id: number | null;
+    sku: string;
+    name: string;
+    price: number;
+    quantity: number;
+    total_amount: number;
+};
+
+export type OrderPayment = {
+    id: number;
+    status: string;
+    amount: number;
+    provider_payment_id: string | null;
+};
+
+export type Order = {
+    id: number;
+    status: string;
+    total_amount: number;
+    shipping_fee: number;
+    currency: string;
+    customer_name: string;
+    customer_email: string;
+    shipping_address: Record<string, unknown> | null;
+    notes: string | null;
+    items: OrderItem[];
+    payment: OrderPayment | null;
+    cancelled_at: string | null;
+    paid_at: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+};
+
+export async function fetchOrders(): Promise<Order[]> {
+    const response = await http.get('/store/orders');
+    return response.data.orders ?? [];
+}
+
+export async function fetchOrder(id: number | string): Promise<Order> {
+    const response = await http.get(`/store/orders/${id}`);
+    return response.data.order;
+}
+
+export async function cancelOrder(id: number | string): Promise<Order> {
+    const response = await http.post(`/store/orders/${id}/cancel`);
+    return response.data.order;
+}
+
 export { http };

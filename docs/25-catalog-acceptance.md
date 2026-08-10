@@ -4,7 +4,7 @@
 `CatalogAcceptanceTest` به‌صورت خودکار سبز است (۵ تست، ۳۰ assertion). همهٔ
 aسناریوهای منفی، delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private نیز
 با تست خودکار پوشش داده شده‌اند. Pint سبز است. امروز در `backend/` اجرای کامل
-`artisan test` و `pint --test` تأیید شد و **۱۸۴ تست پاس / ۵۸۰ assertion** است.
+`artisan test` و `pint --test` تأیید شد و **۱۹۰ تست پاس / ۶۲۱ assertion** است.
 **گیت Catalog بسته است**؛ جبران واقعی
 object تازه‌نوشته‌شده با Storage fake و `assertMissing` برای همان کلید اثبات شده است.
 

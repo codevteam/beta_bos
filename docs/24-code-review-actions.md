@@ -1,10 +1,12 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۱۰:** suite کامل **۱۸۴ پاس / ۵۸۰ assertion** و Pint سبز است.
+> **پیگیری ۲۰۲۶-۰۸-۱۰:** suite کامل **۱۹۰ پاس / ۶۲۱ assertion** و Pint سبز است.
 > CR-001 تا CR-008 و CR-004 تا CR-007 با تست سبز تأیید شده‌اند.
-> پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۲ تست backend پاس است؛ accepted.
+> پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۷ تست backend پاس است؛ accepted
+> (شامل جریان پذیرش list/view/cancel سفارش که در `OwnerPanelTest` ثبت شده است).
 > storefront عمومی read-only با ۹ acceptance test جدید برای visibility، tenant isolation و صفحات عمومی نیز سبز و accepted است.
-> سفارش و پرداخت در حال اجرا؛ ۱۰ تست جدید برای checkout/order/payment با fake payment adapter و callback امضاشده و ۱۲ تست مدیریت سفارش (list/detail/cancel/expiry با RBAC و audit) سبز هستند.
+> سفارش و پرداخت در حال اجرا؛ ۱۰ تست جدید برای checkout/order/payment با fake payment adapter و callback امضاشده و ۱۲ تست مدیریت سفارش (list/detail/cancel/expiry با RBAC و audit) سبز هستند؛
+> اعلان‌های تراکنشی async/retryable با `OrderNotificationTest` (۵ تست) اضافه شده‌اند و شکست آن‌ها هرگز پرداخت را fail نمی‌کند.
 
 **بازبینی:** ۲۰۲۶-۰۸-۰۷  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از پایلوت و آیتم‌های P1 پیش از production حل شوند. تا زمان حل، ادعای متناظر در سایر docs قطعی تلقی نمی‌شود.
@@ -42,7 +44,7 @@ testهای create/attach/update/detach/reorder با failure-injection موجود
 
 ## P1 — پیش از staging/pilot
 
-### پنل حداقلی مالک — **در حال اجرا (۲۰۲۶-۰۸-۰۸)**
+### پنل حداقلی مالک — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۱۰)**
 
 پنل حداقلی مالک با Vue 3 + TypeScript + Vite پیاده شده:
 
@@ -50,9 +52,9 @@ testهای create/attach/update/detach/reorder با failure-injection موجود
 - Sanctum session cookie + CSRF
 - کامپوننت‌ها: Login، Dashboard (فهرست محصولات)، ProductForm (CRUD محصول + variant + media)
 - مدیریت خطا با کدهای پایدار و ترجمهٔ فارسی
-- تست‌های backend: `OwnerPanelTest` شامل login/logout session، CRUD محصول، دسته‌بندی، فهرست محصولات، پذیرش کامل publish/media، reject publish بدون variant، unauthenticated deny، RBAC deny، tenant isolation و عدم افشای اطلاعات حساس
+- تست‌های backend: `OwnerPanelTest` شامل login/logout session، CRUD محصول، دسته‌بندی، فهرست محصولات، پذیرش کامل publish/media، reject publish بدون variant، unauthenticated deny، RBAC deny، tenant isolation، عدم افشای اطلاعات حساس و جریان پذیرش list/view/cancel سفارش
 
-**تست‌های پاس:** ۱۲ تست backend برای پنل مالک، شامل پذیرش کامل، RBAC، tenant isolation و امنیت خطاها.
+**تست‌های پاس:** ۱۷ تست backend برای پنل مالک، شامل پذیرش کامل، RBAC، tenant isolation، امنیت خطاها و مدیریت سفارش.
 
 #### دستورالعمل اجرایی برای ایجنت کد‌نویس
 
@@ -120,7 +122,7 @@ C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
 - StorefrontController با صفحه‌های Blade برای نمایش عمومی پیاده شده است.
 - tenant context از middleware `tenant.resolve` و `TenantContext` تأمین می‌شود.
 - acceptance tests برای visibility، tenant isolation و صفحات عمومی با موفقیت پاس می‌گذرند (۹ تست جدید).
-- اجرای کامل `artisan test` == **۱۸۴ پاس / ۵۸۰ assertion** و `pint --test` سبز است.
+- اجرای کامل `artisan test` == **۱۹۰ پاس / ۶۲۱ assertion** و `pint --test` سبز است.
 
 #### دستورالعمل اجرایی برای ایجنت کد‌نویس
 
@@ -153,7 +155,14 @@ atomicity در transaction و audit trail پیاده شده است:
 - `OrderController` (store): `GET /api/v1/store/orders` (با فیلتر `status`)، `GET /orders/{order}` و `POST /orders/{order}/cancel` با RBAC `tenant.role:owner,manager,order_operator` و ۴۰۴ بین‌تنسنت.
 - `OrderStatus::canTransitionTo()` state machine و `SerializesOrders` trait مشترک (شامل `cancelled_at`/`paid_at`).
 - ۱۲ تست جدید در `OrderManagementTest`: لیست/جزئیات با RBAC، cancel و بازگشت موجودی، audit بدون PII، امتناع لغو سفارش paid، ۴۰۴ بین‌تنسنت، انقضای pending و عدم انقضای تازه.
-- اجرای کامل `artisan test` == **۱۸۴ پاس / ۵۸۰ assertion** و `pint --test` سبز.
+
+اعلان‌های تراکنشی (بند ۶ مرحلهٔ ۳) پیاده شده‌اند:
+
+- `TransactionalNotifier` و `SendTransactionalNotification` (job با `tries=5` و `backoff=[5,15,30]`، tenant context از `TenantContext`، وضعیت‌های pending/sent/failed با retry).
+- ردیف `outbound_notifications` در همان transaction تغییر وضعیت/پرداخت نوشته می‌شود و dispatch بعد از commit انجام می‌شود؛ شکست provider یا صف هرگز پرداخت را fail نمی‌کند.
+- پنل مالک با `OrdersView`/`OrderDetailView` سفارش‌ها را فهرست/نمایش می‌دهد و دکمهٔ لغو فقط در وضعیت `pending_payment` دارد؛ جریان پذیرش list/view/cancel به `OwnerPanelTest` اضافه شده است.
+- ۵ تست جدید در `OrderNotificationTest`: ثبت هنگام پرداخت/لغو، وضعیت sent پس از اجرای موفق، عدم fail پرداخت هنگام شکست اعلان و replay بی‌اثر.
+- اجرای کامل `artisan test` == **۱۹۰ پاس / ۶۲۱ assertion** و `pint --test` سبز.
 
 ## روش تحویل
 

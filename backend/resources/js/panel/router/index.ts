@@ -6,6 +6,8 @@ import ForgotPasswordView from '@/views/ForgotPasswordView.vue';
 import ResetPasswordView from '@/views/ResetPasswordView.vue';
 import DashboardView from '@/views/DashboardView.vue';
 import ProductFormView from '@/views/ProductFormView.vue';
+import OrdersView from '@/views/OrdersView.vue';
+import OrderDetailView from '@/views/OrderDetailView.vue';
 
 const routes: RouteRecordRaw[] = [
     {
@@ -61,6 +63,19 @@ const routes: RouteRecordRaw[] = [
         component: ProductFormView,
         meta: { requiresAuth: true },
         props: (route) => ({ ...route.params, mediaTab: true }),
+    },
+    {
+        path: '/orders',
+        name: 'orders',
+        component: OrdersView,
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/orders/:id',
+        name: 'orders.show',
+        component: OrderDetailView,
+        meta: { requiresAuth: true },
+        props: true,
     },
     {
         path: '/:pathMatch(.*)*',

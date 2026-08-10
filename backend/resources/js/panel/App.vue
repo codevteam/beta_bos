@@ -10,6 +10,9 @@
                     <RouterLink to="/dashboard" class="text-slate-600 hover:text-slate-900">
                         محصولات
                     </RouterLink>
+                    <RouterLink to="/orders" class="text-slate-600 hover:text-slate-900">
+                        سفارش‌ها
+                    </RouterLink>
                     <template v-if="auth.isAuthenticated">
                         <button
                             type="button"

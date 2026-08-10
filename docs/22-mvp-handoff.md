@@ -2,13 +2,13 @@
 
 > **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۰:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
 > سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAcceptanceTest` شامل
-> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۸۴ تست و ۵۸۰ assertion** به‌همراه
+> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۹۰ تست و ۶۲۱ assertion** به‌همراه
 > `pint --test` سبز است. مراحل storefront عمومی read-only و پنل حداقلی مالک تأیید شده‌اند؛
 > مرحلهٔ فعال **سفارش و پرداخت** است.
 
 > **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۱۰ (پس از تکمیل پنل حداقلی مالک و storefront عمومی read-only، در جریان سفارش و پرداخت):** migration
 > `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
-> حاضرند. اجرای پاک `artisan test` اکنون **۱۸۴ پاس و ۵۸۰ assertion** است (شامل تست
+> حاضرند. اجرای پاک `artisan test` اکنون **۱۹۰ پاس و ۶۲۱ assertion** است (شامل تست
 > پذیرش Catalog با **۵ پاس و ۳۰ assertion**، پوشش negative acceptance، delivery
 > رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست برای CR-004**،
 > **۹ تست برای CR-005**، **۱۲ تست جدید برای پنل مالک**، **۹ تست جدید برای storefront عمومی**،
@@ -21,15 +21,22 @@
 > TypeScript تحت `/panel` با Sanctum session cookie + CSRF تکمیل شده و accepted است.
 > Storefront عمومی read-only با صفحه‌های Blade mobile-first، SEO پایه
 > (sitemap.xml، robots.txt) و tenant isolation کامل پیاده شده و accepted است.
-> سفارش و پرداخت — شاموع دیتابیس، مدل، enum، fake payment service، checkout flow،
+> سفارش و پرداخت — شامل دیتابیس، مدل، enum، fake payment service، checkout flow،
 > callback امضاشده و idempotency — در حال اجرا است.
+> اعلان‌های تراکنشی (بند ۶ مرحلهٔ ۳) اکنون async/retryable پیاده شده‌اند:
+> ردیف `outbound_notifications` در همان transaction وضعیت سفارش/پرداخت نوشته و
+> dispatch بعد از commit انجام می‌شود؛ شکست provider یا صف هرگز پرداخت را fail
+> نمی‌کند. پنل مالک نیز فهرست/جزئیات سفارش و دکمهٔ لغو (فقط در وضعیت در انتظار
+> پرداخت) را با `OrdersView`/`OrderDetailView` نمایش می‌دهد؛ جریان پذیرش
+> list/view/cancel در `OwnerPanelTest` ثبت شده است.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۱۰  
 **وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده، پنل مالک و storefront read-only accepted؛
 مرحلهٔ فعال **سفارش و پرداخت** است.
 rollbackهای DB، خطای Storage put false و حذف واقعی فایل همان request پس از rollback
 با Storage fake و assertMissing اثبات شده‌اند. پنل حداقلی مالک با Vue 3 + TypeScript
-تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۱۲ تست backend پاس است.
+تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۱۷ تست backend (شامل
+فهرست/جزئیات/لغو سفارش) پاس است.
 Storefront عمومی read-only با صفحه‌های Blade mobile-first، SEO پایه (sitemap.xml، robots.txt)
 و tenant isolation کامل پیاده شده و ۹ تست acceptance پاس است.
 **پیشرفت برآوردی MVP:** حدود **۵۰٪** (برآورد، نه معیار پذیرش).

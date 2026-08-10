@@ -8,13 +8,14 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
 class FakePaymentService implements PaymentServiceInterface
 {
     private string $hmacSecret;
 
-    public function __construct()
+    public function __construct(private readonly TransactionalNotifier $notifier)
     {
         $this->hmacSecret = config('app.key');
     }
@@ -83,13 +84,31 @@ class FakePaymentService implements PaymentServiceInterface
             throw new \InvalidArgumentException('Payment currency mismatch.');
         }
 
-        $payment->update([
-            'status' => PaymentStatus::Succeeded,
-            'succeeded_at' => now(),
-            'provider_callback' => $data,
-        ]);
+        $notification = null;
 
-        $order = $payment->order;
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
+        DB::transaction(function () use ($payment, $data, &$notification): void {
+            $payment->update([
+                'status' => PaymentStatus::Succeeded,
+                'succeeded_at' => now(),
+                'provider_callback' => $data,
+            ]);
+
+            $order = $payment->order;
+            $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
+
+            $notification = $this->notifier->record(
+                type: 'payment.succeeded',
+                tenantId: $payment->tenant_id,
+                orderId: $order->id,
+                payload: [
+                    'order_id' => $order->id,
+                    'payment_id' => $payment->id,
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                ],
+            );
+        });
+
+        $this->notifier->dispatch($notification);
     }
 }

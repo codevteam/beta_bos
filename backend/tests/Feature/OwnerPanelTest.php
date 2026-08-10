@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\MembershipRole;
+use App\Enums\OrderStatus;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -156,6 +158,67 @@ class OwnerPanelTest extends TestCase
 
         $this->getJson('/api/v1/store/products')
             ->assertUnauthorized();
+    }
+
+    public function test_owner_acceptance_flow_can_list_view_and_cancel_order(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember(MembershipRole::TenantOwner);
+        $host = $this->tenantHosts[$tenant->id];
+
+        $category = $this->tenantRequest('post', '/api/v1/store/categories', [
+            'name' => 'کفش',
+            'slug' => 'shoes',
+        ], $token)->assertCreated()->json();
+
+        $product = $this->tenantRequest('post', '/api/v1/store/products', [
+            'name' => 'کفش پنل',
+            'status' => 'draft',
+            'category_id' => $category['id'],
+        ], $token)->assertCreated()->json();
+
+        $variant = $this->tenantRequest('post', '/api/v1/store/products/'.$product['id'].'/variants', [
+            'name' => 'سایز 42',
+            'sku' => 'panel-order-sku',
+            'price' => 1500000,
+            'stock_quantity' => 5,
+            'status' => 'active',
+        ], $token)->assertCreated()->json();
+
+        $this->tenantRequest('patch', '/api/v1/store/products/'.$product['id'], [
+            'status' => 'active',
+        ], $token)->assertOk();
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', [
+            'items' => [['variant_id' => $variant['id'], 'quantity' => 2]],
+            'customer_name' => 'مشتری آزمون',
+            'customer_email' => 'customer@example.test',
+            'shipping_address' => [
+                'line1' => 'خیابان آزادی ۱۲',
+                'city' => 'تهران',
+                'postal_code' => '1234564567',
+                'country' => 'IR',
+            ],
+        ], null, $host, ['Idempotency-Key' => 'panel-order-key'])->assertCreated()->json('order');
+
+        $this->tenantRequest('get', '/api/v1/store/orders', token: $token)
+            ->assertOk()
+            ->assertJsonCount(1, 'orders')
+            ->assertJsonPath('orders.0.id', $checkout['id'])
+            ->assertJsonPath('orders.0.customer_name', 'مشتری آزمون')
+            ->assertJsonPath('orders.0.items.0.sku', 'panel-order-sku');
+
+        $this->tenantRequest('get', '/api/v1/store/orders/'.$checkout['id'], token: $token)
+            ->assertOk()
+            ->assertJsonPath('order.status', OrderStatus::PendingPayment->value)
+            ->assertJsonCount(1, 'order.items')
+            ->assertJsonPath('order.payment.status', 'pending');
+
+        $this->tenantRequest('post', '/api/v1/store/orders/'.$checkout['id'].'/cancel', token: $token)
+            ->assertOk()
+            ->assertJsonPath('order.status', OrderStatus::Cancelled->value);
+
+        $variant = ProductVariant::withoutGlobalScopes()->findOrFail($variant['id']);
+        $this->assertEquals(5, $variant->stock_quantity);
     }
 
     public function test_non_owner_role_cannot_create_or_modify_protected_catalog_resources(): void
