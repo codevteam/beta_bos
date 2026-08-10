@@ -1,9 +1,10 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۰۹:** suite کامل **۱۶۲ پاس / ۴۶۵ assertion** و Pint سبز است.
+> **پیگیری ۲۰۲۶-۰۸-۰۹:** suite کامل **۱۷۲ پاس / ۵۲۳ assertion** و Pint سبز است.
 > CR-001 تا CR-008 و CR-004 تا CR-007 با تست سبز تأیید شده‌اند.
-> پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۲ تست backend پاس است.
-> storefront عمومی read-only با ۹ acceptance test جدید برای visibility، tenant isolation و صفحات عمومی نیز سبز است.
+> پنل حداقلی مالک (Vue 3 + TypeScript + Sanctum session) با ۱۲ تست backend پاس است؛ accepted.
+> storefront عمومی read-only با ۹ acceptance test جدید برای visibility، tenant isolation و صفحات عمومی نیز سبز و accepted است.
+> سفارش و پرداخت در حال اجرا؛ ۱۰ تست جدید برای checkout/order/payment با fake payment adapter و callback امضاشده در پایگاه‌داده و storage.
 
 **بازبینی:** ۲۰۲۶-۰۸-۰۷  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از پایلوت و آیتم‌های P1 پیش از production حل شوند. تا زمان حل، ادعای متناظر در سایر docs قطعی تلقی نمی‌شود.
@@ -119,12 +120,11 @@ C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
 - StorefrontController با صفحه‌های Blade برای نمایش عمومی پیاده شده است.
 - tenant context از middleware `tenant.resolve` و `TenantContext` تأمین می‌شود.
 - acceptance tests برای visibility، tenant isolation و صفحات عمومی با موفقیت پاس می‌گذرند (۹ تست جدید).
-- اجرای کامل `artisan test` == **۱۶۲ پاس / ۴۶۵ assertion** و `pint --test` سبز است.
+- اجرای کامل `artisan test` == **۱۷۲ پاس / ۵۲۳ assertion** و `pint --test` سبز است.
 
 #### دستورالعمل اجرایی برای ایجنت کد‌نویس
 
-- storefront عمومی read-only تکمیل شده است.cart/checkout/payment/order هنوز ممنوع‌اند.
-- از endpoints موجود Catalog استفاده کن و هیچ API جدیدی برای order/payment نساخته شود.
+- از endpoints موجود Catalog استفاده کن و برای سفارش و پرداخت از contractهای جدید استفاده شود.
 - برای تغییرات بعدی، ابتدا تست‌های acceptance جدید را اضافه کن، سپس کد را پیاده‌سازی کن.
 - پس از تغییر، focused tests، full suite و Pint را اجرا کن.
 
@@ -132,6 +132,20 @@ C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
 - checkpoint امضاشده خارج از database عملیاتی و key rotation واقعی.
 - diagnostic portal برای توسعه‌دهنده با MFA، IP allowlist، re-authentication، دسترسی زمان‌دار و audit؛ `APP_DEBUG` در production هرگز فعال نشود.
 - error tracking خارجی/داخلی با retention، alert و data scrubbing.
+
+## مرحله ۳ — سفارش و پرداخت (P0؛ در حال اجرا)
+
+Fake payment adapter با callback امضاشده (HMAC-SHA256)، idempotency key،
+atomicity در transaction و audit trail پیاده شده است:
+
+- Migration برای `orders`, `order_items`, `payments`, `payment_attempts` با tenant isolation و uniqueness idempotency key.
+- Enum‌ها: `OrderStatus` (Draft, PendingPayment, Paid, Failed, Cancelled) و `PaymentStatus` (Pending, Succeeded, Failed).
+- `FakePaymentService` با `initiate()`, `handleCallback()` و `verify()` — توکن‌های `provider_payment_id` یکتا، replay protection و amount/currency check.
+- `CheckoutController`: guest checkout با `Idempotency-Key` header، قیمت فقط از DB، stock decrement در `DB::transaction`، `PaymentServiceInterface::initiate()` درون transaction.
+- `PaymentCallbackController`: HMAC-SHA256 signature verification، ۴۰۳ برای امضای نامعتبر یا مقدار تغییر یافته.
+- `ShippingService`: نرخ ثابت ۲۰ هزار تومان (قابل پیکربندی).
+- ۱۰ تست جدید در `CheckoutOrderPaymentTest`: create order + stock reservation + payment, idempotency, missing key, insufficient stock, inactive variant, cross-tenant variant, callback success, callback replay, tampered amount, invalid signature.
+- اجرای کامل `artisan test` == **۱۷۲ پاس / ۵۲۳ assertion** و `pint --test` سبز.
 
 ## روش تحویل
 

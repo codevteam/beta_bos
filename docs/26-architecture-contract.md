@@ -5,12 +5,12 @@
 
 ## هدف ساختار
 
-پروژه چهار سطح جدا دارد:
+پروژه به‌صورت monorepo اجرا می‌شود و چهار workspace جدا دارد:
 
 1. `backend` برای API، tenant resolution، auth، فایل، audit و business logic.
-2. `platform-admin` برای مدیریت کل.
-3. `store-admin` برای مدیریت فروشگاه.
-4. `storefront` برای مشتری و نمایش عمومی.
+2. `apps/platform-admin` برای مدیریت کل.
+3. `apps/store-admin` برای مدیریت فروشگاه.
+4. `apps/storefront` برای مشتری و نمایش عمومی.
 
 ## قوانین اصلی
 
@@ -18,7 +18,9 @@
 - UIها فقط از API مصرف می‌کنند.
 - Blade یا page shell موقت نباید منبع حقیقت محصول باشد.
 - deployment می‌تواند same-domain باشد، اما contract باید API-only باقی بماند.
-- هر app build و release مستقل دارد.
+- هر app build و release مستقل دارد، اما همگی داخل یک monorepo نگه‌داری می‌شوند.
+- workspaceها باید از هم جدا باشند؛ استفادهٔ مشترک از `backend/resources/js/panel`
+  برای همهٔ appها مجاز نیست.
 
 ## احراز هویت
 
@@ -42,7 +44,7 @@
 
 - credential باید scoped باشد.
 - credential باید قابل revoke و rotation باشد.
-- frontend فقط credential محدودشده را نگه می‌دارد.
+- frontend هر app فقط credential محدودشده را نگه می‌دارد.
 - secret واقعی backend-only باقی می‌ماند.
 
 ## ترجمه و محلی‌سازی
@@ -77,4 +79,3 @@
 - کدام auth flow را مصرف می‌کند.
 - کدام translation bundle را نیاز دارد.
 - کدام API endpoint یا contract را مصرف می‌کند.
-

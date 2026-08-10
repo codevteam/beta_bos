@@ -1,33 +1,30 @@
 # دستور کار مدیر پروژه برای توسعهٔ MVP
 
 > **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۰۹:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
-> سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAtomicityTest` شامل
-> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۶۲ تست و ۴۶۵ assertion** به‌همراه
-> `pint --test` سبز است. مرحلهٔ فعال، **storefront عمومی read-only** است؛ سفارش و پرداخت
-> تا معیار پذیرش این مرحله شروع نمی‌شوند.
+> سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAcceptanceTest` شامل
+> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۷۲ تست و ۵۲۳ assertion** به‌همراه
+> `pint --test` سبز است. مراحل storefront عمومی read-only و پنل حداقلی مالک تأیید شده‌اند؛
+> مرحلهٔ فعال **سفارش و پرداخت** است.
 
-> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۹ (پس از تکمیل پنل حداقلی مالک و شروع storefront عمومی read-only):** migration
+> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۰۹ (پس از تکمیل پنل حداقلی مالک و storefront عمومی read-only، شروع سفارش و پرداخت):** migration
 > `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
-> حاضرند. اجرای پاک `artisan test` اکنون **۱۶۲ پاس و ۴۶۵ assertion** است (شامل تست
+> حاضرند. اجرای پاک `artisan test` اکنون **۱۷۲ پاس و ۵۲۳ assertion** است (شامل تست
 > پذیرش Catalog با **۵ پاس و ۳۰ assertion**، پوشش negative acceptance، delivery
 > رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست برای CR-004**،
-> **۹ تست برای CR-005**، **۱۲ تست جدید برای پنل مالک** و **۹ تست جدید برای storefront عمومی**).
-> `pint --test` نیز سبز است.
-> امروز در `backend/` اجرای کامل `artisan test` و `pint --test` تأیید شد. delivery کنترل‌شدهٔ
-> رسانهٔ public و policy امضاشده/مجازشدهٔ private پیاده شده‌اند. mutationهای Catalog و
-> audit در transaction واحد هستند، جبران storage برای media پیاده شده، مدیریت امن خطا
-> با request ID اضافه شده، و پیکربندی integrity برای production سخت‌گیرانه شد.
-> پنل حداقلی مالک با Vue 3 + TypeScript پیاده شده، تحت مسیر `/panel` یک‌سان با
-> backend، با Sanctum session cookie + CSRF. storefront عمومی read-only با صفحه‌های
-> Blade mobile-first، SEO پایه (sitemap.xml، robots.txt) و tenant isolation کامل
-> پیاده شده و suite کامل سبز است. transactionهای Catalog،
-> rollbackهای audit و بررسی Storage put false در کد وجود دارند و suite کامل سبز است.
-> تست compensation اکنون فایل همان request را با `Storage::fake('local')->assertMissing()`
-> پس از rollback اثبات می‌کند و یک فایل
-> نامرتبط را نیز موجود نگه می‌دارد؛ بنابراین **گیت Catalog بسته است**.
+> **۹ تست برای CR-005**، **۱۲ تست جدید برای پنل مالک**، **۹ تست جدید برای storefront عمومی**)
+> و **۱۰ تست جدید برای checkout/order/payment با fake payment adapter**). `pint --test` نیز سبز است.
+> امروز در `backend/` اجرای کامل `artisan test` و `pint --test` تأیید شد. delivery
+> رسانهٔ public و policy امضاشده/مجازشدهٔ private، storefront read-only، تراکنش
+> واحدی کاتالوگ/auction و جبران storage پیاده شده‌اند. پنل حداقلی مالک با Vue 3 +
+> TypeScript تحت `/panel` با Sanctum session cookie + CSRF تکمیل شده و accepted است.
+> Storefront عمومی read-only با صفحه‌های Blade mobile-first، SEO پایه
+> (sitemap.xml، robots.txt) و tenant isolation کامل پیاده شده و accepted است.
+> سفارش و پرداخت — شاموع دیتابیس، مدل، enum، fake payment service، checkout flow،
+> callback امضاشده و idempotency — در حال اجرا است.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۰۹  
-**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده و مرحلهٔ فعال storefront عمومی read-only است.
+**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده، پنل مالک و storefront read-only accepted؛
+مرحلهٔ فعال **سفارش و پرداخت** است.
 rollbackهای DB، خطای Storage put false و حذف واقعی فایل همان request پس از rollback
 با Storage fake و assertMissing اثبات شده‌اند. پنل حداقلی مالک با Vue 3 + TypeScript
 تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۱۲ تست backend پاس است.
@@ -91,7 +88,7 @@ storefront، cart، checkout، customer/address، order، payment، shipping، n
 **شرط پایان:** همهٔ acceptanceهای قبلی و failure-injectionهای کامل CR-008 سبز،
 `pint --test` سبز، و در هر failure هیچ mutation ناقص یا فایل orphan جدید باقی نمانده باشد.
 
-### مرحله ۱ — پنل حداقلی مالک (P0) — **در حال اجرا**
+### مرحله ۱ — پنل حداقلی مالک (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۰۹)**
 
 **هدف:** مالک بدون API client محصول را مدیریت کند.
 
@@ -103,7 +100,7 @@ storefront، cart، checkout، customer/address، order، payment، shipping، n
 
 **شرط پایان:** Owner محصول دارای variant و تصویر را از پنل ایجاد و منتشر می‌کند.
 
-### مرحله ۲ — storefront عمومی read-only (P0)
+### مرحله ۲ — storefront عمومی read-only (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۰۹)**
 
 **هدف:** مشتری محصول منتشرشده را در دامنهٔ فروشگاه و روی موبایل ببیند.
 
@@ -123,7 +120,7 @@ storefront، cart، checkout، customer/address، order، payment، shipping، n
 
 **شرط پایان:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند و یک صفحهٔ عمومیِ ساده برای مشاهدهٔ محصول و دسته در دسترس است.
 
-### مرحله ۳ — سفارش و پرداخت (P0؛ پس از پذیرش storefront read-only)
+### مرحله ۳ — سفارش و پرداخت (P0؛ پس از پذیرش storefront read-only) — **در حال اجرا**
 
 **هدف:** یک سفارش sandbox از سبد تا `paid` ایجاد شود و مالک آن را ببیند.
 

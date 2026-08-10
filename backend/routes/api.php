@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\Customer\CheckoutController;
+use App\Http\Controllers\Api\V1\Customer\PaymentCallbackController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\Platform\TenantController;
 use App\Http\Controllers\Api\V1\PublicStorefrontController;
@@ -116,4 +118,12 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('tenant.resolve');
     Route::get('/media/{mediaAsset}/download', [MediaAssetController::class, 'download'])
         ->middleware('tenant.resolve');
+
+    // ── Customer checkout (tenant-resolved, no auth required for guest checkout) ─
+    Route::post('/checkout', [CheckoutController::class, 'store'])
+        ->middleware('tenant.resolve');
+
+    Route::post('/payments/callback', [PaymentCallbackController::class, 'callback'])
+        ->middleware('tenant.resolve')
+        ->name('api.v1.payments.callback');
 });

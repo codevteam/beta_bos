@@ -75,6 +75,14 @@ C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
 - [ ] No secret (API key, provider credential) is exposed to the storefront bundle.
 - [ ] Acceptance tests cover visibility, tenant isolation and public-only access.
 
+## Next phase — Checkout, order & payment
+
+Cart, checkout, order management and payment are **not** part of this read-only
+storefront phase. They are implemented in `04-checkout-order-payment.md` as the next
+stage after this phase is accepted. The storefront theme must never embed pricing,
+inventory, payment or authorization logic — it consumes only the read-only public
+contracts defined here.
+
 ## Phase 4 - Documentation sync
 
 Update `docs/18-decisions.md` and `docs/08-theme-system.md` with the concrete token

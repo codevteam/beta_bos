@@ -66,17 +66,17 @@ trait ActsAsTenantMember
      * host into the URL rather than rely on server variables. The route path
      * (e.g. "/api/v1/store/settings") is preserved as-is.
      */
-    protected function tenantRequest(string $method, string $uri, array $data = [], ?string $token = null, ?string $host = null)
+    protected function tenantRequest(string $method, string $uri, array $data = [], ?string $token = null, ?string $host = null, array $extraHeaders = [])
     {
         $host ??= $this->tenantHost();
         $url = $this->absoluteUrl($uri, $host);
 
-        $request = $this;
+        $headers = $extraHeaders;
         if ($token !== null) {
-            $request = $request->withHeader('Authorization', 'Bearer '.$token);
+            $headers['Authorization'] = 'Bearer '.$token;
         }
 
-        return $request->{$method.'Json'}($url, $data);
+        return $this->json(strtoupper($method), $url, $data, $headers);
     }
 
     /**

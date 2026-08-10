@@ -80,9 +80,9 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 هدف نهایی پروژه چهار سطح جدا دارد:
 
 1. `backend` فقط API و منطق دامنه، tenant، auth، فایل، audit و delivery را ارائه می‌کند.
-2. `platform-admin` یک Vue 3 + TypeScript app مستقل برای مدیریت کل است.
-3. `store-admin` یک Vue 3 + TypeScript app مستقل برای مدیریت فروشگاه است.
-4. `storefront` یک Vue 3 + TypeScript app مستقل و read-only/customer-facing است.
+2. `apps/platform-admin` یک Vue 3 + TypeScript app مستقل برای مدیریت کل است.
+3. `apps/store-admin` یک Vue 3 + TypeScript app مستقل برای مدیریت فروشگاه است.
+4. `apps/storefront` یک Vue 3 + TypeScript app مستقل و read-only/customer-facing است.
 
 قواعد اجرایی:
 
@@ -91,6 +91,9 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 - deployment می‌تواند same-domain باشد، اما ارتباط باید API-only باقی بماند.
 - هر app build، env، routing و release مستقل دارد.
 - backend نباید UI state را نگه دارد؛ فقط session/token/cookie policy و API contract.
+- monorepo target باید `backend/` و `apps/platform-admin/`، `apps/store-admin/`
+  و `apps/storefront/` باشد؛ namespace مجازی یا app مشترک داخل `backend/resources/js`
+  پایان کار محسوب نمی‌شود.
 
 نسخهٔ اجرایی این قرارداد برای ایجنت توسعه در `docs/27-app-separation-backlog.md`
 ثبت می‌شود و باید قبل از هر تغییر ساختاری خوانده شود.

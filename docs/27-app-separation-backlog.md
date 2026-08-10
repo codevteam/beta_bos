@@ -8,11 +8,32 @@
 پروژه باید به این ساختار برسد:
 
 1. `backend` فقط API و منطق دامنه.
-2. `platform-admin` یک Vue app مستقل برای مدیریت کل.
-3. `store-admin` یک Vue app مستقل برای مدیریت فروشگاه.
-4. `storefront` یک Vue app مستقل برای مشتری.
+2. `apps/platform-admin` یک Vue app مستقل برای مدیریت کل.
+3. `apps/store-admin` یک Vue app مستقل برای مدیریت فروشگاه.
+4. `apps/storefront` یک Vue app مستقل برای مشتری.
 
 همهٔ ارتباط‌ها باید API-only باشند، حتی اگر deployment روی یک دامنه باشد.
+
+## ساختار monorepo
+
+ساختار target در workspace فعلی باید این باشد:
+
+```text
+backend/
+apps/
+  platform-admin/
+  store-admin/
+  storefront/
+docs/
+prompts/
+```
+
+قواعد ساختاری:
+
+- هر app باید entrypoint، config، env، test و build خودش را داشته باشد.
+- backend نباید UI مشترک برای سه app نگه دارد.
+- `backend/resources/js/panel` در نهایت باید یا حذف شود یا فقط به یک app انتقال یابد.
+- هیچ app جدیدی نباید از Blade به‌عنوان shell اصلی استفاده کند.
 
 ## قوانین غیرقابل‌مذاکره
 
@@ -72,6 +93,12 @@
 - یک تست برای هر endpoint API که باید بدون Blade کار کند.
 - یک تست برای اطمینان از اینکه response API به view وابسته نیست.
 
+### خروجی این فاز
+
+- backend فقط routeهای API و helperهای پشتیبان داشته باشد.
+- پنل قدیمی `/panel` از backend حذف یا به shell جدیدِ app مربوطه منتقل شود.
+- storefront عمومی دیگر از controller view-based سرویس نگیرد.
+
 ### فاز 2 - سه app مستقل بساز
 
 #### platform-admin
@@ -102,12 +129,23 @@
 
 ### فایل‌هایی که احتمالا تغییر می‌کنند
 
+- `apps/platform-admin/**`
+- `apps/store-admin/**`
+- `apps/storefront/**`
+- `package.json` ریشه یا workspace package manager
+- `backend/package.json`
 - `backend/vite.config.js`
 - `backend/tsconfig.json`
 - `backend/resources/js/panel/**`
 - مسیرهای جدید برای `platform-admin`
 - مسیرهای جدید برای `store-admin`
 - مسیرهای جدید برای `storefront`
+
+### تصمیم اجرایی فاز 2
+
+هر app در فولدر خودش ساخته می‌شود و نباید به شکل یک namespace داخل `backend/resources/js`
+بماند. این فاز فقط زمانی complete است که سه فولدر app واقعی وجود داشته باشد و هر کدام
+build command مستقل داشته باشند.
 
 ### فاز 3 - auth را جدا کن
 
@@ -206,6 +244,7 @@
 
 - backend فقط API باشد.
 - سه app جدا build و run شوند.
+- هر app در فولدر مستقل داخل `apps/` باشد.
 - auth سه‌گانه و جدا باشد.
 - API key فروشگاه scoped باشد.
 - localization در همهٔ appها فعال باشد.
@@ -221,3 +260,12 @@
 2. به‌روزرسانی وضعیت در `docs/22-mvp-handoff.md`.
 3. در صورت نیاز، به‌روزرسانی `docs/24-code-review-actions.md`.
 4. اگر app جدید یا مسیر جدید اضافه شد، همین backlog را هم update کن.
+
+## برنامه اجرایی پیشنهادی
+
+1. scaffold فولدرهای `apps/platform-admin`، `apps/store-admin` و `apps/storefront`.
+2. build system monorepo را تنظیم کن تا هر app command مستقل داشته باشد.
+3. UI فعلی `backend/resources/js/panel` را به app مناسب منتقل کن.
+4. `web.php` را به backend-only shell/SEO حداقلی یا حذف کامل routeهای UI برسان.
+5. auth، validation، localization و media contract را برای هر app جداگانه فعال کن.
+6. بعد از جداشدن هر app، tests و docs همان app را مستقل نگه دار.
