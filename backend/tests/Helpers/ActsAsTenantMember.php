@@ -26,19 +26,26 @@ trait ActsAsTenantMember
      */
     protected function setUpTenantMember(MembershipRole $role = MembershipRole::TenantOwner, ?Tenant $tenant = null): array
     {
+        $createStore = $tenant === null;
         $tenant ??= Tenant::factory()->create();
-        Store::factory()->for($tenant)->create();
+
+        if ($createStore) {
+            Store::factory()->for($tenant)->create();
+        }
 
         $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
         $host = $tenant->slug.'.'.$baseDomain;
-        Domain::factory()->for($tenant)->active()->create([
-            'host' => $host,
-            'type' => 'subdomain',
-            'is_primary' => true,
-        ]);
 
         // Track every host we create so cross-tenant tests can reference either.
         $this->tenantHosts[$tenant->id] = $host;
+
+        if ($createStore) {
+            Domain::factory()->for($tenant)->active()->create([
+                'host' => $host,
+                'type' => 'subdomain',
+                'is_primary' => true,
+            ]);
+        }
 
         $user = User::factory()->create();
         $membership = TenantMembership::factory()

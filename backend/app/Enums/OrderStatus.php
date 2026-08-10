@@ -12,9 +12,24 @@ enum OrderStatus: string
     case Cancelled = 'cancelled';
     case Returned = 'returned';
 
-    public function transitionsTo(self ...$targets): bool
+    /**
+     * @return list<self>
+     */
+    private function allowedTargets(): array
     {
-        return in_array($this, $targets, true);
+        return match ($this) {
+            self::Draft => [self::PendingPayment, self::Cancelled],
+            self::PendingPayment => [self::Paid, self::Cancelled],
+            self::Paid => [self::Shipped, self::Returned],
+            self::Shipped => [self::Delivered, self::Returned],
+            self::Delivered => [self::Returned],
+            self::Cancelled, self::Returned => [],
+        };
+    }
+
+    public function canTransitionTo(self $target): bool
+    {
+        return in_array($target, $this->allowedTargets(), true);
     }
 
     public function isTerminal(): bool

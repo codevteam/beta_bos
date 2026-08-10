@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use InvalidArgumentException;
 
 class Order extends Model
 {
@@ -56,5 +57,16 @@ class Order extends Model
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);
+    }
+
+    public function transitionTo(OrderStatus $target): void
+    {
+        if (! $this->status->canTransitionTo($target)) {
+            throw new InvalidArgumentException(
+                "Order cannot transition from {$this->status->value} to {$target->value}."
+            );
+        }
+
+        $this->status = $target;
     }
 }

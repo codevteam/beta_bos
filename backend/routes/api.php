@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Store\CategoryController;
 use App\Http\Controllers\Api\V1\Store\DomainController;
 use App\Http\Controllers\Api\V1\Store\MediaAssetController;
 use App\Http\Controllers\Api\V1\Store\MemberController;
+use App\Http\Controllers\Api\V1\Store\OrderController;
 use App\Http\Controllers\Api\V1\Store\ProductController;
 use App\Http\Controllers\Api\V1\Store\ProductMediaController;
 use App\Http\Controllers\Api\V1\Store\ProductVariantController;
@@ -112,6 +113,14 @@ Route::prefix('v1')->group(function (): void {
 
         Route::post('/media/{mediaAsset}/signed-url', [MediaAssetController::class, 'signedUrl'])
             ->middleware(['auth:sanctum', 'tenant.resolve', 'tenant.member']);
+
+        // Orders — read/cancel: owner, manager, order_operator.
+        Route::get('/orders', [OrderController::class, 'index'])
+            ->middleware('tenant.role:owner,manager,order_operator');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])
+            ->middleware('tenant.role:owner,manager,order_operator');
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])
+            ->middleware('tenant.role:owner,manager,order_operator');
     });
 
     Route::get('/media/{mediaAsset}', [MediaAssetController::class, 'show'])

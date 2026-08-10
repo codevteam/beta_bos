@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Customer;
 
 use App\Contracts\PaymentServiceInterface;
 use App\Enums\OrderStatus;
+use App\Http\Controllers\Api\V1\Concerns\SerializesOrders;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckoutController extends Controller
 {
+    use SerializesOrders;
+
     public function __construct(
         private readonly PaymentServiceInterface $paymentService,
         private readonly ShippingService $shipping,
@@ -157,40 +160,5 @@ class CheckoutController extends Controller
                 'callback_signature' => $initiation->callbackSignature,
             ],
         ], Response::HTTP_CREATED);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function serializeOrder(Order $order): array
-    {
-        return [
-            'id' => $order->id,
-            'status' => $order->status->value,
-            'total_amount' => $order->total_amount,
-            'shipping_fee' => $order->shipping_fee,
-            'currency' => $order->currency,
-            'customer_name' => $order->customer_name,
-            'customer_email' => $order->customer_email,
-            'shipping_address' => $order->shipping_address,
-            'notes' => $order->notes,
-            'items' => $order->items->map(fn ($item) => [
-                'id' => $item->id,
-                'variant_id' => $item->variant_id,
-                'sku' => $item->sku,
-                'name' => $item->name,
-                'price' => $item->price,
-                'quantity' => $item->quantity,
-                'total_amount' => $item->total_amount,
-            ])->values(),
-            'payment' => $order->payment ? [
-                'id' => $order->payment->id,
-                'status' => $order->payment->status->value,
-                'amount' => $order->payment->amount,
-                'provider_payment_id' => $order->payment->provider_payment_id,
-            ] : null,
-            'created_at' => $order->created_at?->toIso8601String(),
-            'updated_at' => $order->updated_at?->toIso8601String(),
-        ];
     }
 }
