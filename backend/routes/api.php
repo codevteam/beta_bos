@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Customer\PaymentCallbackController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\Platform\TenantController;
 use App\Http\Controllers\Api\V1\PublicStorefrontController;
+use App\Http\Controllers\Api\V1\Store\ApiKeyController;
 use App\Http\Controllers\Api\V1\Store\CategoryController;
 use App\Http\Controllers\Api\V1\Store\DomainController;
 use App\Http\Controllers\Api\V1\Store\MediaAssetController;
@@ -28,6 +29,10 @@ use Illuminate\Support\Facades\Route;
 | tenant context is set. Store routes require both tenant resolution and
 | an active membership.
 |
+| Three separate auth paths:
+| 1. Platform admin → auth:sanctum + platform.admin middleware
+| 2. Store admin → auth:sanctum + tenant.resolve + tenant.member
+| 3. Customer → auth:sanctum + tenant.resolve (for future cart/checkout)
 */
 
 Route::prefix('v1')->group(function (): void {
@@ -38,30 +43,40 @@ Route::prefix('v1')->group(function (): void {
         'service' => config('app.name'),
     ]);
 
+    // ── Auth endpoints (token-based, used by all apps) ───────────────────
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('/auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
     Route::post('/auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp');
     Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
+    // ── Public storefront (no auth, tenant resolved from host) ────────────
     Route::get('/public/products', [PublicStorefrontController::class, 'products'])->middleware('tenant.resolve');
     Route::get('/public/products/{product:slug}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
     Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware('tenant.resolve');
 
-    // ── Authenticated (no tenant resolution) ───────────────────────────────
+    // ── Authenticated user identity (no tenant resolution) ────────────────
     Route::get('/me', MeController::class)->middleware('auth:sanctum');
 
-    // ── Platform admin (only on platform-admin host, no tenant context) ──
+    // ── Platform admin (no tenant context, platform admin only) ──────────
     Route::prefix('platform')->middleware(['auth:sanctum', 'platform.admin'])->group(function (): void {
         Route::get('/tenants', [TenantController::class, 'index']);
         Route::post('/tenants', [TenantController::class, 'store']);
     });
 
-    // ── Store operations (require tenant resolution + active membership) ─
+    // ── Store admin (tenant resolved + active membership) ────────────────
     Route::prefix('store')->middleware([
         'auth:sanctum',
         'tenant.resolve',
         'tenant.member',
     ])->group(function (): void {
+
+        // API Keys — owner only
+        Route::get('/api-keys', [ApiKeyController::class, 'index'])
+            ->middleware('tenant.role:owner');
+        Route::post('/api-keys', [ApiKeyController::class, 'store'])
+            ->middleware('tenant.role:owner');
+        Route::delete('/api-keys/{apiKey}', [ApiKeyController::class, 'destroy'])
+            ->middleware('tenant.role:owner');
 
         // Settings — any active member can read; owner/manager can write.
         Route::get('/settings', [SettingsController::class, 'index']);
@@ -124,12 +139,13 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('tenant.role:owner,manager,order_operator');
     });
 
+    // ── Media delivery (public/signed) ───────────────────────────────────
     Route::get('/media/{mediaAsset}', [MediaAssetController::class, 'show'])
         ->middleware('tenant.resolve');
     Route::get('/media/{mediaAsset}/download', [MediaAssetController::class, 'download'])
         ->middleware('tenant.resolve');
 
-    // ── Customer checkout (tenant-resolved, no auth required for guest checkout) ─
+    // ── Customer checkout (tenant-resolved, guest checkout allowed) ──────
     Route::post('/checkout', [CheckoutController::class, 'store'])
         ->middleware('tenant.resolve');
 

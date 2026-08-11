@@ -1,45 +1,9 @@
 # دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۰:** این بخش جایگزین هر وضعیت قدیمی‌تر در همین
-> سند است. Catalog و CR-004 تا CR-008 تأیید شده‌اند: `CatalogAcceptanceTest` شامل
-> ۱۲ سناریو و ۳۷ assertion است و اجرای کامل **۱۹۰ تست و ۶۲۱ assertion** به‌همراه
-> `pint --test` سبز است. مراحل storefront عمومی read-only و پنل حداقلی مالک تأیید شده‌اند؛
-> مرحلهٔ فعال **سفارش و پرداخت** است.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۱:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 (اتمی‌سازی upload/media و rollback audit) با proof واقعی بسته شد. سه app frontend độc lập در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin`، `storefront`. Phase 1 (storefront عمومی read-only) در حال توسعه است؛ Phase 2 (پنل مالک) قبلاً accepted؛ Phase 3 (سفارش و پرداخت) تا تکمیل معیار پذیرش Phase 1 ممنوع است. اجرای کامل `artisan test` اکنون **۱۹۴ پاس** است (شامل ۱۳ تست `AppSeparationAcceptanceTest`). `pint --test` نیز سبز است. backend UI (Blade/Vue panel) حذف شده و backend فقط API-only باقی مانده.
 
-> **به‌روزرسانی وضعیت — ۲۰۲۶-۰۸-۱۰ (پس از تکمیل پنل حداقلی مالک و storefront عمومی read-only، در جریان سفارش و پرداخت):** migration
-> `product_media`، upload، APIهای داخلیِ دسته/محصول/variant/media و تست‌های آنها
-> حاضرند. اجرای پاک `artisan test` اکنون **۱۹۰ پاس و ۶۲۱ assertion** است (شامل تست
-> پذیرش Catalog با **۵ پاس و ۳۰ assertion**، پوشش negative acceptance، delivery
-> رسانه، **۱۲ تست failure-injection برای CR-008**، **۴ تست برای CR-004**،
-> **۹ تست برای CR-005**، **۱۲ تست جدید برای پنل مالک**، **۹ تست جدید برای storefront عمومی**،
-> **۱۰ تست جدید برای checkout/order/payment با fake payment adapter** و
-> **۱۲ تست جدید برای مدیریت سفارش — list/detail/cancel/expiry با RBAC و audit**).
-> `pint --test` نیز سبز است.
-> امروز در `backend/` اجرای کامل `artisan test` و `pint --test` تأیید شد. delivery
-> رسانهٔ public و policy امضاشده/مجازشدهٔ private، storefront read-only، تراکنش
-> واحدی کاتالوگ/auction و جبران storage پیاده شده‌اند. پنل حداقلی مالک با Vue 3 +
-> TypeScript تحت `/panel` با Sanctum session cookie + CSRF تکمیل شده و accepted است.
-> Storefront عمومی read-only با صفحه‌های Blade mobile-first، SEO پایه
-> (sitemap.xml، robots.txt) و tenant isolation کامل پیاده شده و accepted است.
-> سفارش و پرداخت — شامل دیتابیس، مدل، enum، fake payment service، checkout flow،
-> callback امضاشده و idempotency — در حال اجرا است.
-> اعلان‌های تراکنشی (بند ۶ مرحلهٔ ۳) اکنون async/retryable پیاده شده‌اند:
-> ردیف `outbound_notifications` در همان transaction وضعیت سفارش/پرداخت نوشته و
-> dispatch بعد از commit انجام می‌شود؛ شکست provider یا صف هرگز پرداخت را fail
-> نمی‌کند. پنل مالک نیز فهرست/جزئیات سفارش و دکمهٔ لغو (فقط در وضعیت در انتظار
-> پرداخت) را با `OrdersView`/`OrderDetailView` نمایش می‌دهد؛ جریان پذیرش
-> list/view/cancel در `OwnerPanelTest` ثبت شده است.
-
-**آخرین بازبینی:** ۲۰۲۶-۰۸-۱۰  
-**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده، پنل مالک و storefront read-only accepted؛
-مرحلهٔ فعال **سفارش و پرداخت** است.
-rollbackهای DB، خطای Storage put false و حذف واقعی فایل همان request پس از rollback
-با Storage fake و assertMissing اثبات شده‌اند. پنل حداقلی مالک با Vue 3 + TypeScript
-تحت `/panel` با Sanctum session cookie + CSRF پیاده شده و ۱۷ تست backend (شامل
-فهرست/جزئیات/لغو سفارش) پاس است.
-Storefront عمومی read-only با صفحه‌های Blade mobile-first، SEO پایه (sitemap.xml، robots.txt)
-و tenant isolation کامل پیاده شده و ۹ تست acceptance پاس است.
-**پیشرفت برآوردی MVP:** حدود **۵۰٪** (برآورد، نه معیار پذیرش).
+**آخرین بازبینی:** ۲۰۲۶-۰۸-۱۱  
+**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده، پنل مالک accepted؛ storefront عمومی read-only (Vue 3 در `apps/storefront/`) در حال توسعه.
 
 ## هدف غیرقابل‌مذاکره
 
@@ -56,123 +20,71 @@ Storefront عمومی read-only با صفحه‌های Blade mobile-first، SEO 
 - Identity، Sanctum، OTP و rate limit پایه.
 - Tenant، دامنه، نقش‌ها، تنظیمات فروشگاه، audit و tenant isolation.
 - activity event/hash chain و Ed25519 integrity signer پایه.
-- گیت تاریخی Foundation: **۴۹ تست پاس، ۱۲۲ assertion** و Pint پاس بود؛ وضعیت
-  کامل فعلی در ابتدای همین سند ثبت شده است.
+- Catalog API، media delivery، tenant isolation، atomicity (CR-008).
+- سه app frontend مستقل: `platform-admin` (GET/POST `/platform/tenants`)، `store-admin` (product CRUD, variants, media)، `storefront` (public read-only).
+- ۱۹۴ تست backend، Pint سبز.
 
-### شروع‌شده اما تکمیل‌نشده
-
-- APIهای عضو-محورِ Category/Product/Variant و attach/detach/reorder رسانه وجود دارند؛
-  lifecycle Catalog به archive محدود است و delete endpoint ندارد.
-- جریان API پذیرش Owner (دسته → محصول draft → variant فعال → دو رسانه → reorder →
-  publish → بازیابی) و audit آن در `CatalogAcceptanceTest` سبز است.
-- `product_media`، redaction audit، factory tenant alignment و persistence append-only
-  با تست پوشش دارند.
-- delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private پیاده و تست شده‌اند.
-- قبل از مرحلهٔ پنل، CR-008 باید update/detach/reorder و پاسخ `Storage::put() = false`
-  را نیز با rollback/compensation واقعی پوشش دهد.
-
-### انجام‌نشده
-
-storefront، cart، checkout، customer/address، order، payment، shipping، notification، پنل سفارش، SEO، export/delete و پایلوت واقعی.
-
-## اصلاحات الزامیِ کشف‌شده در کد
-
-پیش از شروع endpointهای کاتالوگ، `CR-001` تا `CR-003` در `24-code-review-actions.md` باید حل شوند. پیش از staging/pilot نیز `CR-004` تا `CR-007` الزامی‌اند. این موارد بخشی از Definition of Done هستند، نه کارهای اختیاری.
-
-## ترتیب اجرای الزامی
-
-ایجنت نباید یک مرحلهٔ بعدی را تا تکمیل معیار پذیرش مرحلهٔ قبل شروع کند.
-
-### مرحله ۰ — تثبیت کاتالوگ و رسانه (P0)
-
-**هدف:** مالک با API یک دسته، محصول، variant و تصویر محصول بسازد و tenant دیگر به آن دسترسی نداشته باشد.
-
-1. CR-008 را کامل کن: failure audit برای update Category/Product/Variant و detach/
-   reorder media را اضافه و state قبلی DB را اثبات کن.
-2. خروجی `false` از `Storage::put()` را fail امن کن؛ نباید asset یا pivot بسازد.
-3. برای upload، rollback دیتابیس پس از storage write را با `Storage::fake()` و حذف
-   واقعی فقط فایل همان request اثبات کن؛ migration یا پاک‌سازی گسترده ممنوع است.
-4. lifecycle، tenant isolation و delivery موجود نباید regress کنند.
-
-**شرط پایان:** همهٔ acceptanceهای قبلی و failure-injectionهای کامل CR-008 سبز،
-`pint --test` سبز، و در هر failure هیچ mutation ناقص یا فایل orphan جدید باقی نمانده باشد.
-
-### مرحله ۱ — پنل حداقلی مالک (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۰۹)**
-
-**هدف:** مالک بدون API client محصول را مدیریت کند.
-
-- Vue 3 + TypeScript + Vite: login، فهرست/فرم محصول، variant، تصویر و وضعیت انتشار.
-- SPA under `/panel` روی همان backend Laravel؛ لاگین با Sanctum session cookie + CSRF.
-- فقط UI کاتالوگ؛ dashboard و page builder ممنوع.
-- خطاها طبق `docs/21-localization.md` به فارسی نمایش داده شوند.
-- تست‌های backend (session login، CRUD محصول، variant، media) پاس هستند.
-
-**شرط پایان:** Owner محصول دارای variant و تصویر را از پنل ایجاد و منتشر می‌کند.
-
-### مرحله ۲ — storefront عمومی read-only (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۰۹)**
+### Phase 1 — Storefront عمومی read-only (P0) — **در حال توسعه**
 
 **هدف:** مشتری محصول منتشرشده را در دامنهٔ فروشگاه و روی موبایل ببیند.
 
-- APIهای عمومیِ فقط‌خواندنی بساز؛ tenant فقط از Host تعیین شود.
-- خانه، فهرست دسته/محصول، جزئیات، تصویر، قیمت و موجودی با یک قالب mobile-first.
-- draft/archived، variant غیرفعال و رسانهٔ خصوصی نمایش داده نشوند.
-- تست visibility و tenant isolation برای هر endpoint عمومی.
-- برای مرحلهٔ بعد، حداقل یک مسیر عمومیِ خواندنی برای home/listing/detail و یک مسیر سادهٔ SEO پایه (title/meta/robots/sitemap) پیاده شود.
+- APIهای عمومیِ فقط‌خواندنی: `/api/v1/public/products`، `/api/v1/public/products/{product:slug}`، `/api/v1/public/categories`
+- tenant فقط از Host تعیین می‌شود؛ هیچ `tenant_id` از client پذیرفته نمی‌شود.
+- draft/archived، variant غیرفعال و media private در پاسخ نمایش داده نمی‌شوند.
+- Vue 3 + TypeScript + Vite در `apps/storefront/` (CSR، same-origin deploy).
+- صفحات: home، products list، product detail، categories list.
+- SEO پایه: `sitemap.xml`، `robots.txt` (backend-served).
+- تست‌های acceptance: `CatalogAcceptanceTest` (۶ سناریو)، `AppSeparationAcceptanceTest` (۱۳ سناریو).
 
-**برنامه عملی مرحله بعد (محدود و قابل اجرا):**
+**شرط پایان Phase 1:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند؛ تمام acceptance tests سبزند.
 
-1. یک endpoint عمومیِ خواندنی برای list محصولات active همان tenant اضافه شود.
-2. یک endpoint عمومیِ خواندنی برای detail محصول active همان tenant با variant‌های publishable و media public اضافه شود.
-3. یک endpoint عمومیِ خواندنی برای list دسته‌ها با محصولات active همان tenant اضافه شود.
-4. یک صفحهٔ سادهٔ storefront با Vue 3 + TypeScript یا Blade/SSR اولیه برای نمایش این داده‌ها ایجاد شود.
-5. تست‌های acceptance برای visibility، tenant isolation و عدم نمایش draft/private content افزوده شود.
+### Phase 2 — پنل حداقلی مالک (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۱۱)**
 
-**شرط پایان:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند و یک صفحهٔ عمومیِ ساده برای مشاهدهٔ محصول و دسته در دسترس است.
+**هدف:** مالک بدون API client محصول را مدیریت کند.
 
-### مرحله ۳ — سفارش و پرداخت (P0؛ پس از پذیرش storefront read-only) — **در حال اجرا**
+- Vue 3 + TypeScript + Vite در `apps/store-admin/` (SPA تحت `/panel/`).
+- Sanctum session cookie + CSRF.
+- کامپوننت‌ها: Login/Register، Product list/form، Variant CRUD، Media upload/list/detach/reorder، Publish.
+- تست‌های backend: `OwnerPanelTest` (۱۷ سناریو شامل login/logout، CRUD محصول، variant، media، publish، RBAC، tenant isolation، مدیریت سفارش list/view/cancel).
 
-**هدف:** یک سفارش sandbox از سبد تا `paid` ایجاد شود و مالک آن را ببیند.
+### Phase 3 — سفارش و پرداخت (P0) — **پس از پذیرش Phase 1**
 
-**وضعیت backend تا اینجا:** checkout با fake adapter و idempotency، callback امضاشده،
-state machine سفارش (`OrderStatus`) و مدیریت سفارش سمت فروشگاه — لیست/جزئیات/cancel با
-RBAC (`tenant.role:owner,manager,order_operator`)، لغو و بازگشت موجودی، انقضای
-سفارش‌های pending، audit بدون دادهٔ حساس — پیاده و با `OrderManagementTest`
-(۱۲ سناریو) سبز است.
+فقط پس از انتخاب درگاه، sandbox و سیاست ارسال؛ snapshot قیمت، idempotency، callback امضاشده و جلوگیری از oversell.
 
-1. ابتدا نام درگاه، sandbox، سیاست ارسال و provider پیامک را از مالک محصول بگیر. در نبود تصمیم، فقط fake adapter/interface بساز.
-2. Cart، customer/address، shipping نرخ ساده، order/order line snapshot و state machine را بساز.
-3. قیمت فقط server-side باشد؛ checkout و آغاز پرداخت idempotency key داشته باشند.
-4. callback امضاشده، verify‌شونده و تکرارپذیر بساز؛ callback تکراری نباید رکورد دوم تولید کند.
-5. stock quantity فقط در transaction سفارش تغییر کند؛ oversell، cancel و timeout تست شوند. ledger کامل بعد از پایلوت است؛ audit موجودی اکنون الزامی است.
-6. اعلان پرداخت/تغییر وضعیت asynchronous و retryable باشد؛ شکست آن پرداخت را fail نکند.
+### Phase 4 — عملیات پایلوت (P1)
 
-**شرط پایان:** پرداخت sandbox به `paid` برسد، در پنل دیده شود و callback تکراری بی‌اثر باشد.
-
-### مرحله ۴ — عملیات پایلوت (P1)
-
-- ابتدا `CR-004` تا `CR-007` را تکمیل کن.
-- پنل فهرست و تغییر وضعیت سفارش.
-- export محصول/سفارش و فرایند حذف داده.
-- SEO پایه: URL، title/meta، sitemap و robots.
-- health/readiness، صف retry، backup/runbook و staging با TLS.
-- راه‌اندازی یک فروشگاه واقعی و اجرای سناریوی پذیرش کامل.
+پنل سفارش، export/delete، TLS، backup/runbook و بستن CRهای باقی‌مانده.
 
 ## قواعد اجباری برای همهٔ ایجنت‌ها
 
 1. ابتدا `docs/03-mvp.md`، این فایل، `docs/18-decisions.md` و prompt مرتبط را بخوان.
 2. migration مخرب، reset database یا refactor نامرتبط ممنوع است.
 3. `tenant_id` هرگز از request پذیرفته نمی‌شود.
-4. هر write endpoint: happy path، tenant isolation/RBAC و edge case؛ پرداخت همچنین duplicate/concurrent path.
-5. دادهٔ tenant دیگر افشا نشود؛ ۴۰۴ برای route-model tenant-scoped حفظ شود مگر تصمیم ثبت‌شده‌ای خلاف آن باشد.
+4. هر write endpoint: happy path، tenant isolation/RBAC و edge case.
+5. دادهٔ tenant دیگر افشا نشود؛ ۴۰۴ برای route-model tenant-scoped حفظ شود.
 6. به client برای قیمت، موجودی، پرداخت یا callback اعتماد نکن.
 7. قبل از تحویل `artisan test` و `pint --test` را اجرا و نتیجه را گزارش کن.
-8. تصمیم‌های پایدار جدید را در `18-decisions.md` و وضعیت سند ماژول را به‌روزرسانی کن.
+8. تصمیم‌های پایدار جدید را در `18-decisions.md` ثبت کن.
 9. secret، token، credentials، storage key خصوصی یا PII را در log، audit یا response برنگردان.
+
+## معماری Appها (docs/26-architecture-contract.md)
+
+1. `backend` فقط API و منطق دامنه، tenant، auth، فایل، audit و delivery.
+2. `apps/platform-admin` — Vue 3 app مستقل برای مدیریت کل (auth: platform admin).
+3. `apps/store-admin` — Vue 3 app مستقل برای مدیریت فروشگاه (auth: store admin).
+4. `apps/storefront` — Vue 3 app مستقل و read-only/customer-facing (auth: customer).
+
+**قوانین:**
+- هیچ appای به Blade وابسته نباشد.
+- هر app فقط از API عمومی/privileged خودش تغذیه شود.
+- deployment می‌تواند same-domain باشد، اما ارتباط API-only است.
+- هر app build، env، routing و release مستقل دارد.
+- backend نباید UI state نگه دارد.
 
 ## تصمیم‌های لازم از مالک محصول
 
 - درگاه پرداخت و credential sandbox/production.
 - provider پیامک و متن پیام‌های تراکنشی.
-- ارسال MVP: توصیهٔ مدیریتی «رایگان یا نرخ ثابت» برای پایلوت اول است.
+- ارسال MVP: توصیهٔ مدیریتی «رایگان یا نرخ ثابت» برای پایلوت اول.
 - دامنهٔ پایه، hostname پنل و روش DNS/TLS.
 - فروشگاه و محصولات واقعی پایلوت.

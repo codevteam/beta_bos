@@ -2,7 +2,9 @@
 
 use App\Console\Commands\TestCommand;
 use App\Http\Middleware\GenerateRequestId;
+use App\Http\Middleware\RequireCustomer;
 use App\Http\Middleware\RequirePlatformAdmin;
+use App\Http\Middleware\RequireStoreAdmin;
 use App\Http\Middleware\RequireTenantMembership;
 use App\Http\Middleware\ResolveTenantFromHost;
 use Illuminate\Auth\AuthenticationException;
@@ -32,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform.admin' => RequirePlatformAdmin::class,
             'tenant.member' => RequireTenantMembership::class,
             'tenant.role' => RequireTenantMembership::class,
+            'store.admin' => RequireStoreAdmin::class,
+            'customer' => RequireCustomer::class,
         ]);
 
         $middleware->appendToGroup('api', GenerateRequestId::class);
