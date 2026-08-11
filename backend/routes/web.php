@@ -15,12 +15,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
-Route::get('/', [StorefrontController::class, 'home'])->middleware('tenant.resolve');
-Route::get('/products/{product:slug}', [StorefrontController::class, 'product'])->middleware('tenant.resolve');
-Route::get('/categories', [StorefrontController::class, 'categories'])->middleware('tenant.resolve');
-Route::get('/sitemap.xml', [StorefrontController::class, 'sitemap'])->middleware('tenant.resolve');
-Route::get('/robots.txt', [StorefrontController::class, 'robots']);
-
 Route::get('/sanctum/csrf-cookie', function (): Response {
     return response()->noContent();
 });
@@ -173,6 +167,10 @@ Route::post('/logout', function (Request $request): JsonResponse {
     return response()->json(status: 204);
 })->middleware('web');
 
+Route::get('/sitemap.xml', [StorefrontController::class, 'sitemap'])->middleware('tenant.resolve');
+Route::get('/robots.txt', [StorefrontController::class, 'robots']);
+
+// Minimal panel shell for backward compat (serves Vue app in production)
 Route::get('/panel/{any?}', function () {
     return view('panel');
 })->where('any', '.*')->name('panel');
