@@ -52,7 +52,10 @@ class AppSeparationAcceptanceTest extends TestCase
         $response = $this->tenantRequest('get', '/api/v1/public/products', host: $this->tenantHosts[$tenant->id]);
 
         $response->assertOk()
-            ->assertJsonStructure(['products' => [['id', 'name', 'slug', 'status', 'variants', 'media', 'category_id']]])
+            ->assertJsonStructure([
+                'products' => [['id', 'name', 'slug', 'status', 'variants', 'media', 'category_id']],
+                'pagination' => ['current_page', 'last_page', 'per_page', 'total'],
+            ])
             ->assertJsonCount(1, 'products')
             ->assertJsonPath('products.0.name', 'Active Product')
             ->assertJsonPath('products.0.category_id', $category->id);

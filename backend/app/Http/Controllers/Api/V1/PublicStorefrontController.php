@@ -22,12 +22,36 @@ class PublicStorefrontController extends Controller
 
         $tenant = $this->context->tenant();
 
-        $products = Product::query()
+        $query = Product::query()
             ->where('tenant_id', $tenant->id)
             ->where('status', ProductStatus::Active->value)
             ->whereHas('variants', function ($query): void {
                 $query->where('status', 'active')->where('price', '>', 0);
-            })
+            });
+
+        // Category filter
+        if ($request->filled('category')) {
+            $category = Category::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('slug', $request->input('category'))
+                ->where('status', 'active')
+                ->first();
+
+            if ($category) {
+                $query->where('category_id', $category->id);
+            }
+        }
+
+        // Search
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        $paginator = $query
             ->with(['variants' => function ($query): void {
                 $query->where('status', 'active')->where('price', '>', 0);
             }, 'mediaAssets' => function ($query): void {
@@ -35,10 +59,18 @@ class PublicStorefrontController extends Controller
             }])
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get()
-            ->map(fn (Product $product) => $this->serializeProduct($product));
+            ->paginate($request->integer('per_page', 12))
+            ->appends($request->query());
 
-        return response()->json(['products' => $products]);
+        return response()->json([
+            'products' => collect($paginator->items())->map(fn (Product $product) => $this->serializeProduct($product))->values(),
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ]);
     }
 
     public function categories(Request $request): JsonResponse
@@ -65,6 +97,7 @@ class PublicStorefrontController extends Controller
                 'id' => $category->id,
                 'name' => $category->name,
                 'slug' => $category->slug,
+                'description' => $category->description,
                 'products' => $category->products->map(fn (Product $product) => $this->serializeProduct($product))->values(),
             ]);
 

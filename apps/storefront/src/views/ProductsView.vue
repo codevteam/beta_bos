@@ -15,6 +15,12 @@ const error = ref('');
 
 const selectedCategory = ref<string>('all');
 const searchQuery = ref('');
+const pagination = ref({
+    current_page: 1,
+    last_page: 1,
+    per_page: 12,
+    total: 0,
+});
 
 async function loadCategories(): Promise<void> {
     try {
@@ -29,17 +35,16 @@ async function loadProducts(): Promise<void> {
     loading.value = true;
     error.value = '';
     try {
-        const response = await api.get<{ products: Product[] }>('/public/products');
-        // Filter client-side since backend doesn't support query params yet
-        let filtered = response.data.products;
+        let url = `/public/products?per_page=12&page=${pagination.value.current_page}`;
         if (selectedCategory.value !== 'all') {
-            filtered = filtered.filter(p => p.category_id === categories.value.find(c => c.slug === selectedCategory.value)?.id);
+            url += `&category=${selectedCategory.value}`;
         }
         if (searchQuery.value) {
-            const q = searchQuery.value.toLowerCase();
-            filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || (p.description?.toLowerCase().includes(q) ?? false));
+            url += `&search=${encodeURIComponent(searchQuery.value)}`;
         }
-        products.value = filtered;
+        const response = await api.get<{ products: Product[]; pagination: { current_page: number; last_page: number; per_page: number; total: number } }>(url);
+        products.value = response.data.products;
+        pagination.value = response.data.pagination;
     } catch (loadError) {
         error.value = t('common.error');
     } finally {
@@ -48,7 +53,15 @@ async function loadProducts(): Promise<void> {
 }
 
 watch([selectedCategory, searchQuery], () => {
+    pagination.value.current_page = 1;
     loadProducts();
+}, { deep: true });
+
+watch(() => route.query.page, (newPage) => {
+    if (newPage) {
+        pagination.value.current_page = parseInt(newPage as string, 10);
+        loadProducts();
+    }
 }, { deep: true });
 
 onMounted(() => {
@@ -118,6 +131,28 @@ onMounted(() => {
                         </p>
                     </div>
                 </article>
+            </div>
+
+            <div v-if="pagination.last_page > 1" class="flex justify-center gap-2 mt-8">
+                <button
+                    type="button"
+                    :disabled="pagination.current_page === 1"
+                    @click="pagination.current_page--; loadProducts()"
+                    class="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {{ t('common.previous') }}
+                </button>
+                <span class="flex items-center px-4 text-gray-600">
+                    {{ t('common.page') }} {{ pagination.current_page }} {{ t('common.of') }} {{ pagination.last_page }}
+                </span>
+                <button
+                    type="button"
+                    :disabled="pagination.current_page === pagination.last_page"
+                    @click="pagination.current_page++; loadProducts()"
+                    class="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {{ t('common.next') }}
+                </button>
             </div>
         </div>
     </div>

@@ -36,4 +36,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'status.visibility.private': () => 'Private',
 
     'footer.rights': () => 'All rights reserved.',
+    'common.previous': () => 'Previous',
+    'common.next': () => 'Next',
+    'common.page': () => 'Page',
+    'common.of': () => 'of',
 };
