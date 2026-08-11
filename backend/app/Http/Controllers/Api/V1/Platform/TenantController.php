@@ -26,6 +26,19 @@ class TenantController extends Controller
     ) {}
 
     /**
+     * List all tenants (platform admin only).
+     */
+    public function index(): JsonResponse
+    {
+        $tenants = Tenant::query()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Tenant $tenant) => $tenant->only(['id', 'slug', 'name', 'status', 'created_at', 'updated_at']));
+
+        return response()->json(['tenants' => $tenants]);
+    }
+
+    /**
      * Create a new tenant, its store, subdomain, and the initial owner.
      *
      * This is the only way tenants are created in MVP (no self-service).

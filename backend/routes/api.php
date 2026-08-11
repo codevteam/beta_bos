@@ -52,6 +52,7 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Platform admin (only on platform-admin host, no tenant context) ──
     Route::prefix('platform')->middleware(['auth:sanctum', 'platform.admin'])->group(function (): void {
+        Route::get('/tenants', [TenantController::class, 'index']);
         Route::post('/tenants', [TenantController::class, 'store']);
     });
 

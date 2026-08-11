@@ -1,0 +1,17 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+
+const routes: RouteRecordRaw[] = [
+    { path: '/', component: () => import('../views/HomeView.vue') },
+    { path: '/products', component: () => import('../views/ProductsView.vue') },
+    { path: '/products/:slug', component: () => import('../views/ProductDetailView.vue'), props: true },
+    { path: '/categories', component: () => import('../views/CategoriesView.vue') },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+];
+
+export const router = createRouter({
+    history: createWebHistory('/'),
+    routes,
+    scrollBehavior() {
+        return { top: 0 };
+    },
+});

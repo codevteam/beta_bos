@@ -1,0 +1,15 @@
+{
+    "name": "beta-bos",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "apps/*"
+    ],
+    "scripts": {
+        "build": "npm run build --workspaces --if-present",
+        "dev:store-admin": "npm run dev -w apps/store-admin",
+        "dev:storefront": "npm run dev -w apps/storefront",
+        "dev:platform-admin": "npm run dev -w apps/platform-admin"
+    }
+}

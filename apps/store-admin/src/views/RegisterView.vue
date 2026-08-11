@@ -1,0 +1,154 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { t } from '../i18n';
+import { fetchCsrf, webAuth, validationErrors, serverErrorMessage } from '../http';
+
+const router = useRouter();
+
+const storeName = ref('');
+const managerFirstName = ref('');
+const managerLastName = ref('');
+const email = ref('');
+const password = ref('');
+const passwordConfirmation = ref('');
+const errors = ref<Record<string, string>>({});
+const formError = ref('');
+const loading = ref(false);
+
+async function submit(): Promise<void> {
+    loading.value = true;
+    errors.value = {};
+    formError.value = '';
+
+    try {
+        await fetchCsrf();
+        await webAuth.post('/register', {
+            store_name: storeName.value,
+            manager_first_name: managerFirstName.value,
+            manager_last_name: managerLastName.value,
+            email: email.value,
+            password: password.value,
+            password_confirmation: passwordConfirmation.value,
+        });
+        await router.push('/products');
+    } catch (error) {
+        const fieldErrors = validationErrors(error);
+        if (Object.keys(fieldErrors).length > 0) {
+            errors.value = fieldErrors;
+        } else {
+            formError.value = serverErrorMessage(error);
+        }
+    } finally {
+        loading.value = false;
+    }
+}
+</script>
+
+<template>
+    <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
+        <h1 class="text-xl font-bold mb-4 text-center">{{ t('auth.register.title') }}</h1>
+
+        <form @submit.prevent="submit" novalidate>
+            <div class="mb-4">
+                <label for="store_name" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.store_name') }}
+                </label>
+                <input
+                    id="store_name"
+                    v-model.trim="storeName"
+                    type="text"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.store_name" class="text-red-600 text-sm mt-1">{{ errors.store_name }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="manager_first_name" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.manager_first_name') }}
+                </label>
+                <input
+                    id="manager_first_name"
+                    v-model.trim="managerFirstName"
+                    type="text"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.manager_first_name" class="text-red-600 text-sm mt-1">{{ errors.manager_first_name }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="manager_last_name" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.manager_last_name') }}
+                </label>
+                <input
+                    id="manager_last_name"
+                    v-model.trim="managerLastName"
+                    type="text"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.manager_last_name" class="text-red-600 text-sm mt-1">{{ errors.manager_last_name }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.email') }}
+                </label>
+                <input
+                    id="email"
+                    v-model.trim="email"
+                    type="email"
+                    autocomplete="email"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.email" class="text-red-600 text-sm mt-1">{{ errors.email }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.password') }}
+                </label>
+                <input
+                    id="password"
+                    v-model="password"
+                    type="password"
+                    autocomplete="new-password"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.password" class="text-red-600 text-sm mt-1">{{ errors.password }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.password_confirmation') }}
+                </label>
+                <input
+                    id="password_confirmation"
+                    v-model="passwordConfirmation"
+                    type="password"
+                    autocomplete="new-password"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.password_confirmation" class="text-red-600 text-sm mt-1">
+                    {{ errors.password_confirmation }}
+                </p>
+            </div>
+
+            <p v-if="formError" class="text-red-600 text-sm mb-3">{{ formError }}</p>
+
+            <button
+                type="submit"
+                :disabled="loading"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded px-4 py-2 disabled:opacity-50"
+            >
+                {{ loading ? t('auth.register.loading') : t('auth.register.submit') }}
+            </button>
+        </form>
+
+        <p class="text-sm text-center mt-4">
+            {{ t('auth.register.have_account') }}
+            <RouterLink to="/login" class="text-blue-600 hover:underline">
+                {{ t('auth.register.login_link') }}
+            </RouterLink>
+        </p>
+    </div>
+</template>

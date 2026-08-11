@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Frontend app build output
+apps/*/dist/
+
+# Local env overrides (committed example files stay)
+apps/*/.env
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
