@@ -3,6 +3,8 @@ node_modules/
 
 # Frontend app build output
 apps/*/dist/
+backend/playwright-report/
+backend/test-results/
 
 # Local env overrides (committed example files stay)
 apps/*/.env
