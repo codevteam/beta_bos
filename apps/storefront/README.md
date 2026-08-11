@@ -1,55 +1,87 @@
-# storefront
+# Storefront App
 
-App storefront عمومی و read-only.
+**Vue 3 + TypeScript + Vite** — Public read-only storefront for customers.
 
 ## Scope
 
-- نمایش home، listing، product detail و صفحات SEO پایه
-- مصرف API عمومی فقط‌خواندنی
-- locale-aware rendering برای مشتری
+- Home page with featured products & categories
+- Products listing with search & category filter
+- Product detail page (variants, media, price, stock)
+- Categories listing
+- SEO: sitemap.xml, robots.txt (served by backend)
+- RTL Persian UI, mobile-first, Tailwind CSS
 
-## Boundary
+## Commands
 
-- این app نباید cart/checkout/payment/order management را مالک باشد
-- این app نباید به Blade داخل `backend/` وابسته باشد
-- این app نباید `tenant_id` از client ارسال کند
-- این app نباید price/inventory/payment logic را محاسبه کند
+```bash
+cd apps/storefront
+npm install
+npm run dev      # dev server on :5175 (proxies /api to backend)
+npm run build    # production build to dist/
+npm run preview  # preview production build
+```
 
-## Read first
+## Structure
 
-- `docs/26-architecture-contract.md`
-- `docs/27-app-separation-backlog.md`
-- `docs/22-mvp-handoff.md`
-- `docs/24-code-review-actions.md`
-- `docs/25-catalog-acceptance.md`
-- `prompts/05-storefront-theme.md`
+```
+src/
+├── main.ts           # App entry
+├── App.vue           # Root component (header, footer, RouterView)
+├── router/index.ts   # Routes: /, /products, /products/:slug, /categories
+├── http.ts           # Axios client (baseURL: /api/v1, no auth)
+├── i18n/             # fa/en translation bundles
+├── types.ts          # Product, Category, Variant, Media types
+└── views/
+    ├── HomeView.vue
+    ├── ProductsView.vue
+    ├── ProductDetailView.vue
+    └── CategoriesView.vue
+```
 
-## Skills
+## API Contract
 
-- `using-agent-skills`
-- `spec-driven-development`
-- `test-driven-development`
-- `frontend-ui-engineering`
-- `documentation-and-adrs`
+Consumes **public read-only endpoints** (tenant resolved from Host):
 
-## Initial tasks for the coding agent
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/v1/public/products` | List active products with variants & public media |
+| `GET /api/v1/public/products/{slug}` | Product detail (active only) |
+| `GET /api/v1/public/categories` | Active categories with products |
+| `GET /api/v1/media/{id}` | Public media delivery |
+| `GET /sitemap.xml` | SEO sitemap (backend-served) |
+| `GET /robots.txt` | SEO robots (backend-served) |
 
-1. Bootstrap a real Vue 3 + TypeScript app with its own entrypoint and build command.
-2. Create a mobile-first read-only storefront shell for home, category, and product detail.
-3. Wire public data only through backend public APIs.
-4. Add translation bundles and locale-aware UI copy.
-5. Add backend acceptance tests for visibility, tenant isolation, and absence of draft/private data.
+**No auth required.** Tenant identity comes exclusively from the request Host via `tenant.resolve` middleware.
 
-## Acceptance tests
+## Localization
 
-- app builds independently
-- public pages render against backend public APIs
-- no checkout/cart/payment behavior appears in this stage
-- draft/private content never appears
-- tenant isolation is covered by backend tests
+- No hardcoded Persian strings. All UI text via `t('key')` from `src/i18n/fa.ts` and `en.ts`.
+- Add new keys to both files.
 
-## Done when
+## Boundaries
 
-- the app is a real standalone frontend project
-- the app owns storefront UI and localization
-- storefront behavior is proven by backend acceptance tests
+- **Does not** handle cart, checkout, payment, or user auth.
+- **Does not** send `tenant_id` from client.
+- **Does not** execute pricing/inventory logic (backend only).
+- **Does not** expose secrets or API keys.
+
+## Testing
+
+Backend acceptance tests: `CatalogAcceptanceTest` (6 tests), `AppSeparationAcceptanceTest` (13 tests).
+
+Run from backend:
+```powershell
+php artisan test --filter=CatalogAcceptanceTest
+php artisan test
+vendor\bin\pint --test
+```
+
+## Deployment
+
+Same-origin with Laravel backend. Built assets served from `public/panel` or CDN. Vite dev proxy configured for local development.
+
+## Extending
+
+- Add new pages under `src/views/` and register in `router/index.ts`.
+- Add translation keys to `src/i18n/fa.ts` and `en.ts`.
+- Keep components small and API-driven.

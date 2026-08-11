@@ -21,6 +21,11 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true },
         props: true,
     },
+    {
+        path: '/api-keys',
+        component: () => import('../views/ApiKeysView.vue'),
+        meta: { requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/products' },
 ];
 

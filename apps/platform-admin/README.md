@@ -1,52 +1,95 @@
-# platform-admin
+# Platform Admin App
 
-App مدیریت کل سیستم.
+**Vue 3 + TypeScript + Vite** — Platform-wide administration (tenant management).
 
 ## Scope
 
-- مدیریت tenantها، فروشگاه‌ها و دسترسی‌های سطح بالا
-- auth مخصوص platform admin
-- تعامل فقط از طریق API
+- Login (Sanctum session cookie + CSRF, platform admin only)
+- Tenants list (GET `/api/v1/platform/tenants`)
+- Create tenant with owner, store, subdomain (POST `/api/v1/platform/tenants`)
+- RTL Persian UI, Tailwind CSS
 
-## Boundary
+## Commands
 
-- این app نباید catalog/storefront/cart/checkout/payment را مالک باشد
-- این app نباید به Blade داخل `backend/` وابسته باشد
-- این app نباید `tenant_id` از client ارسال کند
+```bash
+cd apps/platform-admin
+npm install
+npm run dev      # dev server on :5174 (proxies /api, /sanctum, /login to backend)
+npm run build    # production build to dist/
+npm run preview  # preview production build
+```
 
-## Read first
+## Structure
 
-- `docs/26-architecture-contract.md`
-- `docs/27-app-separation-backlog.md`
-- `docs/22-mvp-handoff.md`
-- `docs/24-code-review-actions.md`
-- `docs/18-decisions.md`
+```
+src/
+├── main.ts           # App entry
+├── App.vue           # Root component (header nav, RouterView)
+├── router/index.ts   # Routes: /login, /tenants
+├── http.ts           # Axios clients: api (/api/v1), webAuth (/) for session auth
+├── i18n/             # fa/en translation bundles
+├── types.ts          # Tenant, User types
+└── views/
+    ├── LoginView.vue
+    └── TenantsView.vue
+```
 
-## Skills
+## Auth
 
-- `using-agent-skills`
-- `spec-driven-development`
-- `test-driven-development`
-- `frontend-ui-engineering`
-- `documentation-and-adrs`
+- **Session-based** (Sanctum cookie + CSRF). Uses `/sanctum/csrf-cookie`, `/login`, `/logout` on web middleware.
+- `api` client: `baseURL: /api/v1`, `withCredentials: true`, reads `XSRF-TOKEN` cookie.
+- `webAuth` client: `baseURL: /`, same credentials, used for login/logout.
+- Platform admin routes require `is_platform_admin` user flag (checked by `RequirePlatformAdmin` middleware).
+- Auth guard on `/tenants` redirects to `/login` if unauthenticated.
 
-## Initial tasks for the coding agent
+## API Contract
 
-1. Bootstrap a real Vue 3 + TypeScript app with its own entrypoint and build command.
-2. Add login/logout and current-identity shell using the platform auth flow.
-3. Create a minimal navigation shell and placeholder dashboard.
-4. Add a translation bundle and keep all labels localizable.
-5. Add backend acceptance tests for platform/admin boundaries and denied cross-tenant access.
+Consumes **platform admin endpoints** (no tenant context, platform admin only):
 
-## Acceptance tests
+| Endpoint | Auth | Description |
+|----------|------|-------------|
+| `GET /api/v1/platform/tenants` | platform.admin | List all tenants |
+| `POST /api/v1/platform/tenants` | platform.admin | Create tenant (slug, name, owner_email, store_name, timezone, locale) |
 
-- app builds independently
-- login/logout path works against backend APIs
-- no product flow depends on backend Blade
-- no tenant selection is sent from the client
+**No tenant resolution** — platform admin operates outside any tenant context.
 
-## Done when
+## Routes
 
-- the app is a real standalone frontend project
-- the app owns its own UI shell and translation bundle
-- platform admin behavior is proven by backend acceptance tests
+| Path | Component | Auth |
+|------|-----------|------|
+| `/` | Redirect → `/tenants` | — |
+| `/login` | LoginView | public |
+| `/tenants` | TenantsView | required (platform admin) |
+
+## Localization
+
+- No hardcoded Persian strings. All UI text via `t('key')` from `src/i18n/fa.ts` and `en.ts`.
+- Add new keys to both files.
+
+## Boundaries
+
+- **Does not** access store/admin endpoints.
+- **Does not** send `tenant_id` from client.
+- Platform admin cannot access store routes (enforced by middleware).
+
+## Testing
+
+Backend acceptance tests: `PlatformTenantTest` (4 tests), `AppSeparationAcceptanceTest` (13 tests).
+
+Run from backend:
+```powershell
+php artisan test --filter=PlatformTenantTest
+php artisan test
+vendor\bin\pint --test
+```
+
+## Deployment
+
+Same-origin with Laravel backend under `/admin/`. Built assets served from `public/admin` or CDN. Vite dev proxy configured for local development (`base: '/admin/'`).
+
+## Extending
+
+- Add new pages under `src/views/` and register in `router/index.ts`.
+- Add translation keys to `src/i18n/fa.ts` and `en.ts`.
+- Keep components small and API-driven.
+- All platform admin mutations go through `/api/v1/platform/*` endpoints.

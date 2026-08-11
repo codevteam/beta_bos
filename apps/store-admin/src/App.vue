@@ -47,6 +47,9 @@ onMounted(() => {
                     <RouterLink to="/products" class="text-gray-700 hover:text-gray-900">
                         {{ t('product.list.title') }}
                     </RouterLink>
+                    <RouterLink to="/api-keys" class="text-gray-700 hover:text-gray-900">
+                        {{ t('api_keys.title') }}
+                    </RouterLink>
                     <button
                         type="button"
                         class="text-gray-500 hover:text-gray-700"
@@ -61,6 +64,9 @@ onMounted(() => {
             <nav v-if="menuOpen" class="md:hidden border-t border-gray-200 px-4 py-2 flex flex-col gap-2 text-sm">
                 <RouterLink to="/products" class="text-gray-700" @click="menuOpen = false">
                     {{ t('product.list.title') }}
+                </RouterLink>
+                <RouterLink to="/api-keys" class="text-gray-700" @click="menuOpen = false">
+                    {{ t('api_keys.title') }}
                 </RouterLink>
                 <button type="button" class="text-left text-gray-500" :disabled="loggingOut" @click="logout">
                     {{ t('auth.logout') }}
