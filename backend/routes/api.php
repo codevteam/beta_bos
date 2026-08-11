@@ -44,7 +44,7 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
     Route::get('/public/products', [PublicStorefrontController::class, 'products'])->middleware('tenant.resolve');
-    Route::get('/public/products/{product}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
+    Route::get('/public/products/{product:slug}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
     Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware('tenant.resolve');
 
     // ── Authenticated (no tenant resolution) ───────────────────────────────

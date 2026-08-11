@@ -1,0 +1,255 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\MembershipRole;
+use App\Enums\ProductStatus;
+use App\Models\Category;
+use App\Models\Domain;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\Store;
+use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\Helpers\ActsAsTenantMember;
+use Tests\TestCase;
+
+class AppSeparationAcceptanceTest extends TestCase
+{
+    use ActsAsTenantMember, RefreshDatabase;
+
+    /** @test */
+    public function storefront_public_products_endpoint_returns_only_active_products(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+
+        $activeProduct = Product::factory()->for($tenant)->for($category)->create([
+            'name' => 'Active Product',
+            'status' => ProductStatus::Active,
+            'slug' => 'active-product',
+        ]);
+        ProductVariant::factory()->for($activeProduct)->create([
+            'price' => 1000,
+            'status' => 'active',
+        ]);
+
+        Product::factory()->for($tenant)->for($category)->create([
+            'name' => 'Draft Product',
+            'status' => ProductStatus::Draft,
+            'slug' => 'draft-product',
+        ]);
+        Product::factory()->for($tenant)->for($category)->create([
+            'name' => 'Archived Product',
+            'status' => ProductStatus::Archived,
+            'slug' => 'archived-product',
+        ]);
+
+        $response = $this->tenantRequest('get', '/api/v1/public/products', host: $this->tenantHosts[$tenant->id]);
+
+        $response->assertOk()
+            ->assertJsonStructure(['products' => [['id', 'name', 'slug', 'status', 'variants', 'media', 'category_id']]])
+            ->assertJsonCount(1, 'products')
+            ->assertJsonPath('products.0.name', 'Active Product')
+            ->assertJsonPath('products.0.category_id', $category->id);
+    }
+
+    /** @test */
+    public function storefront_public_product_detail_includes_category_id_and_visible_media(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create([
+            'status' => ProductStatus::Active,
+            'slug' => 'test-product',
+        ]);
+        ProductVariant::factory()->for($product)->create([
+            'price' => 5000,
+            'status' => 'active',
+        ]);
+
+        $response = $this->tenantRequest('get', '/api/v1/public/products/test-product', host: $this->tenantHosts[$tenant->id]);
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'id', 'name', 'slug', 'category_id', 'status', 'variants', 'media',
+            ])
+            ->assertJsonPath('category_id', $category->id)
+            ->assertJsonCount(1, 'variants')
+            ->assertJsonCount(0, 'media');
+    }
+
+    /** @test */
+    public function storefront_public_categories_endpoint_returns_active_with_products(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+        $cat1 = Category::factory()->for($tenant)->create(['name' => 'Cat 1', 'slug' => 'cat-1', 'status' => 'active']);
+        $cat2 = Category::factory()->for($tenant)->create(['name' => 'Cat 2', 'slug' => 'cat-2', 'status' => 'draft']);
+        $product = Product::factory()->for($tenant)->for($cat1)->create([
+            'status' => ProductStatus::Active,
+        ]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+
+        $response = $this->tenantRequest('get', '/api/v1/public/categories', host: $this->tenantHosts[$tenant->id]);
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'categories')
+            ->assertJsonPath('categories.0.name', 'Cat 1')
+            ->assertJsonCount(1, 'categories.0.products');
+    }
+
+    /** @test */
+    public function store_admin_can_access_catalog_via_store_prefix(): void
+    {
+        [$tenant, $user] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        Product::factory()->for($tenant)->for($category)->create([
+            'status' => ProductStatus::Draft,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get('/api/v1/store/products', ['Host' => $this->tenantHosts[$tenant->id]]);
+
+        $response->assertOk()
+            ->assertJsonStructure(['products' => [['id', 'name', 'slug', 'status', 'variants', 'media']]]);
+    }
+
+    /** @test */
+    public function store_admin_cannot_access_other_tenant_catalog(): void
+    {
+        [$tenantA, $userA] = $this->setUpTenantMember();
+        [$tenantB] = $this->setUpTenantMember();
+        Category::factory()->for($tenantB)->create();
+        Product::factory()->for($tenantB)->create(['status' => ProductStatus::Active]);
+
+        $response = $this->actingAs($userA)
+            ->get('/api/v1/store/products', ['Host' => $this->tenantHosts[$tenantA->id]]);
+
+        $response->assertOk()
+            ->assertJsonCount(0, 'products');
+    }
+
+    /** @test */
+    public function platform_admin_can_list_tenants(): void
+    {
+        $platformAdmin = User::factory()->create(['is_platform_admin' => true]);
+        Tenant::factory()->create(['name' => 'Tenant One', 'slug' => 'tenant-one']);
+        Tenant::factory()->create(['name' => 'Tenant Two', 'slug' => 'tenant-two']);
+
+        $response = $this->actingAs($platformAdmin)
+            ->get('/api/v1/platform/tenants');
+
+        $response->assertOk()
+            ->assertJsonStructure(['tenants' => [['id', 'slug', 'name', 'status']]])
+            ->assertJsonCount(2, 'tenants');
+    }
+
+    /** @test */
+    public function non_platform_admin_cannot_access_platform_routes(): void
+    {
+        [$tenant, $user] = $this->setUpTenantMember();
+
+        $response = $this->actingAs($user)
+            ->get('/api/v1/platform/tenants');
+
+        $response->assertForbidden();
+    }
+
+    /** @test */
+    public function storefront_requires_tenant_context(): void
+    {
+        $response = $this->get('/api/v1/public/products');
+        $response->assertNotFound();
+    }
+
+    /** @test */
+    public function store_admin_requires_tenant_membership(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create();
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+        TenantMembership::factory()->for($tenant)->for($user)->create(['role' => MembershipRole::TenantOwner->value]);
+
+        $response = $this->actingAs($user)
+            ->get('/api/v1/store/products', ['Host' => $domain->host]);
+
+        $response->assertOk(); // Now has membership, should work
+    }
+
+    /** @test */
+    public function store_admin_without_membership_gets_404(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create();
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $response = $this->actingAs($user)
+            ->get('/api/v1/store/products', ['Host' => $domain->host]);
+
+        $response->assertNotFound(); // tenant.resolve returns 404 before tenant.member
+    }
+
+    /** @test */
+    public function media_delivery_endpoint_works_for_public_media_attached_to_active_product(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create([
+            'status' => ProductStatus::Active,
+        ]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+
+        $file = UploadedFile::fake()->image('public.jpg');
+        $uploadResponse = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
+            'file' => $file,
+            'visibility' => 'public',
+        ], $token);
+        $mediaId = $uploadResponse->json('id');
+
+        $response = $this->tenantRequest('get', "/api/v1/media/{$mediaId}", host: $this->tenantHosts[$tenant->id]);
+
+        $response->assertOk();
+    }
+
+    /** @test */
+    public function media_delivery_rejects_private_media(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create([
+            'status' => ProductStatus::Active,
+        ]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+
+        $file = UploadedFile::fake()->image('private.jpg');
+        $uploadResponse = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
+            'file' => $file,
+            'visibility' => 'private',
+        ], $token);
+        $mediaId = $uploadResponse->json('id');
+
+        $response = $this->tenantRequest('get', "/api/v1/media/{$mediaId}", host: $this->tenantHosts[$tenant->id]);
+
+        $response->assertNotFound();
+    }
+
+    /** @test */
+    public function api_uses_code_errors_request_id_contract(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+
+        $response = $this->tenantRequest('post', '/api/v1/store/products', [
+            'name' => 'Test Product',
+            'slug' => 'test-product',
+            'status' => 'invalid-status',
+        ], $token);
+
+        $response->assertStatus(422)
+            ->assertJsonStructure(['code', 'errors', 'request_id']);
+    }
+}

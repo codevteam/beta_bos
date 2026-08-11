@@ -29,15 +29,17 @@ async function loadProducts(): Promise<void> {
     loading.value = true;
     error.value = '';
     try {
-        let url = '/public/products?per_page=12';
+        const response = await api.get<{ products: Product[] }>('/public/products');
+        // Filter client-side since backend doesn't support query params yet
+        let filtered = response.data.products;
         if (selectedCategory.value !== 'all') {
-            url += `&category=${selectedCategory.value}`;
+            filtered = filtered.filter(p => p.category_id === categories.value.find(c => c.slug === selectedCategory.value)?.id);
         }
         if (searchQuery.value) {
-            url += `&search=${encodeURIComponent(searchQuery.value)}`;
+            const q = searchQuery.value.toLowerCase();
+            filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || (p.description?.toLowerCase().includes(q) ?? false));
         }
-        const response = await api.get<{ products: Product[] }>(url);
-        products.value = response.data.products;
+        products.value = filtered;
     } catch (loadError) {
         error.value = t('common.error');
     } finally {

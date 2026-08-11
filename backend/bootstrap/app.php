@@ -50,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 if ($e instanceof ValidationException) {
                     return $e->response?->header('X-Request-Id', $requestId)
                         ?? response()->json([
+                            'code' => 'VALIDATION_ERROR',
                             'message' => $e->getMessage(),
                             'request_id' => $requestId,
                             'errors' => $e->errors(),

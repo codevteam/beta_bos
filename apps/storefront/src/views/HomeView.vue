@@ -14,7 +14,7 @@ async function load(): Promise<void> {
     error.value = '';
     try {
         const [productsRes, categoriesRes] = await Promise.all([
-            api.get<{ products: Product[] }>('/public/products?limit=8'),
+            api.get<{ products: Product[] }>('/public/products'),
             api.get<{ categories: Category[] }>('/public/categories'),
         ]);
         featuredProducts.value = productsRes.data.products;

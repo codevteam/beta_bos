@@ -181,7 +181,7 @@ class CatalogAcceptanceTest extends TestCase
         $this->assertNotContains($draftProduct->id, array_column($categoryPayload['products'], 'id'));
         $this->assertContains($activeProduct->id, array_column($categoryPayload['products'], 'id'));
 
-        $this->tenantRequest('get', '/api/v1/public/products/'.$activeProduct->id, host: $this->tenantHosts[$tenant->id])
+        $this->tenantRequest('get', '/api/v1/public/products/'.$activeProduct->slug, host: $this->tenantHosts[$tenant->id])
             ->assertOk()
             ->assertJsonPath('id', $activeProduct->id)
             ->assertJsonPath('variants.0.price', 1_000);

@@ -96,6 +96,7 @@ class PublicStorefrontController extends Controller
 
         return [
             'id' => $product->id,
+            'category_id' => $product->category_id,
             'name' => $product->name,
             'slug' => $product->slug,
             'description' => $product->description,
