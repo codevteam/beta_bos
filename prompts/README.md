@@ -9,7 +9,9 @@ Catalog، media، isolation، audit، delivery و CR-008 سبزند. سه app fr
 
 **Phase 3 (Auth Separation) تکمیل و تأییدشده.** فاز جاری: localization contract enforcement، validation دوطرفه، media lifecycle و page-errors collection.
 
-**تست‌ها:** ۲۰۶ پاس backend (شامل ۲۵ تست `AppSeparationAcceptanceTest`)، Pint سبز. همه سه app build می‌شوند.
+**تست‌ها:** ۲۱۰ پاس backend (شامل ۲۹ تست `AppSeparationAcceptanceTest`)، Pint سبز. همه سه app build می‌شوند.
+
+Storefront/Store auth سشن‌محور tenant-aware است: login فقط با عضویت فعال در tenant host فعلی معتبر است و `webAuth` در هر سه app از `VITE_AUTH_BASE_URL` (auth origin قابل تنظیم، خالی = same-origin) استفاده می‌کند.
 
 ## ترتیب مجاز و اجباری توسعه
 

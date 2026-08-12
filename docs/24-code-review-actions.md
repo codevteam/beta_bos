@@ -41,11 +41,21 @@
 - Store admin auth برای مدیریت فروشگاه — `/store/auth/*` با Session cookie + CSRF
 - Customer auth برای storefront و سفارش — `/storefront/auth/*` با Session cookie + CSRF
 - **اقدام:** جدا کردن auth flows، policyها و scopes.
-- **تست پذیرش:** platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد. ✅ **تأییدشده** (۲۵ تست در `AppSeparationAcceptanceTest`).
+- **تست پذیرش:** platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد. ✅ **تأییدشده** (۲۹ تست در `AppSeparationAcceptanceTest`).
 
 ### CR-015 — API key فروشگاه صادر شد ✅ **انجام‌شده**
 - **اقدام:** هر فروشگاه بعد از ثبت `api_key` دریافت کند؛ scoped، revoke-friendly، rotation-friendly. Middleware `api.key` با scopes پیاده‌سازی شد.
 - **تست پذیرش:** Storefront app با credential محدود کار کند؛ secret واقعی در frontend نباشد. ✅ **تأییدشده**.
+
+### CR-020 — webAuth به auth origin قابل تنظیم وصل شد ✅ **انجام‌شده (۲۰۲۶-۰۸-۱۲)**
+- **ریسک:** hardcoded `baseURL: '/'` سه app را به same-origin قفل کند و جداکردن deployment را سخت کند.
+- **اقدام:** `webAuth` در هر سه app از `VITE_AUTH_BASE_URL` (خالی = same-origin) استفاده می‌کند؛ در storefront به‌نام `webAuth` یکپارچه شد.
+- **تست پذیرش:** client سشن‌auth از origin قابل تنظیم برای login/logout/csrf استفاده کند. ✅ **تأییدشده**.
+
+### CR-021 — StorefrontAuthController tenant-aware شد ✅ **انجام‌شده (۲۰۲۶-۰۸-۱۲)**
+- **ریسک:** مشتری عضو tenant A بتواند روی host tenant B login کند و logout بدون context جواب دهد.
+- **اقدام:** login فقط برای user با عضویت فعال در tenant فعلی می‌پذیرد (بدون عضویت → 422 invalid credentials، بدون context → 404)؛ logout هم بدون tenant context → 404. مسیرهای session در web.php به کنترلرها delegrate شدند تا یک منبع حقیقت باشد.
+- **تست پذیرش:** login/logout روی origin درست کار کند؛ storefront auth روی tenant اشتباه یا بدون context موفق نشود. ✅ **تأییدشده** (۲۹ تست در `AppSeparationAcceptanceTest`).
 
 ## P3 — Phase 4: Localization Contract
 

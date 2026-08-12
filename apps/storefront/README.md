@@ -28,7 +28,7 @@ src/
 ├── main.ts           # App entry
 ├── App.vue           # Root component (header, footer, RouterView)
 ├── router/index.ts   # Routes: /, /products, /products/:slug, /categories
-├── http.ts           # Axios client (baseURL: /api/v1, no auth)
+├── http.ts           # Axios clients: api (/api/v1, no auth), webAuth (auth origin) for session auth
 ├── i18n/             # fa/en translation bundles
 ├── types.ts          # Product, Category, Variant, Media types
 └── views/
@@ -60,14 +60,14 @@ Consumes **public read-only endpoints** (tenant resolved from Host):
 
 ## Boundaries
 
-- **Does not** handle cart, checkout, payment, or user auth.
+- **Does not** handle cart, checkout, or payment.
 - **Does not** send `tenant_id` from client.
 - **Does not** execute pricing/inventory logic (backend only).
 - **Does not** expose secrets or API keys.
 
 ## Testing
 
-Backend acceptance tests: `CatalogAcceptanceTest` (6 tests), `AppSeparationAcceptanceTest` (13 tests).
+Backend acceptance tests: `CatalogAcceptanceTest` (6 tests), `AppSeparationAcceptanceTest` (29 tests).
 
 Run from backend:
 ```powershell

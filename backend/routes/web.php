@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\MembershipRole;
+use App\Http\Controllers\Api\V1\Store\Auth\StoreAuthController;
+use App\Http\Controllers\Api\V1\Storefront\Auth\StorefrontAuthController;
 use App\Http\Controllers\StorefrontController;
 use App\Models\Domain;
 use App\Models\Store;
@@ -96,40 +98,8 @@ Route::post('/store/register', function (Request $request): JsonResponse {
 
 // ── Store Admin Auth (Session cookie, CSRF) ───────────────────────────────
 Route::prefix('store/auth')->middleware('web')->group(function (): void {
-    Route::post('/login', function (Request $request): JsonResponse {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        if (! Auth::attempt([
-            'email' => mb_strtolower($data['email']),
-            'password' => $data['password'],
-        ])) {
-            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
-        }
-
-        // Verify user has active tenant membership (tenant resolved from host)
-        $user = Auth::user();
-        if ($user === null || $user->is_platform_admin) {
-            Auth::logout();
-            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
-        }
-
-        $request->session()->regenerate();
-
-        return response()->json([
-            'user' => $user->only(['id', 'name', 'email', 'mobile']),
-        ]);
-    })->middleware('tenant.resolve');
-
-    Route::post('/logout', function (Request $request): JsonResponse {
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return response()->json(status: 204);
-    });
+    Route::post('/login', [StoreAuthController::class, 'login'])->middleware('tenant.resolve');
+    Route::post('/logout', [StoreAuthController::class, 'logout'])->middleware('tenant.resolve');
 });
 
 // ── Platform Admin Auth (Session cookie, CSRF) ────────────────────────────
@@ -171,39 +141,8 @@ Route::prefix('platform/auth')->middleware('web')->group(function (): void {
 
 // ── Storefront/Customer Auth (Session cookie, CSRF) ────────────────────────
 Route::prefix('storefront/auth')->middleware('web')->group(function (): void {
-    Route::post('/login', function (Request $request): JsonResponse {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        if (! Auth::attempt([
-            'email' => mb_strtolower($data['email']),
-            'password' => $data['password'],
-        ])) {
-            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
-        }
-
-        $user = Auth::user();
-        if ($user === null || $user->is_platform_admin) {
-            Auth::logout();
-            abort(403);
-        }
-
-        $request->session()->regenerate();
-
-        return response()->json([
-            'user' => $user->only(['id', 'name', 'email', 'mobile']),
-        ]);
-    })->middleware('tenant.resolve');
-
-    Route::post('/logout', function (Request $request): JsonResponse {
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return response()->json(status: 204);
-    })->middleware('tenant.resolve');
+    Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware('tenant.resolve');
+    Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware('tenant.resolve');
 });
 
 // ── Password Reset (shared) ──────────────────────────────────────────────

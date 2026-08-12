@@ -335,11 +335,11 @@ build command مستقل داشته باشند.
 4. اگر برای هر app login endpoint جدا لازم شد، auth flow را قاطی نکن و همان‌جا جداش کن.
 5. بعد از هر phase، docs/22-mvp-handoff.md، docs/24-code-review-actions.md و prompts/README.md را با وضعیت واقعی به‌روزرسانی کن.
 
-### تسک فوری بعدی
+### تسک فوری بعدی ✅ **انجام‌شده (۲۰۲۶-۰۸-۱۲)**
 
-1. `webAuth` هر app را از `baseURL: '/'` خارج کن و به مقدار قابل تنظیم برای backend auth origin وصل کن.
-2. `StorefrontAuthController` را tenant-aware کن تا login مشتری/فروشگاه فقط برای tenant host فعلی معتبر باشد.
-3. برای این دو تغییر acceptance test اضافه کن:
-   - login/logout باید روی origin درست کار کند.
-   - storefront auth نباید روی tenant اشتباه یا بدون context موفق شود.
-4. بعد از fix، docs/22-mvp-handoff.md و docs/24-code-review-actions.md را به وضعیت واقعی برگردان.
+1. `webAuth` هر app از `baseURL: '/'` خارج شد و به `VITE_AUTH_BASE_URL` (auth origin قابل تنظیم) وصل شد؛ در storefront به‌نام `webAuth` یکپارچه شد.
+2. `StorefrontAuthController` tenant-aware شد — login فقط با عضویت فعال در tenant فعلی؛ logout و login بدون context → 404؛ tenant اشتباه/بدون عضویت → 422.
+3. acceptance test اضافه شد:
+   - login/logout روی origin درست کار می‌کند (`storefront_auth_login_works_with_tenant_context`، `storefront_auth_logout_works`، `OwnerPanelTest`).
+   - storefront auth روی tenant اشتباه یا بدون context موفق نمی‌شود (`storefront_auth_login_rejects_member_of_other_tenant`، `storefront_auth_login_rejects_user_without_membership`، `storefront_auth_logout_requires_tenant_context`، `store_admin_auth_login_rejects_member_of_other_tenant`).
+4. docs/22-mvp-handoff.md و docs/24-code-review-actions.md به وضعیت واقعی برگشتند (CR-020، CR-021؛ ۲۹ تست در `AppSeparationAcceptanceTest`).

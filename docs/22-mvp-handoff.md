@@ -56,10 +56,10 @@
 
 - Platform admin auth: `/api/v1/platform/auth/login`، `/api/v1/platform/auth/logout` (Bearer token + platform.admin middleware)
 - Store admin auth: `/store/auth/login`، `/store/auth/logout`، `/store/register` (Session cookie + CSRF + tenant.resolve + tenant.member)
-- Storefront/Customer auth: `/storefront/auth/login`، `/storefront/auth/logout` (Session cookie + CSRF + tenant.resolve)
+- Storefront/Customer auth: `/storefront/auth/login`، `/storefront/auth/logout` (Session cookie + CSRF + tenant.resolve؛ login فقط برای user با عضویت فعال در همان tenant host معتبر است)
 - OTP auth مشترک: `/api/v1/auth/otp/request`، `/api/v1/auth/otp/verify`
 - API key authentication برای storefront: middleware `api.key` با scopes
-- تست‌های acceptance: `AppSeparationAcceptanceTest` (۲۰ سناریو) — platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد.
+- تست‌های acceptance: `AppSeparationAcceptanceTest` (۲۹ سناریو) — platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد، و login/logout فقط روی tenant host درست کار کند (بدون context → 404؛ tenant اشتباه/بدون عضویت → 422).
 
 ### Phase 4 — سفارش و پرداخت (P0) — **پس از پذیرش Phase 1**
 

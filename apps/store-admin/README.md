@@ -29,7 +29,7 @@ src/
 ├── main.ts           # App entry
 ├── App.vue           # Root component (header nav, RouterView)
 ├── router/index.ts   # Routes: /login, /register, /products, /products/new, /products/:id, /api-keys
-├── http.ts           # Axios clients: api (/api/v1), webAuth (/) for session auth
+├── http.ts           # Axios clients: api (/api/v1), webAuth (auth origin) for session auth
 ├── i18n/             # fa/en translation bundles
 ├── types.ts          # Product, Category, Variant, Media types
 └── views/
@@ -44,7 +44,7 @@ src/
 
 - **Session-based** (Sanctum cookie + CSRF). Uses `/sanctum/csrf-cookie`, `/login`, `/register`, `/logout` on web middleware.
 - `api` client: `baseURL: /api/v1`, `withCredentials: true`, reads `XSRF-TOKEN` cookie.
-- `webAuth` client: `baseURL: /`, same credentials, used for login/register/logout.
+- `webAuth` client: baseURL from `VITE_AUTH_BASE_URL` (empty = same-origin), same credentials, used for login/register/logout.
 - Auth guard on `/products*`, `/api-keys` redirects to `/login` if unauthenticated.
 
 ## API Contract

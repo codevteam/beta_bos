@@ -1,6 +1,7 @@
 import axios, { AxiosError } from 'axios';
 
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+const authBaseURL = (import.meta.env.VITE_AUTH_BASE_URL || '').replace(/\/$/, '');
 
 export const api = axios.create({
     baseURL,
@@ -10,7 +11,7 @@ export const api = axios.create({
 });
 
 export const webAuth = axios.create({
-    baseURL: '/',
+    baseURL: authBaseURL,
     withCredentials: true,
     xsrfCookieName: 'XSRF-TOKEN',
     xsrfHeaderName: 'X-XSRF-TOKEN',

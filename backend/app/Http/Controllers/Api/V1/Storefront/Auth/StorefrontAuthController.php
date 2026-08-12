@@ -33,8 +33,17 @@ class StorefrontAuthController extends Controller
             abort(403);
         }
 
-        // For customer auth, we don't require tenant membership
-        // but we verify the user exists and is active
+        // Customers are scoped to the tenant resolved from the current host.
+        // Without an active membership in that tenant, the login must not succeed.
+        $membership = $user->memberships()
+            ->where('tenant_id', $this->context->id())
+            ->where('status', 'active')
+            ->first();
+
+        if ($membership === null) {
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
@@ -45,6 +54,10 @@ class StorefrontAuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        if (! $this->context->hasTenant()) {
+            abort(404);
+        }
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

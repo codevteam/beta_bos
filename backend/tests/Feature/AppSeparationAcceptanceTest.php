@@ -390,6 +390,7 @@ class AppSeparationAcceptanceTest extends TestCase
         Store::factory()->for($tenant)->create();
 
         $user = User::factory()->create(['password' => Hash::make('secret')]);
+        TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
 
         $response = $this->tenantRequest('post', '/storefront/auth/login', [
             'email' => $user->email,
@@ -447,6 +448,92 @@ class AppSeparationAcceptanceTest extends TestCase
     }
 
     /** @test */
+    public function storefront_auth_login_rejects_user_without_membership(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $user = User::factory()->create(['password' => Hash::make('secret')]);
+
+        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    /** @test */
+    public function storefront_auth_login_rejects_member_of_other_tenant(): void
+    {
+        $baseDomain = config('tenancy.base_domain', 'beta-bos.test');
+
+        $tenantA = Tenant::factory()->create(['slug' => 'store-a']);
+        Domain::factory()->for($tenantA)->active()->create([
+            'host' => 'store-a.'.$baseDomain,
+            'type' => 'subdomain',
+            'is_primary' => true,
+        ]);
+        Store::factory()->for($tenantA)->create();
+
+        $tenantB = Tenant::factory()->create(['slug' => 'store-b']);
+        $hostB = 'store-b.'.$baseDomain;
+        Domain::factory()->for($tenantB)->active()->create([
+            'host' => $hostB,
+            'type' => 'subdomain',
+            'is_primary' => true,
+        ]);
+        Store::factory()->for($tenantB)->create();
+
+        $user = User::factory()->create(['password' => Hash::make('secret')]);
+        TenantMembership::factory()->for($tenantA)->for($user, 'user')->create(['status' => 'active']);
+
+        // User belongs to tenant A only, so login on tenant B's host must fail.
+        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $hostB);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    /** @test */
+    public function storefront_auth_logout_requires_tenant_context(): void
+    {
+        $response = $this->post('/storefront/auth/logout');
+
+        $response->assertNotFound();
+    }
+
+    /** @test */
+    public function store_admin_auth_login_rejects_member_of_other_tenant(): void
+    {
+        [$tenantA, $userA] = $this->setUpTenantMember();
+
+        $baseDomain = config('tenancy.base_domain', 'beta-bos.test');
+        $tenantB = Tenant::factory()->create(['slug' => 'store-b']);
+        $hostB = 'store-b.'.$baseDomain;
+        Domain::factory()->for($tenantB)->active()->create([
+            'host' => $hostB,
+            'type' => 'subdomain',
+            'is_primary' => true,
+        ]);
+        Store::factory()->for($tenantB)->create();
+
+        // Owner belongs to tenant A only, so store-admin login on tenant B's host must fail.
+        $response = $this->tenantRequest('post', '/store/auth/login', [
+            'email' => $userA->email,
+            'password' => 'password',
+        ], null, $hostB);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    /** @test */
     public function storefront_auth_logout_works(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
@@ -454,6 +541,7 @@ class AppSeparationAcceptanceTest extends TestCase
         Store::factory()->for($tenant)->create();
 
         $user = User::factory()->create(['password' => Hash::make('secret')]);
+        TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
         $loginUrl = 'http://'.$domain->host.'/storefront/auth/login';
         $logoutUrl = 'http://'.$domain->host.'/storefront/auth/logout';
 

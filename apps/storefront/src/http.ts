@@ -1,28 +1,22 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError } from 'axios';
 
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+const authBaseURL = (import.meta.env.VITE_AUTH_BASE_URL || '').replace(/\/$/, '');
 
 export const api = axios.create({
     baseURL,
     withCredentials: false,
 });
 
-export const authApi = axios.create({
-    baseURL: '/',
+export const webAuth = axios.create({
+    baseURL: authBaseURL,
     withCredentials: true,
     xsrfCookieName: 'XSRF-TOKEN',
     xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
-authApi.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-    if (config.url?.startsWith('/storefront/auth/')) {
-        return config;
-    }
-    return config;
-});
-
 export async function fetchCsrf(): Promise<void> {
-    await authApi.get('/sanctum/csrf-cookie');
+    await webAuth.get('/sanctum/csrf-cookie');
 }
 
 export function isUnauthorized(error: unknown): boolean {
@@ -65,11 +59,11 @@ export function serverErrorMessage(error: unknown): string {
 
 export async function storefrontLogin(email: string, password: string): Promise<void> {
     await fetchCsrf();
-    await authApi.post('/storefront/auth/login', { email, password });
+    await webAuth.post('/storefront/auth/login', { email, password });
 }
 
 export async function storefrontLogout(): Promise<void> {
-    await authApi.post('/storefront/auth/logout');
+    await webAuth.post('/storefront/auth/logout');
 }
 
 export function setApiKeyAuth(key: string): void {

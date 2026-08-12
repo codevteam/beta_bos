@@ -57,6 +57,10 @@ class StoreAuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        if (! $this->context->hasTenant()) {
+            abort(404);
+        }
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

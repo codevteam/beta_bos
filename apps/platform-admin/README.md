@@ -26,7 +26,7 @@ src/
 ├── main.ts           # App entry
 ├── App.vue           # Root component (header nav, RouterView)
 ├── router/index.ts   # Routes: /login, /tenants
-├── http.ts           # Axios clients: api (/api/v1), webAuth (/) for session auth
+├── http.ts           # Axios clients: api (/api/v1), webAuth (auth origin) for session auth
 ├── i18n/             # fa/en translation bundles
 ├── types.ts          # Tenant, User types
 └── views/
@@ -38,7 +38,7 @@ src/
 
 - **Session-based** (Sanctum cookie + CSRF). Uses `/sanctum/csrf-cookie`, `/login`, `/logout` on web middleware.
 - `api` client: `baseURL: /api/v1`, `withCredentials: true`, reads `XSRF-TOKEN` cookie.
-- `webAuth` client: `baseURL: /`, same credentials, used for login/logout.
+- `webAuth` client: baseURL from `VITE_AUTH_BASE_URL` (empty = same-origin), same credentials, used for login/logout.
 - Platform admin routes require `is_platform_admin` user flag (checked by `RequirePlatformAdmin` middleware).
 - Auth guard on `/tenants` redirects to `/login` if unauthenticated.
 
