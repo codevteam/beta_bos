@@ -85,6 +85,13 @@
 - **اقدام:** برای هر app smoke test و مسیرهای error handling جدا داشته باش.
 - **تست پذیرش:** 404/401/403/validation handling و route mismatch به‌صورت مرزی پوشش داده شود.
 
+## P7 — Technical Debt
+
+### CR-022 — doc-comment metadata در تست‌های acceptance به attribute migrate شد ✅ **انجام‌شده**
+- **ریسک:** PHPUnit 12 این metadata را از doc-comment نمی‌پذیرد و warningهای فعلی بعداً به failure تبدیل می‌شوند.
+- **اقدام:** همهٔ `@test`/metadataهای doc-comment در `AppSeparationAcceptanceTest` به `#[Test]` attribute مهاجرت کردند.
+- **تست پذیرش:** warningهای `Metadata found in doc-comment` در اجرای `artisan test` حذف شدند. ✅ **تأییدشده**.
+
 ## خروجی مورد انتظار
 
 - backend فقط API و منطق دامنه نگه دارد.

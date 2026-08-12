@@ -17,6 +17,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\Helpers\ActsAsTenantMember;
 use Tests\TestCase;
 
@@ -24,7 +25,7 @@ class AppSeparationAcceptanceTest extends TestCase
 {
     use ActsAsTenantMember, RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function storefront_public_products_endpoint_returns_only_active_products(): void
     {
         [$tenant] = $this->setUpTenantMember();
@@ -63,8 +64,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonPath('products.0.category_id', $category->id);
     }
 
-    /** @test */
-    public function storefront_public_product_detail_includes_category_id_and_visible_media(): void
+    #[Test]
+    public function test_storefront_public_product_detail_includes_category_id_and_visible_media(): void
     {
         [$tenant] = $this->setUpTenantMember();
         $category = Category::factory()->for($tenant)->create();
@@ -88,8 +89,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonCount(0, 'media');
     }
 
-    /** @test */
-    public function storefront_public_categories_endpoint_returns_active_with_products(): void
+    #[Test]
+    public function test_storefront_public_categories_endpoint_returns_active_with_products(): void
     {
         [$tenant] = $this->setUpTenantMember();
         $cat1 = Category::factory()->for($tenant)->create(['name' => 'Cat 1', 'slug' => 'cat-1', 'status' => 'active']);
@@ -107,8 +108,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonCount(1, 'categories.0.products');
     }
 
-    /** @test */
-    public function store_admin_can_access_catalog_via_store_prefix(): void
+    #[Test]
+    public function test_store_admin_can_access_catalog_via_store_prefix(): void
     {
         [$tenant, $user] = $this->setUpTenantMember();
         $category = Category::factory()->for($tenant)->create();
@@ -123,8 +124,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonStructure(['products' => [['id', 'name', 'slug', 'status', 'variants', 'media']]]);
     }
 
-    /** @test */
-    public function store_admin_cannot_access_other_tenant_catalog(): void
+    #[Test]
+    public function test_store_admin_cannot_access_other_tenant_catalog(): void
     {
         [$tenantA, $userA] = $this->setUpTenantMember();
         [$tenantB] = $this->setUpTenantMember();
@@ -138,8 +139,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonCount(0, 'products');
     }
 
-    /** @test */
-    public function platform_admin_can_list_tenants(): void
+    #[Test]
+    public function test_platform_admin_can_list_tenants(): void
     {
         $platformAdmin = User::factory()->create(['is_platform_admin' => true]);
         Tenant::factory()->create(['name' => 'Tenant One', 'slug' => 'tenant-one']);
@@ -153,8 +154,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonCount(2, 'tenants');
     }
 
-    /** @test */
-    public function non_platform_admin_cannot_access_platform_routes(): void
+    #[Test]
+    public function test_non_platform_admin_cannot_access_platform_routes(): void
     {
         [$tenant, $user] = $this->setUpTenantMember();
 
@@ -164,15 +165,15 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertForbidden();
     }
 
-    /** @test */
-    public function storefront_requires_tenant_context(): void
+    #[Test]
+    public function test_storefront_requires_tenant_context(): void
     {
         $response = $this->get('/api/v1/public/products');
         $response->assertNotFound();
     }
 
-    /** @test */
-    public function store_admin_requires_tenant_membership(): void
+    #[Test]
+    public function test_store_admin_requires_tenant_membership(): void
     {
         $user = User::factory()->create();
         $tenant = Tenant::factory()->create();
@@ -186,8 +187,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertOk(); // Now has membership, should work
     }
 
-    /** @test */
-    public function store_admin_without_membership_gets_404(): void
+    #[Test]
+    public function test_store_admin_without_membership_gets_404(): void
     {
         $user = User::factory()->create();
         $tenant = Tenant::factory()->create();
@@ -200,8 +201,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertNotFound(); // tenant.resolve returns 404 before tenant.member
     }
 
-    /** @test */
-    public function media_delivery_endpoint_works_for_public_media_attached_to_active_product(): void
+    #[Test]
+    public function test_media_delivery_endpoint_works_for_public_media_attached_to_active_product(): void
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
         $category = Category::factory()->for($tenant)->create();
@@ -222,8 +223,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertOk();
     }
 
-    /** @test */
-    public function media_delivery_rejects_private_media(): void
+    #[Test]
+    public function test_media_delivery_rejects_private_media(): void
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
         $category = Category::factory()->for($tenant)->create();
@@ -244,8 +245,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertNotFound();
     }
 
-    /** @test */
-    public function api_uses_code_errors_request_id_contract(): void
+    #[Test]
+    public function test_api_uses_code_errors_request_id_contract(): void
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
 
@@ -259,8 +260,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonStructure(['code', 'errors', 'request_id']);
     }
 
-    /** @test */
-    public function store_admin_cannot_access_platform_admin_routes(): void
+    #[Test]
+    public function test_store_admin_cannot_access_platform_admin_routes(): void
     {
         [$tenant, $user] = $this->setUpTenantMember();
 
@@ -270,8 +271,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertForbidden();
     }
 
-    /** @test */
-    public function platform_admin_cannot_access_store_routes(): void
+    #[Test]
+    public function test_platform_admin_cannot_access_store_routes(): void
     {
         $platformAdmin = User::factory()->create(['is_platform_admin' => true]);
         $tenant = Tenant::factory()->create();
@@ -285,8 +286,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertForbidden();
     }
 
-    /** @test */
-    public function storefront_cannot_access_store_routes(): void
+    #[Test]
+    public function test_storefront_cannot_access_store_routes(): void
     {
         [$tenant] = $this->setUpTenantMember();
 
@@ -295,8 +296,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertUnauthorized(); // tenant.member middleware rejects unauthenticated
     }
 
-    /** @test */
-    public function storefront_cannot_access_platform_routes(): void
+    #[Test]
+    public function test_storefront_cannot_access_platform_routes(): void
     {
         // Platform admin routes require platform admin authentication
         // Test with a regular authenticated user (not platform admin)
@@ -309,8 +310,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertForbidden(); // platform.admin middleware rejects non-platform-admin
     }
 
-    /** @test */
-    public function api_key_with_write_scope_can_access_store_endpoints(): void
+    #[Test]
+    public function test_api_key_with_write_scope_can_access_store_endpoints(): void
     {
         [$tenant, $user] = $this->setUpTenantMember();
 
@@ -337,8 +338,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $this->assertNotEquals(403, $response->status());
     }
 
-    /** @test */
-    public function store_admin_cannot_use_platform_admin_token(): void
+    #[Test]
+    public function test_store_admin_cannot_use_platform_admin_token(): void
     {
         [$tenant, $user] = $this->setUpTenantMember();
 
@@ -351,8 +352,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertForbidden();
     }
 
-    /** @test */
-    public function customer_cannot_access_store_admin_routes(): void
+    #[Test]
+    public function test_customer_cannot_access_store_admin_routes(): void
     {
         // Customer is just a regular user without tenant membership
         $customer = User::factory()->create();
@@ -368,8 +369,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertNotFound(); // tenant.resolve returns 404 before tenant.member
     }
 
-    /** @test */
-    public function storefront_auth_login_endpoint_requires_tenant_context(): void
+    #[Test]
+    public function test_storefront_auth_login_endpoint_requires_tenant_context(): void
     {
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
@@ -382,8 +383,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertNotFound();
     }
 
-    /** @test */
-    public function storefront_auth_login_works_with_tenant_context(): void
+    #[Test]
+    public function test_storefront_auth_login_works_with_tenant_context(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
@@ -405,8 +406,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonPath('user.email', $user->email);
     }
 
-    /** @test */
-    public function storefront_auth_rejects_invalid_credentials(): void
+    #[Test]
+    public function test_storefront_auth_rejects_invalid_credentials(): void
     {
         $this->withoutMiddleware(VerifyCsrfToken::class);
 
@@ -425,8 +426,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonValidationErrors('email');
     }
 
-    /** @test */
-    public function storefront_auth_rejects_platform_admin(): void
+    #[Test]
+    public function test_storefront_auth_rejects_platform_admin(): void
     {
         $this->withoutMiddleware(VerifyCsrfToken::class);
 
@@ -447,8 +448,8 @@ class AppSeparationAcceptanceTest extends TestCase
         $response->assertForbidden();
     }
 
-    /** @test */
-    public function storefront_auth_login_rejects_user_without_membership(): void
+    #[Test]
+    public function test_storefront_auth_login_rejects_user_without_membership(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
@@ -465,8 +466,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonValidationErrors('email');
     }
 
-    /** @test */
-    public function storefront_auth_login_rejects_member_of_other_tenant(): void
+    #[Test]
+    public function test_storefront_auth_login_rejects_member_of_other_tenant(): void
     {
         $baseDomain = config('tenancy.base_domain', 'beta-bos.test');
 
@@ -500,16 +501,16 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonValidationErrors('email');
     }
 
-    /** @test */
-    public function storefront_auth_logout_requires_tenant_context(): void
+    #[Test]
+    public function test_storefront_auth_logout_requires_tenant_context(): void
     {
         $response = $this->post('/storefront/auth/logout');
 
         $response->assertNotFound();
     }
 
-    /** @test */
-    public function store_admin_auth_login_rejects_member_of_other_tenant(): void
+    #[Test]
+    public function test_store_admin_auth_login_rejects_member_of_other_tenant(): void
     {
         [$tenantA, $userA] = $this->setUpTenantMember();
 
@@ -533,8 +534,8 @@ class AppSeparationAcceptanceTest extends TestCase
             ->assertJsonValidationErrors('email');
     }
 
-    /** @test */
-    public function storefront_auth_logout_works(): void
+    #[Test]
+    public function test_storefront_auth_logout_works(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);

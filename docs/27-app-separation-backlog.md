@@ -343,3 +343,9 @@ build command مستقل داشته باشند.
    - login/logout روی origin درست کار می‌کند (`storefront_auth_login_works_with_tenant_context`، `storefront_auth_logout_works`، `OwnerPanelTest`).
    - storefront auth روی tenant اشتباه یا بدون context موفق نمی‌شود (`storefront_auth_login_rejects_member_of_other_tenant`، `storefront_auth_login_rejects_user_without_membership`، `storefront_auth_logout_requires_tenant_context`، `store_admin_auth_login_rejects_member_of_other_tenant`).
 4. docs/22-mvp-handoff.md و docs/24-code-review-actions.md به وضعیت واقعی برگشتند (CR-020، CR-021؛ ۲۹ تست در `AppSeparationAcceptanceTest`).
+
+### بدهی فنی بعدی ✅ **بسته شد**
+
+1. warningهای `Metadata found in doc-comment` با مهاجرت test metadata به attributeهای PHPUnit جمع شدند.
+2. مهاجرت روی `AppSeparationAcceptanceTest` انجام شد.
+3. acceptance test نهایی: اجرای `artisan test` بدون warningهای doc-comment metadata. ✅ **تأییدشده**.
