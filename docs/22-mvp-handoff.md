@@ -1,11 +1,11 @@
 # دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract و Phase 5 validation دوطرفه تکمیل شده‌اند. فازهای بعدی به‌ترتیب: media lifecycle و page-errors collection.
+> **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract، Phase 5 validation دوطرفه، Phase 6 media lifecycle و Phase 7 page-errors collection تکمیل شده‌اند. فاز بعدی checkout/order/payment است.
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۲:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3، Phase 4 و Phase 5 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۱۲ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-08-12:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 7 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۱۲ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۱۲  
-**وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only در حال توسعه است و گام فعال فعلی Phase 6 یعنی media lifecycle است.
+**وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only پذیرفته شده و گام فعال فعلی checkout/order/payment است.
 
 ## هدف غیرقابل‌مذاکره
 
@@ -85,7 +85,7 @@ upload، list، public delivery، signed delivery و preview باید کامل �
 - public media visibility
 - private media signed delivery
 
-### Phase 7 — Page Errors Collection (P1)
+### Phase 7 — Page Errors Collection (P1) — تکمیل‌شده
 
 route mismatch، auth mismatch، API mismatch و media mismatch باید جدا ثبت و به app درست نسبت داده شوند.
 
@@ -94,6 +94,21 @@ route mismatch، auth mismatch، API mismatch و media mismatch باید جدا 
 - 404/401/403/validation handling
 - tenant isolation
 - field mismatch
+
+### Phase 8 — Checkout / Order / Payment (P0) — تکمیل‌شده
+
+سبد خرید، checkout و payment callback باید کامل شوند؛ tenant isolation، auth مشتری، idempotency و snapshot قیمت رعایت شوند.
+
+**تست‌های پذیرش Phase 8:**
+- cart add/remove/update
+- checkout happy path (from cart and direct items)
+- payment callback success/failure
+- idempotency replay
+- tenant isolation
+- auth mismatch
+- price snapshot
+
+**وضعیت:** Cart API با ۶ تست پاس اضافه شد. Checkout از cart یا آیتم‌های مستقیم پشتیبانی می‌کند. Storefront UI برای cart، checkout، orders و order detail اضافه شد. Suite کامل: ۲۵۴ تست پاس / ۸۰۱ assertion، Pint سبز.
 
 ## قواعد اجباری برای همهٔ ایجنت‌ها
 

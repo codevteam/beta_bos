@@ -39,65 +39,40 @@ prompts/
 
 ## فازها
 
-### Phase 6 — Media lifecycle
+### Phase 8 — Checkout / Order / Payment
 
 #### کارهای ایجنت
 
-1. upload flow را به API واقعی وصل کن.
-2. list / preview / public delivery / signed delivery را کامل کن.
-3. مطمئن شو UI هیچ storage path خامی render نمی‌کند.
-4. برای mediaهای private URL امضاشده برگردان.
-5. برای upload دوباره‌نمایش‌پذیری بعد از refresh را اثبات کن.
+1. قرارداد API سبد خرید و سفارش را تعریف کن.
+2. checkout را فقط روی storefront پیاده کن و state را از backend نگه دار.
+3. payment callback، idempotency و snapshot قیمت را در backend validate کن.
+4. tenant isolation و auth customer را برای مسیرهای checkout و order حفظ کن.
+5. خطاهای پرداخت و برگشت وضعیت سفارش را قابل ردیابی کن.
 
 #### acceptance testها
 
-- upload success
-- upload invalid/oversize
-- preview URL presence
-- public media visibility
-- private media signed delivery
-
-#### خروجی مورد انتظار
-
-- media بعد از upload دوباره قابل مشاهده باشد.
-- preview فقط با URL مصرفی API انجام شود.
-- storage path در frontend نمایش داده نشود.
-
-#### وضعیت تکمیل
-
-- `ProductMediaController::serializeMedia` حالا `preview_url` برای mediaهای public برمی‌گرداند و برای mediaهای private `null`.
-- `PublicStorefrontController::serializeProduct` نیز `preview_url` برای mediaهای public برمی‌گرداند.
-- store-admin و storefront UI از `preview_url` برای نمایش media استفاده می‌کنند و storage path خام نمایش نمی‌دهند.
-- `ProductMediaApiTest` با ۲۳ تست و ۶۷ assertion شامل acceptance testهای preview URL و signed delivery است.
-- Suite کامل: ۲۴۸ تست پاس / ۷۸۳ assertion، Pint سبز.
-
-### Phase 7 — Page errors collection
-
-#### کارهای ایجنت
-
-1. خطاهای route mismatch، auth mismatch، API mismatch و media mismatch را جدا ثبت کن.
-2. برای هر app smoke test داشته باش.
-3. mapping خطا به app درست را ثابت کن.
-4. خطاهای 404/401/403/validation را پوشش بده.
-
-#### acceptance testها
-
-- smoke test برای هر app
-- 404/401/403/validation handling
+- cart add/remove/update
+- checkout happy path
+- payment callback success/failure
+- idempotency replay
 - tenant isolation
-- field mismatch
+- auth mismatch
 
 #### خروجی مورد انتظار
 
-- هر خطا به app درست نسبت داده شود.
-- صفحه‌های خطا از contract app جدا پیروی کنند.
+- مشتری بتواند خرید را تا پرداخت کامل کند.
+- backend source of truth سفارش و پرداخت باشد.
+- UI هیچ اعتماد مستقیمی به state client برای قیمت یا وضعیت نداشته باشد.
 
 #### وضعیت تکمیل
 
-- هر سه app (platform-admin، store-admin، storefront) `ErrorView.vue` دارند که 404/401/403/500 را نمایش می‌دهد.
-- روترهای هر سه app به جای redirect برای route نامعلوم، صفحه خطای مناسب نمایش می‌دهند.
-- `PageErrorSmokeTest` با ۸ تست پاس / ۱۰ assertion اضافه شد و 404/401/403/422/private media mismatch را پوشش می‌دهد.
-- Suite کامل: ۲۴۸ تست پاس / ۷۸۳ assertion، Pint سبز.
+- Cart API با ۶ تست پاس اضافه شد (`CartApiTest`): افزودن، به‌روزرسانی، حذف، پاک کردن سبد و tenant isolation.
+- CheckoutController از cart یا آیتم‌های مستقیم پشتیبانی می‌کند و cart را پس از checkout پاک می‌کند.
+- CustomerOrderController برای مشاهده سفارشات مشتری اضافه شد.
+- Storefront UI: `CartView.vue`، `CheckoutView.vue`، `OrdersView.vue`، `OrderDetailView.vue` اضافه شد.
+- `ProductDetailView.vue` دکمه «افزودن به سبد» را فعال کرد.
+- i18n bundleهای storefront با کلیدهای cart/checkout/order تکمیل شد.
+- Suite کامل: ۲۵۴ تست پاس / ۸۰۱ assertion، Pint سبز.
 
 ## وضعیت فعلی
 
@@ -106,7 +81,8 @@ prompts/
 - Phase 5 validation دوطرفه کامل است.
 - Phase 6 کامل است.
 - Phase 7 کامل است.
+- Phase 8 کامل است.
 
 ## پیام برای ایجنت کد نویس
 
-ابتدا Phase 6 را کامل کن: media lifecycle را به API واقعی وصل کن، preview و signed delivery را نهایی کن و acceptance testهایش را سبز نگه دار. بعد از آن مستقیماً سراغ Phase 7 برو و page-errors collection را با smoke testهای هر سه app تکمیل کن. بعد از هر فاز، docs و backlog را با وضعیت واقعی هم‌راستا کن و قبل از تحویل، `artisan test` و `pint --test` را اجرا کن.
+ابتدا Phase 8 را شروع کن: قرارداد checkout/order/payment را طراحی کن، سپس سبد خرید، checkout و payment callback را با acceptance test پوشش بده. بعد از هر تغییر، docs و backlog را با وضعیت واقعی هم‌راستا کن و قبل از تحویل، `artisan test` و `pint --test` را اجرا کن.

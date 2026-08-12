@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\Customer\CartController;
 use App\Http\Controllers\Api\V1\Customer\CheckoutController;
+use App\Http\Controllers\Api\V1\Customer\CustomerOrderController;
 use App\Http\Controllers\Api\V1\Customer\PaymentCallbackController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\Platform\Auth\PlatformAuthController;
@@ -171,4 +173,19 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/payments/callback', [PaymentCallbackController::class, 'callback'])
         ->middleware('tenant.resolve')
         ->name('api.v1.payments.callback');
+
+    // ── Customer cart (tenant-resolved, session or auth) ──────────────────
+    Route::prefix('cart')->middleware('tenant.resolve')->group(function (): void {
+        Route::get('/', [CartController::class, 'index']);
+        Route::post('/items', [CartController::class, 'addItem']);
+        Route::patch('/items/{itemId}', [CartController::class, 'updateItem']);
+        Route::delete('/items/{itemId}', [CartController::class, 'removeItem']);
+        Route::delete('/', [CartController::class, 'clear']);
+    });
+
+    // ── Customer orders (tenant-resolved, customer auth) ──────────────────
+    Route::prefix('orders')->middleware(['tenant.resolve', 'auth:sanctum'])->group(function (): void {
+        Route::get('/', [CustomerOrderController::class, 'index']);
+        Route::get('/{order}', [CustomerOrderController::class, 'show']);
+    });
 });

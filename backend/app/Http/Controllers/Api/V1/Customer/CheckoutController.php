@@ -6,9 +6,11 @@ use App\Contracts\PaymentServiceInterface;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Api\V1\Concerns\SerializesOrders;
 use App\Http\Controllers\Controller;
+use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
+use App\Services\CartService;
 use App\Services\ShippingService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +26,7 @@ class CheckoutController extends Controller
     public function __construct(
         private readonly PaymentServiceInterface $paymentService,
         private readonly ShippingService $shipping,
+        private readonly CartService $cartService,
     ) {}
 
     public function store(Request $request): JsonResponse
@@ -53,9 +56,9 @@ class CheckoutController extends Controller
         }
 
         $data = $request->validate([
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items' => ['nullable', 'array', 'min:1'],
+            'items.*.variant_id' => ['required_with:items', 'integer', 'exists:product_variants,id'],
+            'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_email' => ['required', 'email', 'max:255'],
             'shipping_address' => ['required', 'array'],
@@ -66,6 +69,19 @@ class CheckoutController extends Controller
             'shipping_address.country' => ['required', 'string', 'size:2'],
             'notes' => ['nullable', 'string'],
         ]);
+
+        if (empty($data['items'])) {
+            $cart = $this->resolveCart($request);
+            $cartItems = $this->cartService->getCartItems($cart);
+
+            if (empty($cartItems)) {
+                throw ValidationException::withMessages([
+                    'items' => ['Cart is empty.'],
+                ]);
+            }
+
+            $data['items'] = $cartItems;
+        }
 
         [$order, $initiation] = DB::transaction(function () use ($data, $idempotencyKey, $request, $context) {
             $tenantId = $context->id();
@@ -151,6 +167,10 @@ class CheckoutController extends Controller
             return [$order->load(['items', 'payment']), $initiation];
         });
 
+        if (! empty($data['items']) && isset($cart)) {
+            $this->cartService->clearCart($cart);
+        }
+
         return response()->json([
             'order' => $this->serializeOrder($order),
             'payment' => [
@@ -160,5 +180,21 @@ class CheckoutController extends Controller
                 'callback_signature' => $initiation->callbackSignature,
             ],
         ], Response::HTTP_CREATED);
+    }
+
+    private function resolveCart(Request $request): Cart
+    {
+        $user = $request->user();
+        $sessionId = $request->header('X-Session-Id');
+
+        if ($user !== null) {
+            return $this->cartService->resolveCart($user->id, null);
+        }
+
+        if ($sessionId !== null) {
+            return $this->cartService->resolveCart(null, $sessionId);
+        }
+
+        return $this->cartService->resolveCart(null, 'guest-'.uniqid());
     }
 }

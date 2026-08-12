@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { t } from '../i18n';
 import { formatPrice } from '../format';
-import { api } from '../http';
+import { api, serverErrorMessage } from '../http';
 import type { Product, ProductVariant } from '../types';
 
 const route = useRoute();
+const router = useRouter();
 const slug = route.params.slug as string;
 
 const product = ref<Product | null>(null);
 const loading = ref(true);
 const error = ref('');
 const selectedVariant = ref<ProductVariant | null>(null);
+const addingToCart = ref(false);
+const cartMessage = ref('');
 
 async function load(): Promise<void> {
     loading.value = true;
@@ -39,6 +42,23 @@ const comparePriceDisplay = computed(() => {
     if (!selectedVariant.value || !selectedVariant.value.compare_at_price) return null;
     return formatPrice(selectedVariant.value.compare_at_price);
 });
+
+async function addToCart(): Promise<void> {
+    if (!selectedVariant.value) return;
+    addingToCart.value = true;
+    cartMessage.value = '';
+    try {
+        await api.post('/cart/items', {
+            variant_id: selectedVariant.value.id,
+            quantity: 1,
+        });
+        cartMessage.value = t('cart.added');
+    } catch (addError) {
+        cartMessage.value = serverErrorMessage(addError);
+    } finally {
+        addingToCart.value = false;
+    }
+}
 
 onMounted(load);
 </script>
@@ -124,10 +144,15 @@ onMounted(load);
                     <button
                         type="button"
                         class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg px-6 py-3 disabled:opacity-50"
-                        :disabled="!selectedVariant || selectedVariant.status !== 'active' || !selectedVariant.stock_quantity || selectedVariant.stock_quantity <= 0"
+                        :disabled="!selectedVariant || selectedVariant.status !== 'active' || !selectedVariant.stock_quantity || selectedVariant.stock_quantity <= 0 || addingToCart"
+                        @click="addToCart"
                     >
-                        {{ t('product.detail.add_to_cart') }}
+                        {{ addingToCart ? t('common.loading') : t('product.detail.add_to_cart') }}
                     </button>
+
+                    <p v-if="cartMessage" class="mt-2 text-sm" :class="cartMessage === t('cart.added') ? 'text-green-600' : 'text-red-600'">
+                        {{ cartMessage }}
+                    </p>
 
                     <div v-if="selectedVariant" class="mt-6 text-sm text-gray-500">
                         <p>{{ t('product.detail.sku') }}: {{ selectedVariant.sku }}</p>

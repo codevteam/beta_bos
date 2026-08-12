@@ -50,3 +50,66 @@ export interface Paginated<T> {
     links: { first: string; last: string; prev: string | null; next: string | null };
     meta: { current_page: number; last_page: number; per_page: number; total: number };
 }
+
+export interface CartItem {
+    id: number;
+    variant_id: number;
+    sku: string;
+    name: string;
+    price: number;
+    quantity: number;
+    total_amount: number;
+}
+
+export interface Cart {
+    id: number;
+    items: CartItem[];
+    items_count: number;
+    total_amount: number;
+}
+
+export interface CheckoutPayload {
+    customer_name: string;
+    customer_email: string;
+    shipping_address: {
+        line1: string;
+        line2?: string;
+        city: string;
+        postal_code: string;
+        country: string;
+    };
+    notes?: string;
+}
+
+export interface Order {
+    id: number;
+    status: string;
+    total_amount: number;
+    currency: string;
+    shipping_fee: number;
+    customer_name: string;
+    customer_email: string;
+    shipping_address: Record<string, unknown>;
+    items: OrderItem[];
+    payment: Payment | null;
+    created_at?: string;
+}
+
+export interface OrderItem {
+    id: number;
+    variant_id: number;
+    sku: string;
+    name: string;
+    price: number;
+    quantity: number;
+    total_amount: number;
+}
+
+export interface Payment {
+    id: number;
+    status: string;
+    amount: number;
+    currency: string;
+    provider_payment_id: string;
+    succeeded_at?: string;
+}

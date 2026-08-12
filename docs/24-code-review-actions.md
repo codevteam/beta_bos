@@ -1,6 +1,6 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۱۲:** suite کامل **۲۱۲ پاس** و Pint سبز است. CR-001 تا CR-008، CR-014 تا CR-017 و CR-022 با تست سبز تأیید شده‌اند. پنل حداقلی مالک و storefront عمومی read-only پذیرفته شده‌اند. فاز جاری media lifecycle است و page-errors collection فاز بعدی خواهد بود.
+> **پیگیری ۲۰۲۶-۰۸-۱۲:** suite کامل **۲۱۲ پاس** و Pint سبز است. CR-001 تا CR-008، CR-014 تا CR-017 و CR-022 با تست سبز تأیید شده‌اند. پنل حداقلی مالک و storefront عمومی read-only پذیرفته شده‌اند. Phase 6 و Phase 7 تکمیل شده‌اند و فاز بعدی checkout/order/payment خواهد بود.
 
 **بازبینی:** ۲۰۲۶-۰۸-۱۲  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از هر تغییر ساختاری بزرگ بسته شوند.
@@ -66,19 +66,17 @@
 - **اقدام:** validation سمت Vue و Laravel هم‌معنا شد.
 - **تست پذیرش:** happy path، frontend validation، backend validation و field mismatch با `ValidationDualTest` prove شدند. ✅ **تأییدشده**
 
-## P5 — Phase 6: Media Lifecycle
+## P5 — Phase 6: Media Lifecycle ✅ **تکمیل‌شده**
 
-### CR-018 — media lifecycle کامل نیست
-- **ریسک:** preview/signed delivery و re-display بعد upload ناقص بماند.
-- **اقدام:** upload، list، public delivery، signed delivery و preview URL contract کامل شود.
-- **تست پذیرش:** media بعد از upload قابل مشاهده و preview باشد و storage path خام افشا نشود.
+### CR-018 — media lifecycle کامل شد ✅ **انجام‌شده**
+- **اقدام:** upload، list، public delivery، signed delivery و preview URL contract کامل شد.
+- **تست پذیرش:** media بعد از upload قابل مشاهده و preview باشد و storage path خام افشا نشود. ✅ **تأییدشده**
 
-## P6 — Phase 7: Page Errors Collection
+## P6 — Phase 7: Page Errors Collection ✅ **تکمیل‌شده**
 
-### CR-019 — جمع‌آوری page errorها ناقص است
-- **ریسک:** route/auth/API/media mismatchها به app درست نسبت داده نشوند.
-- **اقدام:** برای هر app smoke test و مسیرهای error handling جدا داشته باش.
-- **تست پذیرش:** 404/401/403/validation handling و route mismatch به‌صورت مرزی پوشش داده شود.
+### CR-019 — جمع‌آوری page errorها کامل شد ✅ **انجام‌شده**
+- **اقدام:** برای هر app smoke test و مسیرهای error handling جدا اضافه شد.
+- **تست پذیرش:** 404/401/403/validation handling و route mismatch به‌صورت مرزی پوشش داده شد. ✅ **تأییدشده**
 
 ## P7 — Technical Debt
 
