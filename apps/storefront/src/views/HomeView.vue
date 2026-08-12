@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { t } from '../i18n';
+import { formatPrice } from '../format';
 import { api } from '../http';
 import type { Product, Category } from '../types';
 
@@ -82,7 +83,7 @@ onMounted(load);
                                 <h3 class="font-medium text-gray-900 line-clamp-2 mb-2">{{ product.name }}</h3>
                             </RouterLink>
                             <p class="text-green-600 font-semibold">
-                                {{ product.variants[0] ? (product.variants[0].price / 10).toLocaleString('fa-IR') + ' تومان' : '—' }}
+                                {{ product.variants[0] ? formatPrice(product.variants[0].price) : '—' }}
                             </p>
                         </div>
                     </article>

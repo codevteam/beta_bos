@@ -97,7 +97,7 @@ Consumes **store admin endpoints** (tenant resolved from Host, requires active m
 
 ## Testing
 
-Backend acceptance tests: `OwnerPanelTest` (17 tests), `AppSeparationAcceptanceTest` (13 tests).
+Backend acceptance tests: `OwnerPanelTest` (17 tests), `AppSeparationAcceptanceTest` (29 tests), `LocalizationContractTest` (2 tests).
 
 Run from backend:
 ```powershell

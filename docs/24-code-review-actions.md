@@ -59,10 +59,10 @@
 
 ## P3 — Phase 4: Localization Contract
 
-### CR-016 — قرارداد localization هنوز enforce نشده
-- **ریسک:** label، placeholder، validation hint یا error message فارسی hardcoded در UI باقی بماند.
-- **اقدام:** هر app باید bundle ترجمهٔ خودش را داشته باشد و backend فقط `code`، `params` و `request_id` بدهد.
-- **تست پذیرش:** هیچ string فارسی hardcoded در فرم‌ها و componentها باقی نماند.
+### CR-016 — قرارداد localization enforce شد ✅ **انجام‌شده (۲۰۲۶-۰۸-۱۲)**
+- **اقدام:** هر app bundle ترجمهٔ خودش را دارد (`src/i18n/fa.ts` + `en.ts`) و UI فقط از `t('key')` استفاده می‌کند؛ backend فقط `code`، `params` و `request_id` می‌دهد.
+- **اقدام تکمیلی:** stringهای فارسی hardcoded از componentها حذف شد — قیمت‌ها به `formatPrice()` در `apps/storefront/src/format.ts` با key `currency.toman` منتقل شد، stock labels به `status.in_stock/status.out_of_stock`، و گزینه‌های locale در `platform-admin` به `locales.fa/locales.en`.
+- **تست پذیرش:** `LocalizationContractTest` (۲ تست) اضافه شد — هیچ string فارسی hardcoded در `.vue/.ts` خارج از i18n باقی نماند و keyهای `fa`/`en` در هر سه app برابرند. ✅ **تأییدشده**.
 
 ## P4 — Phase 5: Validation دوطرفه
 

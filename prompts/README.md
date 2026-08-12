@@ -7,19 +7,18 @@ Catalog، media، isolation، audit، delivery و CR-008 سبزند. سه app fr
 - `store-admin` — مدیریت فروشگاه (product CRUD, variants, media)
 - `storefront` — عمومی read-only (Vue 3 در `apps/storefront/`)
 
-**Phase 3 (Auth Separation) تکمیل و تأییدشده.** فاز جاری: localization contract enforcement، validation دوطرفه، media lifecycle و page-errors collection.
+**Phase 3 (Auth Separation) تکمیل و تأییدشده. Phase 4 (Localization Contract) تکمیل و تأییدشده.** فاز جاری: validation دوطرفه (Vue + Laravel).
 
-**تست‌ها:** ۲۱۰ پاس backend (شامل ۲۹ تست `AppSeparationAcceptanceTest`)، Pint سبز. همه سه app build می‌شوند.
+**تست‌ها:** ۲۱۲ پاس backend (شامل ۲۹ تست `AppSeparationAcceptanceTest` و ۲ تست `LocalizationContractTest`)، Pint سبز. همه سه app build می‌شوند.
 
 Storefront/Store auth سشن‌محور tenant-aware است: login فقط با عضویت فعال در tenant host فعلی معتبر است و `webAuth` در هر سه app از `VITE_AUTH_BASE_URL` (auth origin قابل تنظیم، خالی = same-origin) استفاده می‌کند.
 
 ## ترتیب مجاز و اجباری توسعه
 
-1. **Phase 4** — Localization contract enforcement
-2. **Phase 5** — Validation دوطرفه (Vue + Laravel)
-3. **Phase 6** — Media lifecycle کامل
-4. **Phase 7** — Page errors collection
-5. `04-checkout-order-payment.md` — فقط پس از کامل شدن این backlog
+1. **Phase 5** — Validation دوطرفه (Vue + Laravel)
+2. **Phase 6** — Media lifecycle کامل
+3. **Phase 7** — Page errors collection
+4. `04-checkout-order-payment.md` — فقط پس از کامل شدن این backlog
 
 `03-catalog.md` فقط برای defectهای Catalog. `02-foundation.md` فقط برای defect یا audit مشخص. AI content، RLS، marketplace و قابلیت‌های خارج از MVP تا پس از پایلوت ممنوع‌اند.
 
@@ -31,7 +30,7 @@ Storefront/Store auth سشن‌محور tenant-aware است: login فقط با �
 4. پس از تأیید طراحی، `09-implementation-delivery.md` را برای تحویل کوچک و تست‌محور اضافه کنید.
 5. پیش از پذیرش، test focused، suite کامل و `pint --test` الزامی است.
 
-> وضعیت فعلی: **Phase 4 — Localization contract enforcement** در حال توسعه است.
+> وضعیت فعلی: **Phase 5 — Validation دوطرفه (Vue + Laravel)** در حال توسعه است.
 
 > پس از تکمیل هر وظیفه، یک commit با پیام خلاصه و مناسب به زبان انگلیسی بزن و سپس تغییرات را push کن.
 

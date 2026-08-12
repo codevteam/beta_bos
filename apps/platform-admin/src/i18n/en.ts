@@ -17,6 +17,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'fields.timezone': () => 'Timezone',
     'fields.locale': () => 'Locale',
 
+    'locales.fa': () => 'Persian',
+    'locales.en': () => 'English',
+
     'tenants.title': () => 'Stores',
     'tenants.empty': () => 'No stores yet.',
     'tenants.create_title': () => 'Create store',

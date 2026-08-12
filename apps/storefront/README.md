@@ -29,6 +29,7 @@ src/
 ├── App.vue           # Root component (header, footer, RouterView)
 ├── router/index.ts   # Routes: /, /products, /products/:slug, /categories
 ├── http.ts           # Axios clients: api (/api/v1, no auth), webAuth (auth origin) for session auth
+├── format.ts         # formatPrice() locale-aware helper (toman, Intl)
 ├── i18n/             # fa/en translation bundles
 ├── types.ts          # Product, Category, Variant, Media types
 └── views/
@@ -67,7 +68,7 @@ Consumes **public read-only endpoints** (tenant resolved from Host):
 
 ## Testing
 
-Backend acceptance tests: `CatalogAcceptanceTest` (6 tests), `AppSeparationAcceptanceTest` (29 tests).
+Backend acceptance tests: `CatalogAcceptanceTest` (6 tests), `AppSeparationAcceptanceTest` (29 tests), `LocalizationContractTest` (2 tests).
 
 Run from backend:
 ```powershell

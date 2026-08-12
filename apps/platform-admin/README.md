@@ -74,7 +74,7 @@ Consumes **platform admin endpoints** (no tenant context, platform admin only):
 
 ## Testing
 
-Backend acceptance tests: `PlatformTenantTest` (4 tests), `AppSeparationAcceptanceTest` (13 tests).
+Backend acceptance tests: `PlatformTenantTest` (4 tests), `AppSeparationAcceptanceTest` (29 tests), `LocalizationContractTest` (2 tests).
 
 Run from backend:
 ```powershell

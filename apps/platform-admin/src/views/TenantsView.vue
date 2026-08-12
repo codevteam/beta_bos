@@ -182,8 +182,8 @@ onMounted(() => {
                             {{ t('fields.locale') }}
                         </label>
                         <select id="locale" v-model="locale" class="w-full border border-gray-300 rounded px-3 py-2">
-                            <option value="fa">فارسی</option>
-                            <option value="en">English</option>
+                            <option value="fa">{{ t('locales.fa') }}</option>
+                            <option value="en">{{ t('locales.en') }}</option>
                         </select>
                         <p v-if="fieldErrors.locale" class="text-red-600 text-sm mt-1">{{ fieldErrors.locale }}</p>
                     </div>

@@ -32,8 +32,11 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'status.active': () => 'فعال',
     'status.draft': () => 'پیش‌نویس',
     'status.archived': () => 'آرشیو',
+    'status.in_stock': () => 'موجود',
+    'status.out_of_stock': () => 'ناموجود',
     'status.visibility.public': () => 'عمومی',
     'status.visibility.private': () => 'خصوصی',
+    'currency.toman': () => 'تومان',
 
     'footer.rights': () => 'تمام حقوق محفوظ است.',
     'common.previous': () => 'قبلی',

@@ -32,8 +32,11 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'status.active': () => 'Active',
     'status.draft': () => 'Draft',
     'status.archived': () => 'Archived',
+    'status.in_stock': () => 'In stock',
+    'status.out_of_stock': () => 'Out of stock',
     'status.visibility.public': () => 'Public',
     'status.visibility.private': () => 'Private',
+    'currency.toman': () => 'Toman',
 
     'footer.rights': () => 'All rights reserved.',
     'common.previous': () => 'Previous',

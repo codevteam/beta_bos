@@ -17,6 +17,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'fields.timezone': () => 'منطقه زمانی',
     'fields.locale': () => 'زبان',
 
+    'locales.fa': () => 'فارسی',
+    'locales.en': () => 'انگلیسی',
+
     'tenants.title': () => 'فروشگاه‌ها',
     'tenants.empty': () => 'فروشگاهی ثبت نشده است.',
     'tenants.create_title': () => 'ایجاد فروشگاه جدید',

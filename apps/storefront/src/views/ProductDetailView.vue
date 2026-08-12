@@ -2,6 +2,7 @@
 import { onMounted, ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { t } from '../i18n';
+import { formatPrice } from '../format';
 import { api } from '../http';
 import type { Product, ProductVariant } from '../types';
 
@@ -31,12 +32,12 @@ async function load(): Promise<void> {
 
 const priceDisplay = computed(() => {
     if (!selectedVariant.value) return '—';
-    return (selectedVariant.value.price / 10).toLocaleString('fa-IR') + ' تومان';
+    return formatPrice(selectedVariant.value.price);
 });
 
 const comparePriceDisplay = computed(() => {
     if (!selectedVariant.value || !selectedVariant.value.compare_at_price) return null;
-    return (selectedVariant.value.compare_at_price / 10).toLocaleString('fa-IR') + ' تومان';
+    return formatPrice(selectedVariant.value.compare_at_price);
 });
 
 onMounted(load);
@@ -115,7 +116,7 @@ onMounted(load);
                         <div class="flex items-center gap-2">
                             <label class="text-sm font-medium text-gray-700">{{ t('product.detail.stock') }}:</label>
                             <span class="text-sm" :class="selectedVariant?.stock_quantity && selectedVariant.stock_quantity > 0 ? 'text-green-600' : 'text-red-600'">
-                                {{ selectedVariant?.stock_quantity && selectedVariant.stock_quantity > 0 ? 'موجود' : 'ناموجود' }}
+                                {{ selectedVariant?.stock_quantity && selectedVariant.stock_quantity > 0 ? t('status.in_stock') : t('status.out_of_stock') }}
                             </span>
                         </div>
                     </div>
