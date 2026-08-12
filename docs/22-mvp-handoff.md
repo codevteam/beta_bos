@@ -1,9 +1,11 @@
-# دستور کار مدیر پروژه برای توسعهٔ MVP
+﻿# دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۱:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 (اتمی‌سازی upload/media و rollback audit) با proof واقعی بسته شد. سه app frontend độc lập در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin`، `storefront`. Phase 1 (storefront عمومی read-only) در حال توسعه است؛ Phase 2 (پنل مالک) قبلاً accepted؛ Phase 3 (سفارش و پرداخت) تا تکمیل معیار پذیرش Phase 1 ممنوع است. اجرای کامل `artisan test` اکنون **۱۹۴ پاس** است (شامل ۱۳ تست `AppSeparationAcceptanceTest`). `pint --test` نیز سبز است. backend UI (Blade/Vue panel) حذف شده و backend فقط API-only باقی مانده.
+> **یادداشت اجرایی:** وضعیت جاری پروژه اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. فازهای بعدی به‌ترتیب: localization contract، validation دوطرفه، media lifecycle و page-errors collection.
 
-**آخرین بازبینی:** ۲۰۲۶-۰۸-۱۱  
-**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ Catalog تأیید شده، پنل مالک accepted؛ storefront عمومی read-only (Vue 3 در `apps/storefront/`) در حال توسعه.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۲:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 (اتمی‌سازی upload/media و rollback audit) با proof واقعی بسته شد. سه app frontend độc lập در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin`، `storefront`. Phase 1 (storefront عمومی read-only) در حال توسعه است؛ Phase 2 (پنل مالک) قبلاً accepted؛ Phase 3 (auth separation) تکمیل و تأییدشده. اجرای کامل `artisan test` اکنون **۲۰۶ پاس** است (شامل ۲۵ تست `AppSeparationAcceptanceTest`). `pint --test` نیز سبز است. backend UI (Blade/Vue panel) حذف شده و backend فقط API-only باقی مانده.
+
+**آخرین بازبینی:** ۲۰۲۶-۰۸-۱۲  
+**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ CR-014/CR-015 (auth separation) بسته شد؛ Catalog تأیید شده، پنل مالک accepted؛ storefront عمومی read-only (Vue 3 در `apps/storefront/`) در حال توسعه.
 
 ## هدف غیرقابل‌مذاکره
 
@@ -18,11 +20,12 @@
 ### آماده و تست‌شده
 
 - Identity، Sanctum، OTP و rate limit پایه.
+- **Auth separation کامل: سه مسیر auth جدا (platform-admin، store-admin، storefront) با endpoints مخصوص هر app.**
 - Tenant، دامنه، نقش‌ها، تنظیمات فروشگاه، audit و tenant isolation.
 - activity event/hash chain و Ed25519 integrity signer پایه.
 - Catalog API، media delivery، tenant isolation، atomicity (CR-008).
 - سه app frontend مستقل: `platform-admin` (GET/POST `/platform/tenants`)، `store-admin` (product CRUD, variants, media)، `storefront` (public read-only).
-- ۱۹۴ تست backend، Pint سبز.
+- ۲۰۱ تست backend، Pint سبز.
 
 ### Phase 1 — Storefront عمومی read-only (P0) — **در حال توسعه**
 
@@ -47,11 +50,22 @@
 - کامپوننت‌ها: Login/Register، Product list/form، Variant CRUD، Media upload/list/detach/reorder، Publish.
 - تست‌های backend: `OwnerPanelTest` (۱۷ سناریو شامل login/logout، CRUD محصول، variant، media، publish، RBAC، tenant isolation، مدیریت سفارش list/view/cancel).
 
-### Phase 3 — سفارش و پرداخت (P0) — **پس از پذیرش Phase 1**
+### Phase 3 — Auth Separation (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۱۲)**
+
+**هدف:** سه مسیر auth جدا برای platform-admin، store-admin و storefront.
+
+- Platform admin auth: `/api/v1/platform/auth/login`، `/api/v1/platform/auth/logout` (Bearer token + platform.admin middleware)
+- Store admin auth: `/store/auth/login`، `/store/auth/logout`، `/store/register` (Session cookie + CSRF + tenant.resolve + tenant.member)
+- Storefront/Customer auth: `/storefront/auth/login`، `/storefront/auth/logout` (Session cookie + CSRF + tenant.resolve)
+- OTP auth مشترک: `/api/v1/auth/otp/request`، `/api/v1/auth/otp/verify`
+- API key authentication برای storefront: middleware `api.key` با scopes
+- تست‌های acceptance: `AppSeparationAcceptanceTest` (۲۰ سناریو) — platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد.
+
+### Phase 4 — سفارش و پرداخت (P0) — **پس از پذیرش Phase 1**
 
 فقط پس از انتخاب درگاه، sandbox و سیاست ارسال؛ snapshot قیمت، idempotency، callback امضاشده و جلوگیری از oversell.
 
-### Phase 4 — عملیات پایلوت (P1)
+### Phase 5 — عملیات پایلوت (P1)
 
 پنل سفارش، export/delete، TLS، backup/runbook و بستن CRهای باقی‌مانده.
 
@@ -88,3 +102,6 @@
 - ارسال MVP: توصیهٔ مدیریتی «رایگان یا نرخ ثابت» برای پایلوت اول.
 - دامنهٔ پایه، hostname پنل و روش DNS/TLS.
 - فروشگاه و محصولات واقعی پایلوت.
+
+
+

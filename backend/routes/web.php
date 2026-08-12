@@ -10,6 +10,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +21,8 @@ Route::get('/sanctum/csrf-cookie', function (): Response {
     return response()->noContent();
 });
 
-Route::post('/register', function (Request $request): JsonResponse {
+// ── Store Admin Registration (creates store + owner) ──────────────────────
+Route::post('/store/register', function (Request $request): JsonResponse {
     $passwordRules = ['required', 'string', 'min:'.config('password.min_length'), 'confirmed'];
 
     if (config('password.require_uppercase')) {
@@ -84,12 +87,126 @@ Route::post('/register', function (Request $request): JsonResponse {
     ]);
 
     Auth::login($user);
+    $request->session()->regenerate();
 
     return response()->json([
         'user' => $user->only(['id', 'name', 'email', 'mobile']),
     ]);
 })->middleware('web');
 
+// ── Store Admin Auth (Session cookie, CSRF) ───────────────────────────────
+Route::prefix('store/auth')->middleware('web')->group(function (): void {
+    Route::post('/login', function (Request $request): JsonResponse {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Auth::attempt([
+            'email' => mb_strtolower($data['email']),
+            'password' => $data['password'],
+        ])) {
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
+        // Verify user has active tenant membership (tenant resolved from host)
+        $user = Auth::user();
+        if ($user === null || $user->is_platform_admin) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
+        $request->session()->regenerate();
+
+        return response()->json([
+            'user' => $user->only(['id', 'name', 'email', 'mobile']),
+        ]);
+    })->middleware('tenant.resolve');
+
+    Route::post('/logout', function (Request $request): JsonResponse {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(status: 204);
+    });
+});
+
+// ── Platform Admin Auth (Session cookie, CSRF) ────────────────────────────
+Route::prefix('platform/auth')->middleware('web')->group(function (): void {
+    Route::post('/login', function (Request $request): JsonResponse {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Auth::attempt([
+            'email' => mb_strtolower($data['email']),
+            'password' => $data['password'],
+        ])) {
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
+        $user = Auth::user();
+        if ($user === null || ! $user->is_platform_admin) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
+        $request->session()->regenerate();
+
+        return response()->json([
+            'user' => $user->only(['id', 'name', 'email', 'mobile']),
+        ]);
+    });
+
+    Route::post('/logout', function (Request $request): JsonResponse {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(status: 204);
+    });
+});
+
+// ── Storefront/Customer Auth (Session cookie, CSRF) ────────────────────────
+Route::prefix('storefront/auth')->middleware('web')->group(function (): void {
+    Route::post('/login', function (Request $request): JsonResponse {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Auth::attempt([
+            'email' => mb_strtolower($data['email']),
+            'password' => $data['password'],
+        ])) {
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
+        $user = Auth::user();
+        if ($user === null || $user->is_platform_admin) {
+            Auth::logout();
+            abort(403);
+        }
+
+        $request->session()->regenerate();
+
+        return response()->json([
+            'user' => $user->only(['id', 'name', 'email', 'mobile']),
+        ]);
+    })->middleware('tenant.resolve');
+
+    Route::post('/logout', function (Request $request): JsonResponse {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(status: 204);
+    })->middleware('tenant.resolve');
+});
+
+// ── Password Reset (shared) ──────────────────────────────────────────────
 Route::post('/forgot-password', function (Request $request): JsonResponse {
     $request->validate(['email' => ['required', 'email']]);
 
@@ -139,38 +256,11 @@ Route::post('/reset-password', function (Request $request): JsonResponse {
     return response()->json(status: 204);
 })->middleware('web');
 
-Route::post('/login', function (Request $request): JsonResponse {
-    $data = $request->validate([
-        'email' => ['required', 'email'],
-        'password' => ['required', 'string'],
-    ]);
-
-    if (! Auth::attempt([
-        'email' => mb_strtolower($data['email']),
-        'password' => $data['password'],
-    ])) {
-        throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
-    }
-
-    $request->session()->regenerate();
-
-    return response()->json([
-        'user' => Auth::user()?->only(['id', 'name', 'email', 'mobile']),
-    ]);
-})->middleware('web');
-
-Route::post('/logout', function (Request $request): JsonResponse {
-    Auth::guard('web')->logout();
-    $request->session()->invalidate();
-    $request->session()->regenerateToken();
-
-    return response()->json(status: 204);
-})->middleware('web');
-
+// ── Public SEO endpoints ──────────────────────────────────────────────────
 Route::get('/sitemap.xml', [StorefrontController::class, 'sitemap'])->middleware('tenant.resolve');
 Route::get('/robots.txt', [StorefrontController::class, 'robots']);
 
-// Minimal panel shell for backward compat (serves Vue app in production)
+// ── Minimal panel shell for backward compat (serves Vue app in production) ──
 Route::get('/panel/{any?}', function () {
     return view('panel');
 })->where('any', '.*')->name('panel');

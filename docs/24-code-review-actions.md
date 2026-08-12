@@ -1,8 +1,8 @@
-# اقدامات اصلاحیِ کشف‌شده در بازبینی کد
+﻿# اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۱۱:** suite کامل **۱۹۴ پاس** و Pint سبز است. CR-001 تا CR-008 با تست سبز تأیید شده‌اند. پنل حداقلی مالک (Vue 3 + TypeScript در `apps/store-admin/`) با ۱۷ تست backend accepted. Storefront عمومی read-only (Vue 3 در `apps/storefront/`) با ۶ acceptance test در `CatalogAcceptanceTest` و ۱۳ تست در `AppSeparationAcceptanceTest` سبز است. Phase 1 (storefront read-only) در حال توسعه؛ Phase 3 (سفارش/پرداخت) تا تکمیل Phase 1 ممنوع.
+> **پیگیری ۲۰۲۶-۰۸-۱۲:** suite کامل **۲۰۶ پاس** و Pint سبز است. CR-001 تا CR-008، CR-014 و CR-015 با تست سبز تأیید شده‌اند. پنل حداقلی مالک (Vue 3 + TypeScript در `apps/store-admin/`) با ۱۷ تست backend accepted. Storefront عمومی read-only (Vue 3 در `apps/storefront/`) با ۶ acceptance test در `CatalogAcceptanceTest` و ۲۵ تست در `AppSeparationAcceptanceTest` سبز است. فاز جاری localization contract، validation دوطرفه، media lifecycle و page-errors collection هستند.
 
-**بازبینی:** ۲۰۲۶-۰۸-۱۱  
+**بازبینی:** ۲۰۲۶-۰۸-۱۲  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از هر تغییر ساختاری بزرگ بسته شوند.
 
 ## P0 — پیش از استخراج frontend و جداسازی appها
@@ -34,21 +34,50 @@
 - **اقدام:** `AppSeparationAcceptanceTest` اضافه شد (۱۳ تست: storefront public endpoints، store/admin catalog، platform tenants، media delivery، auth boundaries، error contract).
 - **تست پذیرش:** هر انتقال UI یک proof مشخص در تست‌ها داشته باشد. ✅ **انجام‌شده**.
 
-## P2 — Phase 3: Auth Separation (در برنامه)
+## P2 — Phase 3: Auth Separation ✅ **تکمیل‌شده (۲۰۲۶-۰۸-۱۲)**
 
-### CR-014 — سه مسیر auth هنوز جدا نشده‌اند
-- Platform admin auth برای `admin.*`
-- Store admin auth برای مدیریت فروشگاه  
-- Customer auth برای storefront و سفارش
+### CR-014 — سه مسیر auth جدا شدند ✅ **انجام‌شده**
+- Platform admin auth برای `admin.*` — `/api/v1/platform/auth/*` با Bearer token
+- Store admin auth برای مدیریت فروشگاه — `/store/auth/*` با Session cookie + CSRF
+- Customer auth برای storefront و سفارش — `/storefront/auth/*` با Session cookie + CSRF
 - **اقدام:** جدا کردن auth flows، policyها و scopes.
-- **تست پذیرش:** platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد.
+- **تست پذیرش:** platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد. ✅ **تأییدشده** (۲۵ تست در `AppSeparationAcceptanceTest`).
 
-### CR-015 — API key فروشگاه صادر نشده
-- **اقدام:** هر فروشگاه بعد از ثبت `api_key` یا client credential دریافت کند؛ scoped، revoke-friendly، rotation-friendly.
-- **تست پذیرش:** Storefront app با credential محدود کار کند؛ secret واقعی در frontend نباشد.
+### CR-015 — API key فروشگاه صادر شد ✅ **انجام‌شده**
+- **اقدام:** هر فروشگاه بعد از ثبت `api_key` دریافت کند؛ scoped، revoke-friendly، rotation-friendly. Middleware `api.key` با scopes پیاده‌سازی شد.
+- **تست پذیرش:** Storefront app با credential محدود کار کند؛ secret واقعی در frontend نباشد. ✅ **تأییدشده**.
+
+## P3 — Phase 4: Localization Contract
+
+### CR-016 — قرارداد localization هنوز enforce نشده
+- **ریسک:** label، placeholder، validation hint یا error message فارسی hardcoded در UI باقی بماند.
+- **اقدام:** هر app باید bundle ترجمهٔ خودش را داشته باشد و backend فقط `code`، `params` و `request_id` بدهد.
+- **تست پذیرش:** هیچ string فارسی hardcoded در فرم‌ها و componentها باقی نماند.
+
+## P4 — Phase 5: Validation دوطرفه
+
+### CR-017 — validation دوطرفه هنوز سراسری نشده
+- **ریسک:** formها فقط با یک لایه validation ship شوند و mismatch بین UI و backend پنهان بماند.
+- **اقدام:** validation سمت Vue و Laravel هم‌معنا شود.
+- **تست پذیرش:** happy path، frontend validation، backend validation و field mismatch هر چهار باید prove شوند.
+
+## P5 — Phase 6: Media Lifecycle
+
+### CR-018 — media lifecycle کامل نیست
+- **ریسک:** preview/signed delivery و re-display بعد upload ناقص بماند.
+- **اقدام:** upload، list، public delivery، signed delivery و preview URL contract تکمیل شود.
+- **تست پذیرش:** media بعد از upload قابل مشاهده و preview باشد و storage path خام افشا نشود.
+
+## P6 — Phase 7: Page Errors Collection
+
+### CR-019 — جمع‌آوری page errorها ناقص است
+- **ریسک:** route/auth/API/media mismatchها به app درست نسبت داده نشوند.
+- **اقدام:** برای هر app smoke test و مسیرهای error handling جدا داشته باش.
+- **تست پذیرش:** 404/401/403/validation handling و route mismatch به‌صورت مرزی پوشش داده شود.
 
 ## خروجی مورد انتظار
 
 - backend فقط API و منطق دامنه نگه دارد.
 - سه app مستقل source of truth برای frontend شوند.
 - READMEها و docs با این مدل جدید هم‌راستا شوند.
+

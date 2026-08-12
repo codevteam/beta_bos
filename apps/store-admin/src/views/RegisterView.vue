@@ -23,7 +23,7 @@ async function submit(): Promise<void> {
 
     try {
         await fetchCsrf();
-        await webAuth.post('/register', {
+        await webAuth.post('/store/register', {
             store_name: storeName.value,
             manager_first_name: managerFirstName.value,
             manager_last_name: managerLastName.value,

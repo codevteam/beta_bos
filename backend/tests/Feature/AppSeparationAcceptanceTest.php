@@ -13,8 +13,10 @@ use App\Models\Store;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Tests\Helpers\ActsAsTenantMember;
 use Tests\TestCase;
 
@@ -364,5 +366,104 @@ class AppSeparationAcceptanceTest extends TestCase
             ->get('/api/v1/store/products', ['Host' => $domain->host]);
 
         $response->assertNotFound(); // tenant.resolve returns 404 before tenant.member
+    }
+
+    /** @test */
+    public function storefront_auth_login_endpoint_requires_tenant_context(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret')]);
+
+        // Without tenant context should return 404
+        $response = $this->post('/storefront/auth/login', [
+            'email' => $user->email,
+            'password' => 'secret',
+        ]);
+
+        $response->assertNotFound();
+    }
+
+    /** @test */
+    public function storefront_auth_login_works_with_tenant_context(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $user = User::factory()->create(['password' => Hash::make('secret')]);
+
+        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host);
+
+        if ($response->status() !== 200) {
+            dump($response->getContent());
+        }
+
+        $response->assertOk()
+            ->assertJsonPath('user.email', $user->email);
+    }
+
+    /** @test */
+    public function storefront_auth_rejects_invalid_credentials(): void
+    {
+        $this->withoutMiddleware(VerifyCsrfToken::class);
+
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $user = User::factory()->create(['password' => Hash::make('secret')]);
+
+        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ], null, $domain->host);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    /** @test */
+    public function storefront_auth_rejects_platform_admin(): void
+    {
+        $this->withoutMiddleware(VerifyCsrfToken::class);
+
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $platformAdmin = User::factory()->create([
+            'password' => Hash::make('secret'),
+            'is_platform_admin' => true,
+        ]);
+
+        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+            'email' => $platformAdmin->email,
+            'password' => 'secret',
+        ], null, $domain->host);
+
+        $response->assertForbidden();
+    }
+
+    /** @test */
+    public function storefront_auth_logout_works(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $user = User::factory()->create(['password' => Hash::make('secret')]);
+        $loginUrl = 'http://'.$domain->host.'/storefront/auth/login';
+        $logoutUrl = 'http://'.$domain->host.'/storefront/auth/logout';
+
+        $this->post($loginUrl, [
+            'email' => $user->email,
+            'password' => 'secret',
+        ]);
+
+        $response = $this->post($logoutUrl);
+
+        $response->assertNoContent();
     }
 }

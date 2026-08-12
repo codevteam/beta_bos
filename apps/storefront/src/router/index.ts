@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 const routes: RouteRecordRaw[] = [
     { path: '/', component: () => import('../views/HomeView.vue') },
+    { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/products', component: () => import('../views/ProductsView.vue') },
     { path: '/products/:slug', component: () => import('../views/ProductDetailView.vue'), props: true },
     { path: '/categories', component: () => import('../views/CategoriesView.vue') },

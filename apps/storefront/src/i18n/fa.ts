@@ -40,4 +40,11 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'common.next': () => 'بعدی',
     'common.page': () => 'صفحه',
     'common.of': () => 'از',
+
+    'auth.login.title': () => 'ورود',
+    'auth.login.submit': () => 'ورود',
+    'auth.login.loading': () => 'در حال ورود...',
+    'auth.invalid_credentials': () => 'ایمیل یا رمز عبور نامعتبر است.',
+    'fields.email': () => 'ایمیل',
+    'fields.password': () => 'رمز عبور',
 };

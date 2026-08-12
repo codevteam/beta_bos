@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 
@@ -6,6 +6,24 @@ export const api = axios.create({
     baseURL,
     withCredentials: false,
 });
+
+export const authApi = axios.create({
+    baseURL: '/',
+    withCredentials: true,
+    xsrfCookieName: 'XSRF-TOKEN',
+    xsrfHeaderName: 'X-XSRF-TOKEN',
+});
+
+authApi.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+    if (config.url?.startsWith('/storefront/auth/')) {
+        return config;
+    }
+    return config;
+});
+
+export async function fetchCsrf(): Promise<void> {
+    await authApi.get('/sanctum/csrf-cookie');
+}
 
 export function isUnauthorized(error: unknown): boolean {
     return error instanceof AxiosError && error.response?.status === 401;
@@ -43,4 +61,21 @@ export function serverErrorMessage(error: unknown): string {
         }
     }
     return 'common.error';
+}
+
+export async function storefrontLogin(email: string, password: string): Promise<void> {
+    await fetchCsrf();
+    await authApi.post('/storefront/auth/login', { email, password });
+}
+
+export async function storefrontLogout(): Promise<void> {
+    await authApi.post('/storefront/auth/logout');
+}
+
+export function setApiKeyAuth(key: string): void {
+    api.defaults.headers.common['Authorization'] = `Bearer ${key}`;
+}
+
+export function clearApiKeyAuth(): void {
+    delete api.defaults.headers.common['Authorization'];
 }

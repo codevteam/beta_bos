@@ -228,3 +228,16 @@ CR-008 با failure-injection tests، کل suite و Pint سبز بسته شد.
 - گزارش پیشرفت باید شامل وضعیت تست‌ها، موارد تکمیل‌شده و blockerهای فنی باشد.
 - پس از تکمیل وظیفه، یک commit با پیام مناسب و خلاصه‌وار به زبان انگلیسی ایجاد کن و سپس تغییرات را push کن.
 - اگر طراحی جدیدی لازم باشد، ابتدا آن را در یک سند کوچک بنویس و سپس پیاده‌سازی را ادامه بده.
+
+## دستور اجرایی برای ایجنت کد نویس
+
+اول کار فعلی را کامل کن، بعد ادامه بده و اصلاحات را اعمال کن. ترتیب زیر را به‌هم نزن:
+
+1. `Phase 3` را کامل کن: auth separation واقعی برای `platform-admin`، `store-admin` و `storefront`.
+2. بعد `Phase 4` را کامل کن: localization contract enforcement در هر سه app.
+3. بعد `Phase 5` را کامل کن: validation دوطرفه Vue + Laravel برای فرم‌های فعال.
+4. بعد `Phase 6` را کامل کن: media lifecycle شامل upload، list، public delivery، signed delivery و preview.
+5. بعد `Phase 7` را کامل کن: page errors collection و نسبت‌دادن خطاها به app درست.
+6. بعد از هر فاز، acceptance test همان فاز را اضافه کن و فقط وقتی سبز شد برو سراغ فاز بعدی.
+7. هیچ secret، token، credential یا storage path خام را در frontend bundle یا response عمومی قرار نده.
+8. اگر برای هر app login endpoint جدا لازم شد، همان‌جا تعریفش کن و auth flowها را قاطی نکن.

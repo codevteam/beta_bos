@@ -40,4 +40,11 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'common.next': () => 'Next',
     'common.page': () => 'Page',
     'common.of': () => 'of',
+
+    'auth.login.title': () => 'Sign In',
+    'auth.login.submit': () => 'Sign In',
+    'auth.login.loading': () => 'Signing in...',
+    'auth.invalid_credentials': () => 'Invalid email or password.',
+    'fields.email': () => 'Email',
+    'fields.password': () => 'Password',
 };

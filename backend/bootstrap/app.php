@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\TestCommand;
+use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\GenerateRequestId;
 use App\Http\Middleware\RequireCustomer;
 use App\Http\Middleware\RequirePlatformAdmin;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.role' => RequireTenantMembership::class,
             'store.admin' => RequireStoreAdmin::class,
             'customer' => RequireCustomer::class,
+            'api.key' => AuthenticateApiKey::class,
         ]);
 
         $middleware->appendToGroup('api', GenerateRequestId::class);

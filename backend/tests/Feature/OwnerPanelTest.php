@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Enums\MembershipRole;
 use App\Enums\OrderStatus;
 use App\Models\Category;
+use App\Models\Domain;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Store;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -29,25 +32,36 @@ class OwnerPanelTest extends TestCase
 
     public function test_owner_can_login_via_session(): void
     {
-        $user = User::factory()->create(['password' => Hash::make('secret')]);
+        [$tenant, $user] = $this->setUpTenantMember();
+        $host = $this->tenantHosts[$tenant->id];
+        $url = 'http://'.$host.'/store/auth/login';
 
-        $this->post('/login', [
+        $response = $this->post($url, [
             'email' => $user->email,
-            'password' => 'secret',
-        ])->assertOk()
+            'password' => 'password',
+        ]);
+
+        if ($response->status() !== 200) {
+            dump($response->getContent());
+        }
+
+        $response->assertOk()
             ->assertJsonPath('user.email', $user->email);
     }
 
     public function test_owner_can_logout(): void
     {
-        $user = User::factory()->create(['password' => Hash::make('secret')]);
+        [$tenant, $user] = $this->setUpTenantMember();
+        $host = $this->tenantHosts[$tenant->id];
+        $loginUrl = 'http://'.$host.'/store/auth/login';
+        $logoutUrl = 'http://'.$host.'/store/auth/logout';
 
-        $this->post('/login', [
+        $this->post($loginUrl, [
             'email' => $user->email,
-            'password' => 'secret',
+            'password' => 'password',
         ]);
 
-        $this->post('/logout')->assertNoContent();
+        $this->post($logoutUrl)->assertNoContent();
     }
 
     public function test_owner_can_create_product_via_api(): void
@@ -270,14 +284,19 @@ class OwnerPanelTest extends TestCase
 
     public function test_user_can_register_via_session(): void
     {
-        $this->post('/register', [
-            'store_name' => 'Test Store',
-            'manager_first_name' => 'Test',
-            'manager_last_name' => 'User',
-            'email' => 'register@example.test',
-            'password' => 'StrongPass1!',
-            'password_confirmation' => 'StrongPass1!',
-        ])->assertOk()
+        $tenant = Tenant::factory()->create();
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $this->withHeaders(['Host' => $domain->host])
+            ->post('/store/register', [
+                'store_name' => 'Test Store',
+                'manager_first_name' => 'Test',
+                'manager_last_name' => 'User',
+                'email' => 'register@example.test',
+                'password' => 'StrongPass1!',
+                'password_confirmation' => 'StrongPass1!',
+            ])->assertOk()
             ->assertJsonPath('user.email', 'register@example.test');
 
         $this->assertDatabaseHas('users', ['email' => 'register@example.test']);
@@ -288,15 +307,18 @@ class OwnerPanelTest extends TestCase
 
     public function test_user_can_login_and_logout_via_session(): void
     {
-        $user = User::factory()->create(['password' => Hash::make('secret')]);
+        [$tenant, $user] = $this->setUpTenantMember();
+        $host = $this->tenantHosts[$tenant->id];
+        $loginUrl = 'http://'.$host.'/store/auth/login';
+        $logoutUrl = 'http://'.$host.'/store/auth/logout';
 
-        $this->post('/login', [
+        $this->post($loginUrl, [
             'email' => $user->email,
-            'password' => 'secret',
+            'password' => 'password',
         ])->assertOk()
             ->assertJsonPath('user.email', $user->email);
 
-        $this->post('/logout')->assertNoContent();
+        $this->post($logoutUrl)->assertNoContent();
     }
 
     public function test_user_can_request_password_reset(): void

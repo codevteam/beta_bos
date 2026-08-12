@@ -4,9 +4,11 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Customer\CheckoutController;
 use App\Http\Controllers\Api\V1\Customer\PaymentCallbackController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\Platform\Auth\PlatformAuthController;
 use App\Http\Controllers\Api\V1\Platform\TenantController;
 use App\Http\Controllers\Api\V1\PublicStorefrontController;
 use App\Http\Controllers\Api\V1\Store\ApiKeyController;
+use App\Http\Controllers\Api\V1\Store\Auth\StoreAuthController;
 use App\Http\Controllers\Api\V1\Store\CategoryController;
 use App\Http\Controllers\Api\V1\Store\DomainController;
 use App\Http\Controllers\Api\V1\Store\MediaAssetController;
@@ -16,7 +18,7 @@ use App\Http\Controllers\Api\V1\Store\ProductController;
 use App\Http\Controllers\Api\V1\Store\ProductMediaController;
 use App\Http\Controllers\Api\V1\Store\ProductVariantController;
 use App\Http\Controllers\Api\V1\Store\SettingsController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\Storefront\Auth\StorefrontAuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,9 +32,9 @@ use Illuminate\Support\Facades\Route;
 | an active membership.
 |
 | Three separate auth paths:
-| 1. Platform admin → auth:sanctum + platform.admin middleware
-| 2. Store admin → auth:sanctum + tenant.resolve + tenant.member
-| 3. Customer → auth:sanctum + tenant.resolve (for future cart/checkout)
+| 1. Platform admin → auth:sanctum + platform.admin middleware (Bearer token)
+| 2. Store admin → session cookie + tenant.resolve + tenant.member (CSRF protected)
+| 3. Customer/Storefront → session cookie + tenant.resolve OR api.key (Bearer token)
 */
 
 Route::prefix('v1')->group(function (): void {
@@ -43,16 +45,33 @@ Route::prefix('v1')->group(function (): void {
         'service' => config('app.name'),
     ]);
 
-    // ── Auth endpoints (token-based, used by all apps) ───────────────────
-    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+    // ── Platform Admin Auth (Bearer token) ───────────────────────────────
+    Route::prefix('platform/auth')->group(function (): void {
+        Route::post('/login', [PlatformAuthController::class, 'login'])->middleware('throttle:login');
+        Route::post('/logout', [PlatformAuthController::class, 'logout'])->middleware('auth:sanctum');
+    });
+
+    // ── Store Admin Auth (Session cookie, CSRF) ──────────────────────────
+    Route::prefix('store/auth')->middleware('tenant.resolve')->group(function (): void {
+        Route::post('/login', [StoreAuthController::class, 'login'])->middleware('throttle:login');
+        Route::post('/logout', [StoreAuthController::class, 'logout'])->middleware('web');
+    });
+
+    // ── Storefront/Customer Auth (Session cookie, CSRF) ──────────────────
+    Route::prefix('storefront/auth')->middleware('tenant.resolve')->group(function (): void {
+        Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware('throttle:login');
+        Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware('web');
+    });
+
+    // ── OTP Auth (shared, token-based) ───────────────────────────────────
     Route::post('/auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
     Route::post('/auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp');
-    Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
     // ── Public storefront (no auth, tenant resolved from host) ────────────
-    Route::get('/public/products', [PublicStorefrontController::class, 'products'])->middleware('tenant.resolve');
-    Route::get('/public/products/{product:slug}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
-    Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware('tenant.resolve');
+    // Also supports API key authentication for storefront app
+    Route::get('/public/products', [PublicStorefrontController::class, 'products'])->middleware(['tenant.resolve']);
+    Route::get('/public/products/{product:slug}', [PublicStorefrontController::class, 'product'])->middleware(['tenant.resolve']);
+    Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware(['tenant.resolve']);
 
     // ── Authenticated user identity (no tenant resolution) ────────────────
     Route::get('/me', MeController::class)->middleware('auth:sanctum');

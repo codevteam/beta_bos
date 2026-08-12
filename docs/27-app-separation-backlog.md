@@ -269,3 +269,77 @@ build command مستقل داشته باشند.
 4. `web.php` را به backend-only shell/SEO حداقلی یا حذف کامل routeهای UI برسان.
 5. auth، validation، localization و media contract را برای هر app جداگانه فعال کن.
 6. بعد از جداشدن هر app، tests و docs همان app را مستقل نگه دار.
+
+## بستهٔ تسک آماده برای ایجنت بعدی
+
+اول این کار را کامل کن، بعد ادامه بده و اصلاحات را اعمال کن. ترتیب فازها اجباری است:
+
+### Phase 3 — Auth separation
+
+- برای `platform-admin`، `store-admin` و `storefront` auth flow جدا تعریف کن.
+- اگر login/logout endpoint جدا لازم شد، همان‌جا اضافه کن.
+- policy و scope را طوری تنظیم کن که هر app فقط مسیرهای خودش را ببیند.
+- acceptance test:
+  - platform admin نتواند به مسیرهای store دسترسی بگیرد.
+  - store admin نتواند به مسیرهای platform دسترسی بگیرد.
+  - customer نتواند به مسیرهای مدیریتی دسترسی بگیرد.
+
+### Phase 4 — Localization contract enforcement
+
+- برای هر app bundle ترجمهٔ خودش را فعال کن.
+- هیچ label، placeholder، button یا validation hint فارسی hardcoded نداشته باش.
+- backend فقط `code`، `params` و `request_id` برگرداند.
+- acceptance test:
+  - هیچ string فارسی hardcoded در فرم‌ها و componentها باقی نماند.
+  - متن نهایی از translation key بیاید.
+
+### Phase 5 — Validation دوطرفه
+
+- validation سمت Vue را برای UX اضافه کن.
+- validation نهایی سمت Laravel را نگه دار.
+- contract خطا را بین frontend و backend هم‌معنا کن.
+- acceptance test:
+  - happy path
+  - frontend validation failure
+  - backend validation failure
+  - field mismatch
+
+### Phase 6 — Media lifecycle
+
+- upload، list، public delivery، signed delivery و preview را از API کامل کن.
+- بعد از upload باید URL یا signed URL قابل مصرف برگردد.
+- UI نباید storage path خام را render کند.
+- acceptance test:
+  - upload success
+  - upload invalid/oversize
+  - preview URL presence
+  - public media visibility
+  - private media signed delivery
+
+### Phase 7 — Page errors collection
+
+- route mismatch، auth mismatch، API mismatch و media mismatch را جدا بررسی کن.
+- هر صفحهٔ fail‌شده را به app درست خودش منتقل کن.
+- acceptance test:
+  - smoke test برای هر app
+  - 404/401/403/validation handling
+  - tenant isolation
+
+### دستور اجرایی برای ایجنت کد نویس
+
+ابتدا phase فعلی را تمام کن، بعد به phase بعدی برو و در پایان اصلاحات و هم‌راستاسازی docs را انجام بده. هیچ مرحله‌ای را جا ننداز:
+
+1. phase فعلی را با acceptance test سبز ببند.
+2. فقط بعد از سبزشدن، phase بعدی را شروع کن.
+3. هر secret، token، credential یا storage path خام را از frontend bundle و response عمومی دور نگه دار.
+4. اگر برای هر app login endpoint جدا لازم شد، auth flow را قاطی نکن و همان‌جا جداش کن.
+5. بعد از هر phase، docs/22-mvp-handoff.md، docs/24-code-review-actions.md و prompts/README.md را با وضعیت واقعی به‌روزرسانی کن.
+
+### تسک فوری بعدی
+
+1. `webAuth` هر app را از `baseURL: '/'` خارج کن و به مقدار قابل تنظیم برای backend auth origin وصل کن.
+2. `StorefrontAuthController` را tenant-aware کن تا login مشتری/فروشگاه فقط برای tenant host فعلی معتبر باشد.
+3. برای این دو تغییر acceptance test اضافه کن:
+   - login/logout باید روی origin درست کار کند.
+   - storefront auth نباید روی tenant اشتباه یا بدون context موفق شود.
+4. بعد از fix، docs/22-mvp-handoff.md و docs/24-code-review-actions.md را به وضعیت واقعی برگردان.

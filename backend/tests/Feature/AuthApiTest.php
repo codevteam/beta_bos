@@ -21,19 +21,22 @@ class AuthApiTest extends TestCase
 
     public function test_active_user_can_login_and_revoke_their_token(): void
     {
-        $user = User::factory()->create(['password' => Hash::make('correct-password')]);
+        $user = User::factory()->create([
+            'password' => Hash::make('correct-password'),
+            'is_platform_admin' => true,
+        ]);
 
-        $login = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'correct-password'])
+        $login = $this->postJson('/api/v1/platform/auth/login', ['email' => $user->email, 'password' => 'correct-password'])
             ->assertOk()
             ->assertJsonPath('token_type', 'Bearer');
 
-        $this->postJson('/api/v1/auth/logout', [], ['Authorization' => 'Bearer '.$login->json('token')])
+        $this->postJson('/api/v1/platform/auth/logout', [], ['Authorization' => 'Bearer '.$login->json('token')])
             ->assertNoContent();
     }
 
     public function test_login_does_not_reveal_whether_an_account_exists(): void
     {
-        $this->postJson('/api/v1/auth/login', ['email' => 'unknown@example.test', 'password' => 'wrong-password'])
+        $this->postJson('/api/v1/platform/auth/login', ['email' => 'unknown@example.test', 'password' => 'wrong-password'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     }

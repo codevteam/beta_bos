@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
             port: 5175,
             proxy: {
                 '/api': { target: proxyTarget, changeOrigin: true },
+                '/sanctum': { target: proxyTarget, changeOrigin: true },
+                '/storefront/auth': { target: proxyTarget, changeOrigin: true },
             },
         },
     };
