@@ -26,7 +26,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/ApiKeysView.vue'),
         meta: { requiresAuth: true },
     },
-    { path: '/:pathMatch(.*)*', redirect: '/products' },
+    { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 
 export const router = createRouter({

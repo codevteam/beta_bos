@@ -19,6 +19,7 @@ export interface ProductMedia {
     visibility: string;
     status: string;
     sort_order: number;
+    preview_url: string;
 }
 
 export interface Product {

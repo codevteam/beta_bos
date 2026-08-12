@@ -1,11 +1,11 @@
 # دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **یادداشت اجرایی:** وضعیت جاری پروژه اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation و Phase 4 localization contract تکمیل شده‌اند. فازهای بعدی به‌ترتیب: validation دوطرفه، media lifecycle و page-errors collection.
+> **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract و Phase 5 validation دوطرفه تکمیل شده‌اند. فازهای بعدی به‌ترتیب: media lifecycle و page-errors collection.
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۲:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 (اتمی‌سازی upload/media و rollback audit) با proof واقعی بسته شد. سه app frontend độc lập در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin`، `storefront`. Phase 1 (storefront عمومی read-only) در حال توسعه است؛ Phase 2 (پنل مالک) قبلاً accepted؛ Phase 3 (auth separation) تکمیل و تأییدشده. اجرای کامل `artisan test` اکنون **۲۰۶ پاس** است (شامل ۲۵ تست `AppSeparationAcceptanceTest`). `pint --test` نیز سبز است. backend UI (Blade/Vue panel) حذف شده و backend فقط API-only باقی مانده.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۲:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3، Phase 4 و Phase 5 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۱۲ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۱۲  
-**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ CR-014/CR-015 و CR-016 بسته شدند؛ Catalog تأیید شده، پنل مالک accepted؛ storefront عمومی read-only (Vue 3 در `apps/storefront/`) در حال توسعه.
+**وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only در حال توسعه است و گام فعال فعلی Phase 6 یعنی media lifecycle است.
 
 ## هدف غیرقابل‌مذاکره
 
@@ -20,14 +20,13 @@
 ### آماده و تست‌شده
 
 - Identity، Sanctum، OTP و rate limit پایه.
-- **Auth separation کامل: سه مسیر auth جدا (platform-admin، store-admin، storefront) با endpoints مخصوص هر app.**
+- Auth separation کامل: سه مسیر auth جدا برای platform-admin، store-admin و storefront.
 - Tenant، دامنه، نقش‌ها، تنظیمات فروشگاه، audit و tenant isolation.
 - activity event/hash chain و Ed25519 integrity signer پایه.
-- Catalog API، media delivery، tenant isolation، atomicity (CR-008).
-- سه app frontend مستقل: `platform-admin` (GET/POST `/platform/tenants`)، `store-admin` (product CRUD, variants, media)، `storefront` (public read-only).
-- ۲۰۱ تست backend، Pint سبز.
+- Catalog API، media delivery، tenant isolation و atomicity.
+- سه app frontend مستقل: `platform-admin`، `store-admin` و `storefront`.
 
-### Phase 1 — Storefront عمومی read-only (P0) — **در حال توسعه**
+### Phase 1 — Storefront عمومی read-only (P0) — پذیرفته‌شده
 
 **هدف:** مشتری محصول منتشرشده را در دامنهٔ فروشگاه و روی موبایل ببیند.
 
@@ -37,41 +36,45 @@
 - Vue 3 + TypeScript + Vite در `apps/storefront/` (CSR، same-origin deploy).
 - صفحات: home، products list، product detail، categories list.
 - SEO پایه: `sitemap.xml`، `robots.txt` (backend-served).
-- تست‌های acceptance: `CatalogAcceptanceTest` (۶ سناریو)، `AppSeparationAcceptanceTest` (۱۳ سناریو).
 
-**شرط پایان Phase 1:** مشتری ناشناس فقط محصولات active همان tenant را می‌بیند؛ تمام acceptance tests سبزند.
-
-### Phase 2 — پنل حداقلی مالک (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۱۱)**
+### Phase 2 — پنل حداقلی مالک (P0) — پذیرفته‌شده
 
 **هدف:** مالک بدون API client محصول را مدیریت کند.
 
 - Vue 3 + TypeScript + Vite در `apps/store-admin/` (SPA تحت `/panel/`).
 - Sanctum session cookie + CSRF.
 - کامپوننت‌ها: Login/Register، Product list/form، Variant CRUD، Media upload/list/detach/reorder، Publish.
-- تست‌های backend: `OwnerPanelTest` (۱۷ سناریو شامل login/logout، CRUD محصول، variant، media، publish، RBAC، tenant isolation، مدیریت سفارش list/view/cancel).
 
-### Phase 3 — Auth Separation (P0) — **تکمیل و تأییدشده (۲۰۲۶-۰۸-۱۲)**
+### Phase 3 — Auth Separation (P0) — تکمیل‌شده
 
 **هدف:** سه مسیر auth جدا برای platform-admin، store-admin و storefront.
 
-- Platform admin auth: `/api/v1/platform/auth/login`، `/api/v1/platform/auth/logout` (Bearer token + platform.admin middleware)
-- Store admin auth: `/store/auth/login`، `/store/auth/logout`، `/store/register` (Session cookie + CSRF + tenant.resolve + tenant.member)
-- Storefront/Customer auth: `/storefront/auth/login`، `/storefront/auth/logout` (Session cookie + CSRF + tenant.resolve؛ login فقط برای user با عضویت فعال در همان tenant host معتبر است)
+- Platform admin auth: `/api/v1/platform/auth/login`، `/api/v1/platform/auth/logout`
+- Store admin auth: `/store/auth/login`، `/store/auth/logout`، `/store/register`
+- Storefront/Customer auth: `/storefront/auth/login`، `/storefront/auth/logout`
 - OTP auth مشترک: `/api/v1/auth/otp/request`، `/api/v1/auth/otp/verify`
 - API key authentication برای storefront: middleware `api.key` با scopes
-- تست‌های acceptance: `AppSeparationAcceptanceTest` (۲۹ سناریو) — platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد، و login/logout فقط روی tenant host درست کار کند (بدون context → 404؛ tenant اشتباه/بدون عضویت → 422).
 
-### Phase 5 — Validation دوطرفه (P0) — **مرحلهٔ بعدی**
+### Phase 4 — Validation دوطرفه (P0) — تکمیل‌شده
 
-validation سمت Vue برای UX و validation نهایی سمت Laravel برای صحت. error contract باید هم‌معنا بماند؛ هیچ فرم جدیدی بدون دو لایه validation merge نشود.
+validation سمت Vue برای UX و validation نهایی سمت Laravel برای صحت.
 
-**تست‌های پذیرش Phase 5:**
+**تست‌های پذیرش Phase 4:**
 - happy path
 - frontend validation failure
 - backend validation failure
 - field mismatch
 
-### Phase 6 — Media lifecycle (P0) — **بعد از Phase 5**
+### Phase 5 — Localization Contract (P0) — تکمیل‌شده
+
+هر app bundle ترجمهٔ خودش را دارد و UI فقط از keyهای ترجمه استفاده می‌کند.
+
+**تست‌های پذیرش Phase 5:**
+- no hardcoded Persian in forms
+- translation key lookup
+- backend returns code/params/request_id
+
+### Phase 6 — Media Lifecycle (P0) — مرحلهٔ فعال
 
 upload، list، public delivery، signed delivery و preview باید کامل شوند؛ UI نباید storage path خام را render کند.
 
@@ -82,9 +85,7 @@ upload، list، public delivery، signed delivery و preview باید کامل �
 - public media visibility
 - private media signed delivery
 
-### Phase 7 — Page errors collection (P1)
-
-### Phase 5 — عملیات پایلوت (P1)
+### Phase 7 — Page Errors Collection (P1)
 
 route mismatch، auth mismatch، API mismatch و media mismatch باید جدا ثبت و به app درست نسبت داده شوند.
 
@@ -92,6 +93,7 @@ route mismatch، auth mismatch، API mismatch و media mismatch باید جدا 
 - smoke test برای هر app
 - 404/401/403/validation handling
 - tenant isolation
+- field mismatch
 
 ## قواعد اجباری برای همهٔ ایجنت‌ها
 
@@ -105,27 +107,15 @@ route mismatch، auth mismatch، API mismatch و media mismatch باید جدا 
 8. تصمیم‌های پایدار جدید را در `18-decisions.md` ثبت کن.
 9. secret، token، credentials، storage key خصوصی یا PII را در log، audit یا response برنگردان.
 
-## معماری Appها (docs/26-architecture-contract.md)
+## معماری Appها
 
 1. `backend` فقط API و منطق دامنه، tenant، auth، فایل، audit و delivery.
-2. `apps/platform-admin` — Vue 3 app مستقل برای مدیریت کل (auth: platform admin).
-3. `apps/store-admin` — Vue 3 app مستقل برای مدیریت فروشگاه (auth: store admin).
-4. `apps/storefront` — Vue 3 app مستقل و read-only/customer-facing (auth: customer).
+2. `apps/platform-admin` — Vue 3 app مستقل برای مدیریت کل.
+3. `apps/store-admin` — Vue 3 app مستقل برای مدیریت فروشگاه.
+4. `apps/storefront` — Vue 3 app مستقل و read-only/customer-facing.
 
 **قوانین:**
 - هیچ appای به Blade وابسته نباشد.
 - هر app فقط از API عمومی/privileged خودش تغذیه شود.
 - deployment می‌تواند same-domain باشد، اما ارتباط API-only است.
 - هر app build، env، routing و release مستقل دارد.
-- backend نباید UI state نگه دارد.
-
-## تصمیم‌های لازم از مالک محصول
-
-- درگاه پرداخت و credential sandbox/production.
-- provider پیامک و متن پیام‌های تراکنشی.
-- ارسال MVP: توصیهٔ مدیریتی «رایگان یا نرخ ثابت» برای پایلوت اول.
-- دامنهٔ پایه، hostname پنل و روش DNS/TLS.
-- فروشگاه و محصولات واقعی پایلوت.
-
-
-

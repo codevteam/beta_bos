@@ -147,6 +147,7 @@ class PublicStorefrontController extends Controller
                 'original_name' => $media->original_name,
                 'mime_type' => $media->mime_type,
                 'visibility' => $media->visibility,
+                'preview_url' => url('/api/v1/media/'.$media->id),
             ])->values(),
         ];
     }

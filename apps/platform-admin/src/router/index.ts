@@ -9,7 +9,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/TenantsView.vue'),
         meta: { requiresAuth: true },
     },
-    { path: '/:pathMatch(.*)*', redirect: '/tenants' },
+    { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 
 export const router = createRouter({

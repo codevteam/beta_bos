@@ -102,7 +102,7 @@ onMounted(() => {
                     <div class="aspect-square bg-gray-100 relative overflow-hidden">
                         <img
                             v-if="product.media.length > 0"
-                            :src="`/api/v1/media/${product.media[0].id}`"
+                            :src="product.media[0].preview_url"
                             :alt="product.name"
                             class="w-full h-full object-cover"
                         />

@@ -52,4 +52,13 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'auth.invalid_credentials': () => 'Invalid credentials.',
     'server.error': () => 'Something went wrong. Please try again.',
     'rate_limited': () => 'Too many requests. Please wait a moment.',
+    'common.back': () => 'Go back',
+    'error.page_not_found': () => 'Page not found.',
+    'error.page_not_found_detail': () => 'The page you are looking for does not exist.',
+    'error.unauthorized': () => 'Authorization required.',
+    'error.unauthorized_detail': () => 'Please sign in to access this page.',
+    'error.forbidden': () => 'Access denied.',
+    'error.forbidden_detail': () => 'You do not have permission to access this page.',
+    'error.server_error': () => 'Server error.',
+    'error.server_error_detail': () => 'A server error occurred. Please try again later.',
 };

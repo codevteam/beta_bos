@@ -366,4 +366,41 @@ class ProductMediaApiTest extends TestCase
 
         $this->tenantRequest('get', $url, token: null, host: $tenant->slug.'.beta-bos.test')->assertForbidden();
     }
+
+    public function test_public_media_response_contains_preview_url(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
+
+        $file = UploadedFile::fake()->image('preview.jpg');
+        $response = $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/media', ['file' => $file, 'visibility' => 'public'], $token);
+
+        $response->assertCreated()
+            ->assertJsonStructure([
+                'id',
+                'uuid',
+                'original_name',
+                'mime_type',
+                'size',
+                'visibility',
+                'status',
+                'sort_order',
+                'preview_url',
+            ])
+            ->assertJsonPath('preview_url', url('/api/v1/media/'.$response->json('id')));
+    }
+
+    public function test_private_media_response_has_null_preview_url(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
+
+        $file = UploadedFile::fake()->image('private-preview.jpg');
+        $response = $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/media', ['file' => $file, 'visibility' => 'private'], $token);
+
+        $response->assertCreated()
+            ->assertJsonPath('preview_url', null);
+    }
 }

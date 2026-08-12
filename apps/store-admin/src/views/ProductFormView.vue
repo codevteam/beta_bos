@@ -496,10 +496,14 @@ onMounted(() => {
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div v-for="(asset, index) in media" :key="asset.id" class="border border-gray-200 rounded p-2">
                     <img
-                        :src="`/api/v1/media/${asset.id}`"
+                        v-if="asset.preview_url"
+                        :src="asset.preview_url"
                         :alt="asset.original_name"
                         class="w-full h-24 object-cover rounded"
                     />
+                    <div v-else class="w-full h-24 flex items-center justify-center text-gray-400 text-xs text-center px-2">
+                        {{ t('product.form.private_media') }}
+                    </div>
                     <p class="text-xs text-gray-500 mt-1 truncate">{{ asset.original_name }}</p>
                     <div class="flex items-center justify-between mt-1">
                         <div class="flex gap-1">

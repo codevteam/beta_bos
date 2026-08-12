@@ -63,7 +63,7 @@ onMounted(load);
                     <div class="aspect-square bg-gray-100 rounded-lg overflow-hidden">
                         <img
                             v-if="product.media.length > 0"
-                            :src="`/api/v1/media/${product.media[0].id}`"
+                            :src="product.media[0].preview_url"
                             :alt="product.name"
                             class="w-full h-full object-cover"
                         />
@@ -77,7 +77,7 @@ onMounted(load);
                             :key="media.id"
                             :class="['w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-colors', index === 0 ? 'border-blue-500' : 'border-transparent hover:border-gray-300']"
                         >
-                            <img :src="`/api/v1/media/${media.id}`" :alt="media.original_name" class="w-full h-full object-cover" />
+                            <img :src="media.preview_url" :alt="media.original_name" class="w-full h-full object-cover" />
                         </button>
                     </div>
                 </div>

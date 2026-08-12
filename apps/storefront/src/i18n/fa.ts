@@ -53,4 +53,13 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'auth.invalid_credentials': () => 'ایمیل یا رمز عبور نامعتبر است.',
     'fields.email': () => 'ایمیل',
     'fields.password': () => 'رمز عبور',
+    'common.back': () => 'بازگشت',
+    'error.page_not_found': () => 'صفحه پیدا نشد.',
+    'error.page_not_found_detail': () => 'صفحه‌ای که به دنبال آن هستید وجود ندارد.',
+    'error.unauthorized': () => 'دسترسی نیاز به ورود دارد.',
+    'error.unauthorized_detail': () => 'لطفاً ابتدا وارد شوید.',
+    'error.forbidden': () => 'دسترسی غیرمجاز.',
+    'error.forbidden_detail': () => 'شما اجازه دسترسی به این صفحه را ندارید.',
+    'error.server_error': () => 'خطای سرور.',
+    'error.server_error_detail': () => 'خطایی در سرور رخ داده است. لطفاً بعداً تلاش کنید.',
 };

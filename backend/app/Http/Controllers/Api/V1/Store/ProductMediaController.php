@@ -155,6 +155,7 @@ class ProductMediaController extends Controller
             'visibility' => $asset->visibility,
             'status' => $asset->status,
             'sort_order' => $asset->pivot->sort_order ?? 0,
+            'preview_url' => $asset->visibility === 'public' ? url('/api/v1/media/'.$asset->id) : null,
         ];
     }
 }

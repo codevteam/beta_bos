@@ -7,7 +7,7 @@ const routes: RouteRecordRaw[] = [
     { path: '/products/:slug', component: () => import('../views/ProductDetailView.vue'), props: true },
     { path: '/categories', component: () => import('../views/CategoriesView.vue') },
     { path: '/categories/:slug', component: () => import('../views/CategoryProductsView.vue'), props: true },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 
 export const router = createRouter({
