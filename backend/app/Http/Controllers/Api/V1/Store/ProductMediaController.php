@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Store;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\MediaReorderRequest;
+use App\Http\Requests\MediaStoreRequest;
 use App\Models\MediaAsset;
 use App\Models\Product;
 use App\Models\ProductMedia;
@@ -30,17 +32,14 @@ class ProductMediaController extends Controller
         return response()->json(['media' => $media]);
     }
 
-    public function store(Request $request, Product $product): JsonResponse
+    public function store(MediaStoreRequest $request, Product $product): JsonResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'max:5120'],
-            'visibility' => ['nullable', 'string', 'in:public,private'],
-        ]);
+        $validated = $request->validated();
 
         try {
             $metadata = $this->mediaStorage->prepareUpload(
-                $request->file('file'),
-                $request->input('visibility', 'public'),
+                $validated['file'],
+                $validated['visibility'] ?? 'public',
             );
 
             $asset = DB::transaction(function () use ($product, $metadata, $request): MediaAsset {
@@ -116,12 +115,9 @@ class ProductMediaController extends Controller
         return response()->json(['status' => 'detached']);
     }
 
-    public function reorder(Request $request, Product $product): JsonResponse
+    public function reorder(MediaReorderRequest $request, Product $product): JsonResponse
     {
-        $data = $request->validate([
-            'media_asset_ids' => ['required', 'array', 'min:1'],
-            'media_asset_ids.*' => ['integer'],
-        ]);
+        $data = $request->validated();
 
         DB::transaction(function () use ($product, $data, $request): void {
             try {

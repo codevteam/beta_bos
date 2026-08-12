@@ -6,6 +6,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'auth.login.submit': () => 'ورود',
     'auth.login.loading': () => 'در حال ورود...',
     'auth.login.error.check_form': () => 'لطفاً خطاهای فرم را بررسی کنید.',
+    'auth.login.error.email_required': () => 'وارد کردن ایمیل الزامی است.',
+    'auth.login.error.email_invalid': () => 'آدرس ایمیل معتبر نیست.',
+    'auth.login.error.password_required': () => 'وارد کردن رمز عبور الزامی است.',
     'auth.logout': () => 'خروج',
 
     'fields.email': () => 'ایمیل',
@@ -39,6 +42,10 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'status.inactive': () => 'غیرفعال',
     'status.suspended': () => 'مسدود',
     'status.pending': () => 'در انتظار',
+
+    'validation.required': () => 'وارد کردن این فیلد الزامی است.',
+    'validation.email': () => 'آدرس ایمیل معتبر نیست.',
+    'validation.regex': () => 'قالب فیلد معتبر نیست.',
 
     'auth.unauthorized': () => 'لطفاً ابتدا وارد شوید.',
     'auth.access_denied': () => 'شما دسترسی لازم برای این عملیات را ندارید.',

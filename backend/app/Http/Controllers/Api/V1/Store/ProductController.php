@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Api\V1\Store;
 
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProductStoreRequest;
+use App\Http\Requests\ProductUpdateRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
@@ -29,10 +30,10 @@ class ProductController extends Controller
         return response()->json(['products' => $products]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(ProductStoreRequest $request): JsonResponse
     {
         $tenantId = $request->attributes->get('currentMembership')->tenant_id;
-        $data = $this->validateProductPayload($request, $tenantId);
+        $data = $request->validated();
 
         if (isset($data['category_id'])) {
             $this->assertCategoryInTenant($data['category_id']);
@@ -74,10 +75,10 @@ class ProductController extends Controller
         return response()->json($this->serializeProduct($product->load(['variants', 'mediaAssets'])));
     }
 
-    public function update(Request $request, Product $product): JsonResponse
+    public function update(ProductUpdateRequest $request, Product $product): JsonResponse
     {
         $tenantId = $request->attributes->get('currentMembership')->tenant_id;
-        $data = $this->validateProductPayload($request, $tenantId, $product);
+        $data = $request->validated();
 
         if (array_key_exists('category_id', $data) && $data['category_id'] !== null) {
             $this->assertCategoryInTenant($data['category_id']);
@@ -105,24 +106,6 @@ class ProductController extends Controller
         });
 
         return response()->json($this->serializeProduct($product->load(['variants', 'mediaAssets'])));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validateProductPayload(Request $request, int $tenantId, ?Product $product = null): array
-    {
-        return $request->validate([
-            'name' => [$product ? 'sometimes' : 'required', 'string', 'max:255'],
-            'slug' => [
-                'sometimes', 'string', 'max:255',
-                Rule::unique('products', 'slug')->where('tenant_id', $tenantId)->ignore($product?->id),
-            ],
-            'description' => ['nullable', 'string'],
-            'category_id' => ['nullable', 'integer'],
-            'sort_order' => ['sometimes', 'integer', 'min:0'],
-            'status' => ['sometimes', 'string', Rule::in(array_column(ProductStatus::cases(), 'value'))],
-        ]);
     }
 
     private function assertCategoryInTenant(int $categoryId): void

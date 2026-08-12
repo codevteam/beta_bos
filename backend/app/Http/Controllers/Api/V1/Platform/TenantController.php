@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Platform;
 
 use App\Enums\MembershipRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\TenantStoreRequest;
 use App\Models\Domain;
 use App\Models\Store;
 use App\Models\Tenant;
@@ -44,16 +45,9 @@ class TenantController extends Controller
      * This is the only way tenants are created in MVP (no self-service).
      * The owner user must already exist; if not, 422 is returned.
      */
-    public function store(Request $request): JsonResponse
+    public function store(TenantStoreRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'slug' => ['required', 'string', 'alpha_dash', 'max:50', 'unique:tenants'],
-            'name' => ['required', 'string', 'max:200'],
-            'owner_email' => ['required', 'email', 'exists:users,email'],
-            'store_name' => ['required', 'string', 'max:200'],
-            'timezone' => ['nullable', 'string', 'max:50'],
-            'locale' => ['nullable', 'string', 'max:10'],
-        ]);
+        $data = $request->validated();
 
         $baseDomain = config('tenancy.base_domain');
         if ($baseDomain === null) {

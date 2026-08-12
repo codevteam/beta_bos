@@ -10,9 +10,26 @@ const router = useRouter();
 const email = ref('');
 const password = ref('');
 const formError = ref('');
+const fieldErrors = ref<Record<string, string>>({});
 const loading = ref(false);
 
+function validateForm(): boolean {
+    fieldErrors.value = {};
+    if (!email.value.trim()) {
+        fieldErrors.value.email = 'auth.login.error.email_required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+        fieldErrors.value.email = 'auth.login.error.email_invalid';
+    }
+    if (!password.value) {
+        fieldErrors.value.password = 'auth.login.error.password_required';
+    }
+    return Object.keys(fieldErrors.value).length === 0;
+}
+
 async function submit(): Promise<void> {
+    if (!validateForm()) {
+        return;
+    }
     loading.value = true;
     formError.value = '';
 
@@ -21,9 +38,9 @@ async function submit(): Promise<void> {
         const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
         await router.push(redirect);
     } catch (error) {
-        const fieldErrors = validationErrors(error);
-        if (Object.keys(fieldErrors).length > 0) {
-            formError.value = 'auth.invalid_credentials';
+        const errors = validationErrors(error);
+        if (Object.keys(errors).length > 0) {
+            fieldErrors.value = errors;
         } else {
             formError.value = serverErrorMessage(error);
         }
@@ -58,6 +75,7 @@ async function handleLogout(): Promise<void> {
                     autocomplete="email"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
+                <p v-if="fieldErrors.email" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.email) }}</p>
             </div>
 
             <div class="mb-4">
@@ -71,6 +89,7 @@ async function handleLogout(): Promise<void> {
                     autocomplete="current-password"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
+                <p v-if="fieldErrors.password" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.password) }}</p>
             </div>
 
             <p v-if="formError" class="text-red-600 text-sm mb-3">

@@ -1,11 +1,11 @@
-﻿# دستور کار مدیر پروژه برای توسعهٔ MVP
+# دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **یادداشت اجرایی:** وضعیت جاری پروژه اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. فازهای بعدی به‌ترتیب: localization contract، validation دوطرفه، media lifecycle و page-errors collection.
+> **یادداشت اجرایی:** وضعیت جاری پروژه اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation و Phase 4 localization contract تکمیل شده‌اند. فازهای بعدی به‌ترتیب: validation دوطرفه، media lifecycle و page-errors collection.
 
 > **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۲:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 (اتمی‌سازی upload/media و rollback audit) با proof واقعی بسته شد. سه app frontend độc lập در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin`، `storefront`. Phase 1 (storefront عمومی read-only) در حال توسعه است؛ Phase 2 (پنل مالک) قبلاً accepted؛ Phase 3 (auth separation) تکمیل و تأییدشده. اجرای کامل `artisan test` اکنون **۲۰۶ پاس** است (شامل ۲۵ تست `AppSeparationAcceptanceTest`). `pint --test` نیز سبز است. backend UI (Blade/Vue panel) حذف شده و backend فقط API-only باقی مانده.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۱۲  
-**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ CR-014/CR-015 (auth separation) بسته شد؛ Catalog تأیید شده، پنل مالک accepted؛ storefront عمومی read-only (Vue 3 در `apps/storefront/`) در حال توسعه.
+**وضعیت:** CR-004 تا CR-008 بسته‌اند؛ CR-014/CR-015 و CR-016 بسته شدند؛ Catalog تأیید شده، پنل مالک accepted؛ storefront عمومی read-only (Vue 3 در `apps/storefront/`) در حال توسعه.
 
 ## هدف غیرقابل‌مذاکره
 
@@ -61,13 +61,37 @@
 - API key authentication برای storefront: middleware `api.key` با scopes
 - تست‌های acceptance: `AppSeparationAcceptanceTest` (۲۹ سناریو) — platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد، و login/logout فقط روی tenant host درست کار کند (بدون context → 404؛ tenant اشتباه/بدون عضویت → 422).
 
-### Phase 4 — سفارش و پرداخت (P0) — **پس از پذیرش Phase 1**
+### Phase 5 — Validation دوطرفه (P0) — **مرحلهٔ بعدی**
 
-فقط پس از انتخاب درگاه، sandbox و سیاست ارسال؛ snapshot قیمت، idempotency، callback امضاشده و جلوگیری از oversell.
+validation سمت Vue برای UX و validation نهایی سمت Laravel برای صحت. error contract باید هم‌معنا بماند؛ هیچ فرم جدیدی بدون دو لایه validation merge نشود.
+
+**تست‌های پذیرش Phase 5:**
+- happy path
+- frontend validation failure
+- backend validation failure
+- field mismatch
+
+### Phase 6 — Media lifecycle (P0) — **بعد از Phase 5**
+
+upload، list، public delivery، signed delivery و preview باید کامل شوند؛ UI نباید storage path خام را render کند.
+
+**تست‌های پذیرش Phase 6:**
+- upload success
+- upload invalid/oversize
+- preview URL presence
+- public media visibility
+- private media signed delivery
+
+### Phase 7 — Page errors collection (P1)
 
 ### Phase 5 — عملیات پایلوت (P1)
 
-پنل سفارش، export/delete، TLS، backup/runbook و بستن CRهای باقی‌مانده.
+route mismatch، auth mismatch، API mismatch و media mismatch باید جدا ثبت و به app درست نسبت داده شوند.
+
+**تست‌های پذیرش Phase 7:**
+- smoke test برای هر app
+- 404/401/403/validation handling
+- tenant isolation
 
 ## قواعد اجباری برای همهٔ ایجنت‌ها
 

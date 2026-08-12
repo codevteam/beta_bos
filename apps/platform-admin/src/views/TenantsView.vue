@@ -19,6 +19,27 @@ const createError = ref('');
 const createSuccess = ref('');
 const fieldErrors = ref<Record<string, string>>({});
 
+function validateTenant(): boolean {
+    fieldErrors.value = {};
+    if (!name.value.trim()) {
+        fieldErrors.value.name = 'validation.required';
+    }
+    if (!slug.value.trim()) {
+        fieldErrors.value.slug = 'validation.required';
+    } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.value.trim())) {
+        fieldErrors.value.slug = 'validation.regex';
+    }
+    if (!storeName.value.trim()) {
+        fieldErrors.value.store_name = 'validation.required';
+    }
+    if (!ownerEmail.value.trim()) {
+        fieldErrors.value.owner_email = 'validation.required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.value.trim())) {
+        fieldErrors.value.owner_email = 'validation.email';
+    }
+    return Object.keys(fieldErrors.value).length === 0;
+}
+
 async function load(): Promise<void> {
     loading.value = true;
     listError.value = '';
@@ -37,6 +58,11 @@ async function create(): Promise<void> {
     createError.value = '';
     createSuccess.value = '';
     fieldErrors.value = {};
+
+    if (!validateTenant()) {
+        creating.value = false;
+        return;
+    }
 
     const payload: TenantPayload = {
         slug: slug.value,

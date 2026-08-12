@@ -25,6 +25,7 @@ const newKey = ref('');
 const name = ref('');
 const scopes = ref<string[]>(['public_read', 'catalog_read']);
 const expiresAt = ref('');
+const fieldErrors = ref<Record<string, string>>({});
 
 const availableScopes = [
     'public_read',
@@ -54,6 +55,13 @@ async function create(): Promise<void> {
     createError.value = '';
     createSuccess.value = '';
     newKey.value = '';
+    fieldErrors.value = {};
+
+    if (!name.value.trim()) {
+        fieldErrors.value.name = 'validation.required';
+        creating.value = false;
+        return;
+    }
 
     try {
         const response = await api.post<{ api_key: ApiKey & { key: string } }>('/store/api-keys', {
@@ -189,6 +197,7 @@ onMounted(load);
                             type="text"
                             class="w-full border border-gray-300 rounded px-3 py-2"
                         />
+                        <p v-if="fieldErrors.name" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.name) }}</p>
                     </div>
 
                     <div>

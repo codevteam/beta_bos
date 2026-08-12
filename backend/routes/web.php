@@ -4,6 +4,8 @@ use App\Enums\MembershipRole;
 use App\Http\Controllers\Api\V1\Store\Auth\StoreAuthController;
 use App\Http\Controllers\Api\V1\Storefront\Auth\StorefrontAuthController;
 use App\Http\Controllers\StorefrontController;
+use App\Http\Requests\PlatformLoginRequest;
+use App\Http\Requests\StoreRegisterRequest;
 use App\Models\Domain;
 use App\Models\Store;
 use App\Models\Tenant;
@@ -24,29 +26,8 @@ Route::get('/sanctum/csrf-cookie', function (): Response {
 });
 
 // ── Store Admin Registration (creates store + owner) ──────────────────────
-Route::post('/store/register', function (Request $request): JsonResponse {
-    $passwordRules = ['required', 'string', 'min:'.config('password.min_length'), 'confirmed'];
-
-    if (config('password.require_uppercase')) {
-        $passwordRules[] = 'regex:/[A-Z]/';
-    }
-    if (config('password.require_lowercase')) {
-        $passwordRules[] = 'regex:/[a-z]/';
-    }
-    if (config('password.require_numbers')) {
-        $passwordRules[] = 'regex:/[0-9]/';
-    }
-    if (config('password.require_special_characters')) {
-        $passwordRules[] = 'regex:/[^A-Za-z0-9]/';
-    }
-
-    $data = $request->validate([
-        'store_name' => ['required', 'string', 'max:255'],
-        'manager_first_name' => ['required', 'string', 'max:255'],
-        'manager_last_name' => ['required', 'string', 'max:255'],
-        'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-        'password' => $passwordRules,
-    ]);
+Route::post('/store/register', function (StoreRegisterRequest $request): JsonResponse {
+    $data = $request->validated();
 
     $managerName = trim($data['manager_first_name'].' '.$data['manager_last_name']);
 
@@ -104,11 +85,8 @@ Route::prefix('store/auth')->middleware('web')->group(function (): void {
 
 // ── Platform Admin Auth (Session cookie, CSRF) ────────────────────────────
 Route::prefix('platform/auth')->middleware('web')->group(function (): void {
-    Route::post('/login', function (Request $request): JsonResponse {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
+    Route::post('/login', function (PlatformLoginRequest $request): JsonResponse {
+        $data = $request->validated();
 
         if (! Auth::attempt([
             'email' => mb_strtolower($data['email']),

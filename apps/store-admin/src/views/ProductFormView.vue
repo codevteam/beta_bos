@@ -36,10 +36,36 @@ const loading = ref(isEdit.value);
 const saving = ref(false);
 const formError = ref('');
 const fieldErrors = ref<Record<string, string>>({});
+const variantFieldErrors = ref<Record<string, string>>({});
 const variantError = ref('');
 const uploadError = ref('');
 const uploading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
+
+function validateProduct(): boolean {
+    fieldErrors.value = {};
+    if (!name.value.trim()) {
+        fieldErrors.value.name = 'validation.required';
+    }
+    if (slug.value && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.value)) {
+        fieldErrors.value.slug = 'validation.regex';
+    }
+    return Object.keys(fieldErrors.value).length === 0;
+}
+
+function validateVariant(row: VariantRow): boolean {
+    variantFieldErrors.value = {};
+    if (!row.sku.trim()) {
+        variantFieldErrors.value.sku = 'validation.required';
+    }
+    if (row.price === '' || Number(row.price) < 0) {
+        variantFieldErrors.value.price = 'validation.numeric';
+    }
+    if (row.compare_at_price !== '' && Number(row.compare_at_price) < 0) {
+        variantFieldErrors.value.compare_at_price = 'validation.numeric';
+    }
+    return Object.keys(variantFieldErrors.value).length === 0;
+}
 
 function emptyVariant(): VariantRow {
     return {
@@ -100,6 +126,11 @@ async function saveProduct(): Promise<void> {
     formError.value = '';
     fieldErrors.value = {};
 
+    if (!validateProduct()) {
+        saving.value = false;
+        return;
+    }
+
     try {
         const payload = {
             name: name.value,
@@ -136,6 +167,12 @@ async function saveProduct(): Promise<void> {
 
 async function saveVariant(row: VariantRow): Promise<void> {
     variantError.value = '';
+    variantFieldErrors.value = {};
+
+    if (!validateVariant(row)) {
+        return;
+    }
+
     const payload: VariantPayload = {
         sku: row.sku,
         name: row.name || null,
@@ -154,10 +191,12 @@ async function saveVariant(row: VariantRow): Promise<void> {
         }
         await loadProduct();
     } catch (error) {
-        variantError.value = serverErrorMessage(error);
         const errors = validationErrors(error);
         if (Object.keys(errors).length > 0) {
+            variantFieldErrors.value = errors;
             variantError.value = Object.values(errors)[0];
+        } else {
+            variantError.value = serverErrorMessage(error);
         }
     }
 }
@@ -373,6 +412,7 @@ onMounted(() => {
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">{{ t('fields.sku') }}</label>
                         <input v-model.trim="variant.sku" type="text" class="w-full border border-gray-300 rounded px-3 py-1.5" />
+                        <p v-if="variantFieldErrors.sku" class="text-red-600 text-xs mt-1">{{ t(variantFieldErrors.sku) }}</p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">{{ t('fields.variant_name') }}</label>
@@ -384,10 +424,12 @@ onMounted(() => {
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">{{ t('fields.price') }}</label>
                         <input v-model="variant.price" type="number" min="0" class="w-full border border-gray-300 rounded px-3 py-1.5" />
+                        <p v-if="variantFieldErrors.price" class="text-red-600 text-xs mt-1">{{ t(variantFieldErrors.price) }}</p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">{{ t('fields.compare_at_price') }}</label>
                         <input v-model="variant.compare_at_price" type="number" min="0" class="w-full border border-gray-300 rounded px-3 py-1.5" />
+                        <p v-if="variantFieldErrors.compare_at_price" class="text-red-600 text-xs mt-1">{{ t(variantFieldErrors.compare_at_price) }}</p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">{{ t('fields.stock_quantity') }}</label>

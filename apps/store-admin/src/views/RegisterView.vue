@@ -16,7 +16,37 @@ const errors = ref<Record<string, string>>({});
 const formError = ref('');
 const loading = ref(false);
 
+function validateForm(): boolean {
+    errors.value = {};
+    if (!storeName.value.trim()) {
+        errors.value.store_name = 'validation.required';
+    }
+    if (!managerFirstName.value.trim()) {
+        errors.value.manager_first_name = 'validation.required';
+    }
+    if (!managerLastName.value.trim()) {
+        errors.value.manager_last_name = 'validation.required';
+    }
+    if (!email.value.trim()) {
+        errors.value.email = 'validation.required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+        errors.value.email = 'validation.email';
+    }
+    if (!password.value) {
+        errors.value.password = 'validation.required';
+    } else if (password.value.length < 8) {
+        errors.value.password = 'password.min_length';
+    }
+    if (password.value !== passwordConfirmation.value) {
+        errors.value.password_confirmation = 'password.confirmed';
+    }
+    return Object.keys(errors.value).length === 0;
+}
+
 async function submit(): Promise<void> {
+    if (!validateForm()) {
+        return;
+    }
     loading.value = true;
     errors.value = {};
     formError.value = '';

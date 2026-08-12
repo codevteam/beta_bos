@@ -6,6 +6,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'auth.login.submit': () => 'Sign in',
     'auth.login.loading': () => 'Signing in...',
     'auth.login.error.check_form': () => 'Please review the form errors.',
+    'auth.login.error.email_required': () => 'Email is required.',
+    'auth.login.error.email_invalid': () => 'The email address is not valid.',
+    'auth.login.error.password_required': () => 'Password is required.',
     'auth.logout': () => 'Log out',
 
     'fields.email': () => 'Email',
@@ -39,6 +42,10 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'status.inactive': () => 'Inactive',
     'status.suspended': () => 'Suspended',
     'status.pending': () => 'Pending',
+
+    'validation.required': () => 'This field is required.',
+    'validation.email': () => 'The email address is not valid.',
+    'validation.regex': () => 'The field format is not valid.',
 
     'auth.unauthorized': () => 'Please sign in first.',
     'auth.access_denied': () => 'You do not have permission for this action.',

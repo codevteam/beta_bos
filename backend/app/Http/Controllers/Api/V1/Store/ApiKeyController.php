@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Store;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ApiKeyStoreRequest;
 use App\Models\ApiKey;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
@@ -33,16 +34,11 @@ class ApiKeyController extends Controller
         return response()->json(['api_keys' => $keys]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(ApiKeyStoreRequest $request): JsonResponse
     {
         $tenant = $request->attributes->get('currentMembership')->tenant;
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'scopes' => ['nullable', 'array'],
-            'scopes.*' => ['string', 'in:public_read,catalog_read,catalog_write,orders_read,orders_write,media_read,media_write'],
-            'expires_at' => ['nullable', 'date', 'after:now'],
-        ]);
+        $data = $request->validated();
 
         $plainKey = ApiKey::generateKey();
         $keyHash = ApiKey::hashKey($plainKey);

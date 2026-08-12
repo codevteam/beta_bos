@@ -3,23 +3,24 @@
 namespace App\Http\Controllers\Api\V1\Store;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\VariantStoreRequest;
+use App\Http\Requests\VariantUpdateRequest;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ProductVariantController extends Controller
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function store(Request $request, Product $product): JsonResponse
+    public function store(VariantStoreRequest $request, Product $product): JsonResponse
     {
         $tenantId = $request->attributes->get('currentMembership')->tenant_id;
-        $data = $this->validateVariantPayload($request, $tenantId);
+        $data = $request->validated();
 
         $variant = DB::transaction(function () use ($product, $data, $request): ProductVariant {
             $variant = $product->variants()->create($data);
@@ -40,14 +41,14 @@ class ProductVariantController extends Controller
         return response()->json($this->serializeVariant($variant), 201);
     }
 
-    public function update(Request $request, Product $product, ProductVariant $variant): JsonResponse
+    public function update(VariantUpdateRequest $request, Product $product, ProductVariant $variant): JsonResponse
     {
         if ((int) $variant->product_id !== (int) $product->id) {
             abort(404);
         }
 
         $tenantId = $request->attributes->get('currentMembership')->tenant_id;
-        $data = $this->validateVariantPayload($request, $tenantId, $variant);
+        $data = $request->validated();
 
         if (array_key_exists('stock_quantity', $data)) {
             $this->assertCanChangeStock($request);
@@ -99,25 +100,6 @@ class ProductVariantController extends Controller
         });
 
         return response()->json(['status' => 'deleted']);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validateVariantPayload(Request $request, int $tenantId, ?ProductVariant $variant = null): array
-    {
-        return $request->validate([
-            'sku' => [
-                $variant ? 'sometimes' : 'required', 'string', 'max:255',
-                Rule::unique('product_variants', 'sku')->where('tenant_id', $tenantId)->ignore($variant?->id),
-            ],
-            'name' => ['nullable', 'string', 'max:255'],
-            'price' => [$variant ? 'sometimes' : 'required', 'integer', 'min:0'],
-            'compare_at_price' => ['nullable', 'integer', 'min:0'],
-            'stock_quantity' => ['sometimes', 'integer'],
-            'status' => ['sometimes', 'string', Rule::in(['active', 'draft', 'archived'])],
-            'sort_order' => ['sometimes', 'integer', 'min:0'],
-        ]);
     }
 
     private function assertCanChangeStock(Request $request): void

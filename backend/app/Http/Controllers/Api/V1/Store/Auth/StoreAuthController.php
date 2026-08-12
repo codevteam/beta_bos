@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Store\Auth;
 
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreLoginRequest;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -16,13 +17,13 @@ class StoreAuthController extends Controller
 {
     public function __construct(private readonly TenantContext $context) {}
 
-    public function login(Request $request): JsonResponse
+    public function login(StoreLoginRequest $request): JsonResponse
     {
         if (! $this->context->hasTenant()) {
             abort(404);
         }
 
-        $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        $data = $request->validated();
         $user = User::query()->where('email', mb_strtolower($data['email']))->first();
 
         if ($user === null || $user->status !== UserStatus::Active || ! Hash::check($data['password'], $user->password)) {
