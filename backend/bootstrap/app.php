@@ -3,11 +3,13 @@
 use App\Console\Commands\TestCommand;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\GenerateRequestId;
+use App\Http\Middleware\LogHttpRequests;
 use App\Http\Middleware\RequireCustomer;
 use App\Http\Middleware\RequirePlatformAdmin;
 use App\Http\Middleware\RequireStoreAdmin;
 use App\Http\Middleware\RequireTenantMembership;
 use App\Http\Middleware\ResolveTenantFromHost;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -44,6 +46,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', EnsureFrontendRequestsAreStateful::class);
         $middleware->appendToGroup('api', EncryptCookies::class);
         $middleware->appendToGroup('api', StartSession::class);
+        $middleware->appendToGroup('api', SecurityHeadersMiddleware::class);
+        $middleware->appendToGroup('api', LogHttpRequests::class);
 
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveTenantFromHost::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireTenantMembership::class);

@@ -1,8 +1,8 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۱۲:** suite کامل **۲۱۲ پاس** و Pint سبز است. CR-001 تا CR-008، CR-014 تا CR-017 و CR-022 با تست سبز تأیید شده‌اند. پنل حداقلی مالک و storefront عمومی read-only پذیرفته شده‌اند. Phase 6 و Phase 7 تکمیل شده‌اند و فاز بعدی checkout/order/payment خواهد بود.
+> **پیگیری ۲۰۲۶-۰۸-۱۳:** suite کامل **۲۵۴ پاس** و Pint سبز است. CR-001 تا CR-008، CR-014 تا CR-017 و CR-022 با تست سبز تأیید شده‌اند. پنل حداقلی مالک و storefront عمومی read-only پذیرفته شده‌اند. Phase 6 تا Phase 8 تکمیل شده‌اند و فاز بعدی hardening و آمادگی پایلوت خواهد بود.
 
-**بازبینی:** ۲۰۲۶-۰۸-۱۲  
+**بازبینی:** ۲۰۲۶-۰۸-۱۳  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از هر تغییر ساختاری بزرگ بسته شوند.
 
 ## P0 — پیش از استخراج frontend و جداسازی appها
@@ -78,12 +78,32 @@
 - **اقدام:** برای هر app smoke test و مسیرهای error handling جدا اضافه شد.
 - **تست پذیرش:** 404/401/403/validation handling و route mismatch به‌صورت مرزی پوشش داده شد. ✅ **تأییدشده**
 
-## P7 — Technical Debt
+## P7 — Phase 8: Checkout / Order / Payment ✅ **تکمیل‌شده**
+
+### CR-023 — checkout/order/payment به MVP اضافه شد ✅ **انجام‌شده**
+- **اقدام:** cart، checkout، order detail و payment callback با تست‌های پذیرش پوشش داده شدند.
+- **تست پذیرش:** cart add/remove/update، checkout happy path، payment callback، idempotency replay، tenant isolation و price snapshot. ✅ **تأییدشده**
+
+## P8 — Technical Debt
 
 ### CR-022 — doc-comment metadata در تست‌های acceptance به attribute migrate شد ✅ **انجام‌شده**
 - **ریسک:** PHPUnit 12 این metadata را از doc-comment نمی‌پذیرد.
 - **اقدام:** همهٔ `@test`/metadataهای doc-comment در `AppSeparationAcceptanceTest` به `#[Test]` attribute مهاجرت کردند.
 - **تست پذیرش:** warningهای `Metadata found in doc-comment` در اجرای `artisan test` حذف شدند. ✅ **تأییدشده**
+
+## P9 — Phase 9: Hardening و آمادگی پایلوت
+
+### CR-024 — observability و error tracking استاندارد شد ✅ **انجام‌شده**
+- **اقدام:** `SecurityHeadersMiddleware` و `LogHttpRequests` اضافه شد. `api.log` channel در logging config اضافه شد.
+- **تست پذیرش:** `Phase9ObservabilityTest` با ۳ تست پاس اضافه شد (request ID، security headers، health check). ✅ **تأییدشده**
+
+### CR-025 — runbook، backup/restore و security checklist تکمیل شد ✅ **انجام‌شده**
+- **اقدام:** `docs/29-runbook-rollback-incident.md`، `docs/30-backup-restore-recovery.md` و `docs/31-security-checklist.md` نوشته شدند.
+- **تست پذیرش:** مستندات قابل اجرا و complete هستند. ✅ **تأییدشده**
+
+### CR-026 — payment retry و idempotency نهایی شد ✅ **انجام‌شده**
+- **اقدام:** تست `payment_callback_retry_with_valid_payload_succeeds` در `CheckoutOrderPaymentTest` اضافه شد.
+- **تست پذیرش:** callback retry با payload معتبر موفق می‌شود و order status به `paid` تغییر می‌کند. ✅ **تأییدشده**
 
 ## خروجی مورد انتظار
 

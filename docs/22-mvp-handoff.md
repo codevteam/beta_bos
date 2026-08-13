@@ -1,11 +1,11 @@
 # دستور کار مدیر پروژه برای توسعهٔ MVP
 
-> **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract، Phase 5 validation دوطرفه، Phase 6 media lifecycle و Phase 7 page-errors collection تکمیل شده‌اند. فاز بعدی checkout/order/payment است.
+> **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract، Phase 5 validation دوطرفه، Phase 6 media lifecycle، Phase 7 page-errors collection و Phase 8 checkout/order/payment تکمیل شده‌اند. فاز بعدی hardening و آمادگی پایلوت است.
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-08-12:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 7 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۱۲ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۳:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 8 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۵۴ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
 
-**آخرین بازبینی:** ۲۰۲۶-۰۸-۱۲  
-**وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only پذیرفته شده و گام فعال فعلی checkout/order/payment است.
+**آخرین بازبینی:** ۲۰۲۶-۰۸-۱۳  
+**وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only پذیرفته شده و گام فعال فعلی hardening و آمادگی پایلوت است.
 
 ## هدف غیرقابل‌مذاکره
 
@@ -74,9 +74,9 @@ validation سمت Vue برای UX و validation نهایی سمت Laravel برا
 - translation key lookup
 - backend returns code/params/request_id
 
-### Phase 6 — Media Lifecycle (P0) — مرحلهٔ فعال
+### Phase 6 — Media Lifecycle (P0) — تکمیل‌شده
 
-upload، list، public delivery، signed delivery و preview باید کامل شوند؛ UI نباید storage path خام را render کند.
+upload، list، public delivery، signed delivery و preview کامل شده‌اند؛ UI storage path خام render نمی‌کند.
 
 **تست‌های پذیرش Phase 6:**
 - upload success
@@ -87,7 +87,7 @@ upload، list، public delivery، signed delivery و preview باید کامل �
 
 ### Phase 7 — Page Errors Collection (P1) — تکمیل‌شده
 
-route mismatch، auth mismatch، API mismatch و media mismatch باید جدا ثبت و به app درست نسبت داده شوند.
+route mismatch، auth mismatch، API mismatch و media mismatch جدا ثبت می‌شوند و به app درست نسبت داده می‌شوند.
 
 **تست‌های پذیرش Phase 7:**
 - smoke test برای هر app
@@ -97,18 +97,43 @@ route mismatch، auth mismatch، API mismatch و media mismatch باید جدا 
 
 ### Phase 8 — Checkout / Order / Payment (P0) — تکمیل‌شده
 
-سبد خرید، checkout و payment callback باید کامل شوند؛ tenant isolation، auth مشتری، idempotency و snapshot قیمت رعایت شوند.
+سبد خرید، checkout و payment callback کامل شده‌اند؛ tenant isolation، auth مشتری، idempotency و snapshot قیمت رعایت می‌شوند.
 
 **تست‌های پذیرش Phase 8:**
 - cart add/remove/update
-- checkout happy path (from cart and direct items)
+- checkout happy path
 - payment callback success/failure
 - idempotency replay
 - tenant isolation
 - auth mismatch
 - price snapshot
 
-**وضعیت:** Cart API با ۶ تست پاس اضافه شد. Checkout از cart یا آیتم‌های مستقیم پشتیبانی می‌کند. Storefront UI برای cart، checkout، orders و order detail اضافه شد. Suite کامل: ۲۵۴ تست پاس / ۸۰۱ assertion، Pint سبز.
+### Phase 9 — Hardening و آمادگی پایلوت (P0) — در حال توسعه
+
+**هدف:** production readiness برای pilot، بدون اضافه‌کردن scope جدید محصولی.
+
+**تسک‌های ایجنت:**
+- observability و error tracking را برای backend و هر سه app استاندارد کن.
+- runbook استقرار، rollback و incident response را بنویس.
+- backup/restore و recovery drill را مستند و قابل اجرا کن.
+- security checklist نهایی را برای auth، secrets، headers و rate limit مرور کن.
+- payment provider واقعی یا sandbox نهایی را با policy idempotency و retry validate کن.
+- هر feature خارج از MVP را از backlog فعال خارج نگه دار.
+
+**تست‌های پذیرش Phase 9:**
+- smoke deployment برای backend و هر سه app
+- log / trace / request-id presence
+- rollback path verification
+- backup restore verification
+- payment retry / idempotency verification
+- security header and auth sanity
+
+**خروجی مورد انتظار:**
+- تیم بتواند release پایلوت را با runbook روشن انجام دهد.
+- failureهای اصلی قابل ردیابی و بازیابی باشند.
+- هیچ scope جدیدی وارد MVP نشود.
+
+**وضعیت:** Security headers middleware، request logging و observability tests اضافه شد. Runbook، backup/restore و security checklist مستند شدند. Suite کامل: 257 tests / 812 assertions، Pint سبز.
 
 ## قواعد اجباری برای همهٔ ایجنت‌ها
 

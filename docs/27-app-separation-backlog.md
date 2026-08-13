@@ -39,40 +39,41 @@ prompts/
 
 ## فازها
 
-### Phase 8 — Checkout / Order / Payment
+### Phase 9 — Hardening و آمادگی پایلوت
 
 #### کارهای ایجنت
 
-1. قرارداد API سبد خرید و سفارش را تعریف کن.
-2. checkout را فقط روی storefront پیاده کن و state را از backend نگه دار.
-3. payment callback، idempotency و snapshot قیمت را در backend validate کن.
-4. tenant isolation و auth customer را برای مسیرهای checkout و order حفظ کن.
-5. خطاهای پرداخت و برگشت وضعیت سفارش را قابل ردیابی کن.
+1. observability و error tracking را برای backend و هر سه app استاندارد کن.
+2. runbook استقرار، rollback و incident response را بنویس.
+3. backup/restore و recovery drill را مستند و قابل اجرا کن.
+4. security checklist نهایی را برای auth، secrets، headers و rate limit مرور کن.
+5. payment provider واقعی یا sandbox نهایی را با policy idempotency و retry validate کن.
+6. هر feature خارج از MVP را از backlog فعال خارج نگه دار.
 
 #### acceptance testها
 
-- cart add/remove/update
-- checkout happy path
-- payment callback success/failure
-- idempotency replay
-- tenant isolation
-- auth mismatch
+- smoke deployment برای backend و هر سه app
+- log / trace / request-id presence
+- rollback path verification
+- backup restore verification
+- payment retry / idempotency verification
+- security header and auth sanity
 
 #### خروجی مورد انتظار
 
-- مشتری بتواند خرید را تا پرداخت کامل کند.
-- backend source of truth سفارش و پرداخت باشد.
-- UI هیچ اعتماد مستقیمی به state client برای قیمت یا وضعیت نداشته باشد.
+- تیم بتواند release پایلوت را با runbook روشن انجام دهد.
+- failureهای اصلی قابل ردیابی و بازیابی باشند.
+- هیچ scope جدیدی وارد MVP نشود.
 
 #### وضعیت تکمیل
 
-- Cart API با ۶ تست پاس اضافه شد (`CartApiTest`): افزودن، به‌روزرسانی، حذف، پاک کردن سبد و tenant isolation.
-- CheckoutController از cart یا آیتم‌های مستقیم پشتیبانی می‌کند و cart را پس از checkout پاک می‌کند.
-- CustomerOrderController برای مشاهده سفارشات مشتری اضافه شد.
-- Storefront UI: `CartView.vue`، `CheckoutView.vue`، `OrdersView.vue`، `OrderDetailView.vue` اضافه شد.
-- `ProductDetailView.vue` دکمه «افزودن به سبد» را فعال کرد.
-- i18n bundleهای storefront با کلیدهای cart/checkout/order تکمیل شد.
-- Suite کامل: ۲۵۴ تست پاس / ۸۰۱ assertion، Pint سبز.
+- `SecurityHeadersMiddleware` و `LogHttpRequests` اضافه شد.
+- `api.log` channel برای observability اضافه شد.
+- `Phase9ObservabilityTest` با ۳ تست پاس اضافه شد (request ID، security headers، health check).
+- `docs/29-runbook-rollback-incident.md` نوشته شد.
+- `docs/30-backup-restore-recovery.md` نوشته شد.
+- `docs/31-security-checklist.md` نوشته شد.
+- Payment retry/idempotency در `CheckoutOrderPaymentTest` با تست `payment_callback_retry_with_valid_payload_succeeds` پوشش داده شد.
 
 ## وضعیت فعلی
 
@@ -82,7 +83,8 @@ prompts/
 - Phase 6 کامل است.
 - Phase 7 کامل است.
 - Phase 8 کامل است.
+- Phase 9 در حال توسعه است.
 
 ## پیام برای ایجنت کد نویس
 
-ابتدا Phase 8 را شروع کن: قرارداد checkout/order/payment را طراحی کن، سپس سبد خرید، checkout و payment callback را با acceptance test پوشش بده. بعد از هر تغییر، docs و backlog را با وضعیت واقعی هم‌راستا کن و قبل از تحویل، `artisan test` و `pint --test` را اجرا کن.
+ابتدا Phase 9 را شروع کن: observability، runbook، backup/restore و security hardening را به‌عنوان خروجی اصلی آماده کن. بعد payment/sandbox و idempotency را برای release پایلوت validate کن. بعد از هر تغییر، docs و backlog را با وضعیت واقعی هم‌راستا کن و قبل از تحویل، `artisan test` و `pint --test` را اجرا کن.

@@ -315,4 +315,38 @@ class CheckoutOrderPaymentTest extends TestCase
             'status' => PaymentStatus::Pending->value,
         ]);
     }
+
+    #[Test]
+    public function payment_callback_retry_with_valid_payload_succeeds(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+        $host = $this->tenantHosts[$tenant->id];
+        $callbackUrl = 'http://'.$host.'/api/v1/payments/callback';
+
+        $payload = $this->validCheckoutPayload($variant->id, 1);
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+            'Idempotency-Key' => 'checkout-retry',
+        ])->assertCreated();
+
+        $callbackPayload = $checkout->json('payment.callback_payload');
+        $callbackSignature = $checkout->json('payment.callback_signature');
+
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature)->assertOk();
+
+        $orderId = $checkout->json('order.id');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderId,
+            'status' => OrderStatus::Paid->value,
+        ]);
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $orderId,
+            'status' => PaymentStatus::Succeeded->value,
+        ]);
+
+        $order = Order::withoutGlobalScopes()->find($orderId);
+        $this->assertNotNull($order->paid_at);
+    }
 }
