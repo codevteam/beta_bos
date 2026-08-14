@@ -21,23 +21,32 @@ class DemoTenantSeeder extends Seeder
         );
 
         $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
+        $host = 'demo.'.$baseDomain;
 
-        Domain::query()->firstOrCreate(
-            ['host' => 'demo.'.$baseDomain],
-            [
+        $domain = Domain::withoutGlobalScopes()->where('host', $host)->first();
+
+        if ($domain === null) {
+            $domain = Domain::query()->create([
                 'tenant_id' => $tenant->id,
+                'host' => $host,
                 'type' => 'subdomain',
                 'is_primary' => true,
                 'status' => 'active',
                 'verified_at' => now(),
                 'verification_token' => null,
-            ]
-        );
+            ]);
+        }
 
-        Store::query()->firstOrCreate(
-            ['tenant_id' => $tenant->id],
-            ['name' => 'Demo Store', 'legal_name' => 'Demo Store', 'status' => 'active']
-        );
+        $store = Store::withoutGlobalScopes()->where('tenant_id', $tenant->id)->first();
+
+        if ($store === null) {
+            Store::query()->create([
+                'tenant_id' => $tenant->id,
+                'name' => 'Demo Store',
+                'legal_name' => 'Demo Store',
+                'status' => 'active',
+            ]);
+        }
 
         $email = 'demo@'.$baseDomain;
 
@@ -52,9 +61,18 @@ class DemoTenantSeeder extends Seeder
             ]
         );
 
-        TenantMembership::query()->firstOrCreate(
-            ['tenant_id' => $tenant->id, 'user_id' => $user->id],
-            ['role' => MembershipRole::TenantOwner->value, 'status' => 'active']
-        );
+        $membership = TenantMembership::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($membership === null) {
+            TenantMembership::query()->create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $user->id,
+                'role' => MembershipRole::TenantOwner->value,
+                'status' => 'active',
+            ]);
+        }
     }
 }
