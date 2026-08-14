@@ -35,7 +35,7 @@ async function submit(): Promise<void> {
 
     try {
         await fetchCsrf();
-        await webAuth.post('/platform/auth/login', {
+        await webAuth.post('/api/v1/platform/auth/login', {
             email: email.value,
             password: password.value,
         });

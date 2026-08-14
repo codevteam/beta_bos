@@ -2,7 +2,7 @@
 
 > **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract، Phase 5 validation دوطرفه، Phase 6 media lifecycle، Phase 7 page-errors collection و Phase 8 checkout/order/payment تکمیل شده‌اند. فاز بعدی hardening و آمادگی پایلوت است.
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۳:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 8 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۵۴ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۳:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 8 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۵۶ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۱۳  
 **وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only پذیرفته شده و گام فعال فعلی hardening و آمادگی پایلوت است.
@@ -50,8 +50,9 @@
 **هدف:** سه مسیر auth جدا برای platform-admin، store-admin و storefront.
 
 - Platform admin auth: `/api/v1/platform/auth/login`، `/api/v1/platform/auth/logout`
-- Store admin auth: `/store/auth/login`، `/store/auth/logout`، `/store/register`
-- Storefront/Customer auth: `/storefront/auth/login`، `/storefront/auth/logout`
+- Store admin auth: `/api/v1/store/auth/login`، `/api/v1/store/auth/logout`، `/api/v1/store/register`
+- Storefront/Customer auth: `/api/v1/storefront/auth/login`، `/api/v1/storefront/auth/logout`
+- Password reset: `/api/v1/forgot-password`، `/api/v1/reset-password`
 - OTP auth مشترک: `/api/v1/auth/otp/request`، `/api/v1/auth/otp/verify`
 - API key authentication برای storefront: middleware `api.key` با scopes
 
@@ -113,20 +114,32 @@ route mismatch، auth mismatch، API mismatch و media mismatch جدا ثبت م
 **هدف:** production readiness برای pilot، بدون اضافه‌کردن scope جدید محصولی.
 
 **تسک‌های ایجنت:**
-- observability و error tracking را برای backend و هر سه app استاندارد کن.
-- runbook استقرار، rollback و incident response را بنویس.
-- backup/restore و recovery drill را مستند و قابل اجرا کن.
-- security checklist نهایی را برای auth، secrets، headers و rate limit مرور کن.
-- payment provider واقعی یا sandbox نهایی را با policy idempotency و retry validate کن.
-- هر feature خارج از MVP را از backlog فعال خارج نگه دار.
+1. observability پایه را یک‌دست کن: request-id، log channel مشخص و traceable error handling.
+2. health check و smoke deploy را برای backend و هر سه app استاندارد کن.
+3. runbook استقرار، rollback و incident response را بنویس و لینک بده.
+4. backup/restore و recovery drill را مستند و قابل اجرا کن.
+5. security checklist نهایی را برای auth، secrets، headers و rate limit مرور کن.
+6. payment provider واقعی یا sandbox نهایی را با policy idempotency و retry validate کن.
+7. هر feature خارج از MVP را از backlog فعال خارج نگه دار.
 
 **تست‌های پذیرش Phase 9:**
+- backend health check response
 - smoke deployment برای backend و هر سه app
 - log / trace / request-id presence
 - rollback path verification
 - backup restore verification
 - payment retry / idempotency verification
 - security header and auth sanity
+- auth/session regression for three apps
+- no hidden frontend dependency in backend
+
+**ترتیب اجرا:**
+1. observability و health-check
+2. runbook و rollback
+3. backup/restore drill
+4. security hardening
+5. payment sandbox validation
+6. docs sync و final verification
 
 **خروجی مورد انتظار:**
 - تیم بتواند release پایلوت را با runbook روشن انجام دهد.

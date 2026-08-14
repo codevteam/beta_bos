@@ -25,7 +25,7 @@ class ValidationDualTest extends TestCase
         [$tenant, $user] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->post('http://'.$host.'/store/auth/login', [
+        $this->post('http://'.$host.'/api/v1/store/auth/login', [
             'email' => $user->email,
             'password' => 'password',
         ])->assertOk()
@@ -39,7 +39,7 @@ class ValidationDualTest extends TestCase
         Store::factory()->for($tenant)->create();
 
         $this->withHeaders(['Host' => $domain->host])
-            ->post('/store/register', [
+            ->post('/api/v1/store/register', [
                 'store_name' => 'Validation Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',
@@ -150,7 +150,7 @@ class ValidationDualTest extends TestCase
         Store::factory()->for($tenant)->create();
 
         $response = $this->withHeaders(['Host' => $domain->host])
-            ->postJson('/store/register', [
+            ->postJson('/api/v1/store/register', [
                 'store_name' => 'Test Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',
@@ -171,7 +171,7 @@ class ValidationDualTest extends TestCase
         Store::factory()->for($tenant)->create();
 
         $response = $this->withHeaders(['Host' => $domain->host])
-            ->postJson('/store/register', [
+            ->postJson('/api/v1/store/register', [
                 'store_name' => 'Test Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',
@@ -360,7 +360,7 @@ class ValidationDualTest extends TestCase
         Store::factory()->for($tenant)->create();
 
         $response = $this->withHeaders(['Host' => $domain->host])
-            ->postJson('/store/register', [
+            ->postJson('/api/v1/store/register', [
                 'store_name' => '',
                 'manager_first_name' => '',
                 'manager_last_name' => '',

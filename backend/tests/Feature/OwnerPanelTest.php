@@ -22,19 +22,11 @@ class OwnerPanelTest extends TestCase
 {
     use ActsAsTenantMember, RefreshDatabase;
 
-    public function test_panel_page_is_available(): void
-    {
-        $response = $this->get('/panel');
-
-        $response->assertOk()
-            ->assertSee('پنل مالک');
-    }
-
     public function test_owner_can_login_via_session(): void
     {
         [$tenant, $user] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
-        $url = 'http://'.$host.'/store/auth/login';
+        $url = 'http://'.$host.'/api/v1/store/auth/login';
 
         $response = $this->post($url, [
             'email' => $user->email,
@@ -53,8 +45,8 @@ class OwnerPanelTest extends TestCase
     {
         [$tenant, $user] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
-        $loginUrl = 'http://'.$host.'/store/auth/login';
-        $logoutUrl = 'http://'.$host.'/store/auth/logout';
+        $loginUrl = 'http://'.$host.'/api/v1/store/auth/login';
+        $logoutUrl = 'http://'.$host.'/api/v1/store/auth/logout';
 
         $this->post($loginUrl, [
             'email' => $user->email,
@@ -289,7 +281,7 @@ class OwnerPanelTest extends TestCase
         Store::factory()->for($tenant)->create();
 
         $this->withHeaders(['Host' => $domain->host])
-            ->post('/store/register', [
+            ->post('/api/v1/store/register', [
                 'store_name' => 'Test Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',
@@ -309,8 +301,8 @@ class OwnerPanelTest extends TestCase
     {
         [$tenant, $user] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
-        $loginUrl = 'http://'.$host.'/store/auth/login';
-        $logoutUrl = 'http://'.$host.'/store/auth/logout';
+        $loginUrl = 'http://'.$host.'/api/v1/store/auth/login';
+        $logoutUrl = 'http://'.$host.'/api/v1/store/auth/logout';
 
         $this->post($loginUrl, [
             'email' => $user->email,
@@ -325,7 +317,7 @@ class OwnerPanelTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->post('/forgot-password', [
+        $this->post('/api/v1/forgot-password', [
             'email' => $user->email,
         ])->assertStatus(202);
 
@@ -341,7 +333,7 @@ class OwnerPanelTest extends TestCase
             ['token' => 'valid-token-123', 'created_at' => now()]
         );
 
-        $this->post('/reset-password', [
+        $this->post('/api/v1/reset-password', [
             'email' => $user->email,
             'token' => 'valid-token-123',
             'password' => 'NewSecret1!',

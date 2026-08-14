@@ -43,27 +43,40 @@ prompts/
 
 #### کارهای ایجنت
 
-1. observability و error tracking را برای backend و هر سه app استاندارد کن.
-2. runbook استقرار، rollback و incident response را بنویس.
-3. backup/restore و recovery drill را مستند و قابل اجرا کن.
-4. security checklist نهایی را برای auth، secrets، headers و rate limit مرور کن.
-5. payment provider واقعی یا sandbox نهایی را با policy idempotency و retry validate کن.
-6. هر feature خارج از MVP را از backlog فعال خارج نگه دار.
+1. observability پایه را یک‌دست کن: request-id، log channel مشخص، traceable error handling.
+2. health check و smoke deploy برای backend و هر سه app را استاندارد کن.
+3. runbook استقرار، rollback و incident response را بنویس و لینک بده.
+4. backup/restore و recovery drill را مستند و قابل اجرا کن.
+5. security checklist نهایی را برای auth، secrets، headers و rate limit مرور کن.
+6. payment provider واقعی یا sandbox نهایی را با policy idempotency و retry validate کن.
+7. هر feature خارج از MVP را از backlog فعال خارج نگه دار.
 
 #### acceptance testها
 
+- backend health check response
 - smoke deployment برای backend و هر سه app
 - log / trace / request-id presence
 - rollback path verification
 - backup restore verification
 - payment retry / idempotency verification
 - security header and auth sanity
+- auth/session regression for three apps
+- no hidden frontend dependency in backend
 
 #### خروجی مورد انتظار
 
 - تیم بتواند release پایلوت را با runbook روشن انجام دهد.
 - failureهای اصلی قابل ردیابی و بازیابی باشند.
 - هیچ scope جدیدی وارد MVP نشود.
+
+#### ترتیب اجرا
+
+1. observability و health-check
+2. runbook و rollback
+3. backup/restore drill
+4. security hardening
+5. payment sandbox validation
+6. docs sync و final verification
 
 #### وضعیت تکمیل
 

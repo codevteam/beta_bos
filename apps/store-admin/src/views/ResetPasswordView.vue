@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { t } from '../i18n';
+import { fetchCsrf, webAuth, validationErrors, serverErrorMessage } from '../http';
+
+const route = useRoute();
+const router = useRouter();
+
+const email = ref('');
+const token = ref('');
+const password = ref('');
+const passwordConfirmation = ref('');
+const errors = ref<Record<string, string>>({});
+const formError = ref('');
+const loading = ref(false);
+
+function validateForm(): boolean {
+    errors.value = {};
+    if (!email.value.trim()) {
+        errors.value.email = 'validation.required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+        errors.value.email = 'validation.email';
+    }
+    if (!token.value.trim()) {
+        errors.value.token = 'validation.required';
+    }
+    if (!password.value) {
+        errors.value.password = 'validation.required';
+    } else if (password.value.length < 8) {
+        errors.value.password = 'password.min_length';
+    }
+    if (password.value !== passwordConfirmation.value) {
+        errors.value.password_confirmation = 'password.confirmed';
+    }
+    return Object.keys(errors.value).length === 0;
+}
+
+async function submit(): Promise<void> {
+    if (!validateForm()) {
+        return;
+    }
+    loading.value = true;
+    errors.value = {};
+    formError.value = '';
+
+    try {
+        await fetchCsrf();
+        await webAuth.post('/api/v1/reset-password', {
+            email: email.value,
+            token: token.value,
+            password: password.value,
+            password_confirmation: passwordConfirmation.value,
+        });
+        await router.push('/login');
+    } catch (error) {
+        const fieldErrors = validationErrors(error);
+        if (Object.keys(fieldErrors).length > 0) {
+            errors.value = fieldErrors;
+        } else {
+            formError.value = serverErrorMessage(error);
+        }
+    } finally {
+        loading.value = false;
+    }
+}
+</script>
+
+<template>
+    <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
+        <h1 class="text-xl font-bold mb-4 text-center">{{ t('auth.reset_password.title') }}</h1>
+
+        <form @submit.prevent="submit" novalidate>
+            <div class="mb-4">
+                <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.email') }}
+                </label>
+                <input
+                    id="email"
+                    v-model.trim="email"
+                    type="email"
+                    autocomplete="email"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.email" class="text-red-600 text-sm mt-1">{{ t(errors.email) }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="token" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('auth.reset_password.token') }}
+                </label>
+                <input
+                    id="token"
+                    v-model.trim="token"
+                    type="text"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.token" class="text-red-600 text-sm mt-1">{{ t(errors.token) }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.password') }}
+                </label>
+                <input
+                    id="password"
+                    v-model="password"
+                    type="password"
+                    autocomplete="new-password"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.password" class="text-red-600 text-sm mt-1">{{ t(errors.password) }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.password_confirmation') }}
+                </label>
+                <input
+                    id="password_confirmation"
+                    v-model="passwordConfirmation"
+                    type="password"
+                    autocomplete="new-password"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.password_confirmation" class="text-red-600 text-sm mt-1">
+                    {{ t(errors.password_confirmation) }}
+                </p>
+            </div>
+
+            <p v-if="formError" class="text-red-600 text-sm mb-3">{{ t(formError) }}</p>
+
+            <button
+                type="submit"
+                :disabled="loading"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded px-4 py-2 disabled:opacity-50"
+            >
+                {{ loading ? t('auth.reset_password.loading') : t('auth.reset_password.submit') }}
+            </button>
+        </form>
+    </div>
+</template>

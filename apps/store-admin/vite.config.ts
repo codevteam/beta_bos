@@ -18,11 +18,6 @@ export default defineConfig(({ mode }) => {
             proxy: {
                 '/api': { target: proxyTarget, changeOrigin: true },
                 '/sanctum': { target: proxyTarget, changeOrigin: true },
-                '/login': { target: proxyTarget, changeOrigin: true },
-                '/logout': { target: proxyTarget, changeOrigin: true },
-                '/register': { target: proxyTarget, changeOrigin: true },
-                '/forgot-password': { target: proxyTarget, changeOrigin: true },
-                '/reset-password': { target: proxyTarget, changeOrigin: true },
             },
         },
     };

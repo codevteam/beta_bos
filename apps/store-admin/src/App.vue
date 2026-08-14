@@ -9,19 +9,35 @@ const router = useRouter();
 
 const menuOpen = ref(false);
 const loggingOut = ref(false);
+const isAuthenticated = ref(false);
+const checkingAuth = ref(true);
+
+async function checkAuth(): Promise<void> {
+    checkingAuth.value = true;
+    try {
+        await api.get('/me');
+        isAuthenticated.value = true;
+    } catch {
+        isAuthenticated.value = false;
+    } finally {
+        checkingAuth.value = false;
+    }
+}
 
 async function logout(): Promise<void> {
     loggingOut.value = true;
     try {
-        await webAuth.post('/logout');
+        await webAuth.post('/api/v1/store/auth/logout');
     } finally {
         loggingOut.value = false;
+        isAuthenticated.value = false;
         await router.push('/login');
     }
 }
 
 onMounted(() => {
     document.title = t('app.title');
+    checkAuth();
 });
 </script>
 
@@ -38,12 +54,18 @@ onMounted(() => {
                     >
                         ☰
                     </button>
-                    <RouterLink to="/products" class="text-lg font-bold text-gray-900">
+                    <RouterLink to="/" class="text-lg font-bold text-gray-900">
                         {{ t('app.brand') }}
                     </RouterLink>
                 </div>
 
-                <nav class="hidden md:flex items-center gap-6 text-sm">
+                <nav v-if="checkingAuth" class="hidden md:flex items-center gap-6 text-sm">
+                    <div class="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
+                    <div class="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
+                    <div class="h-4 w-12 bg-gray-200 rounded animate-pulse"></div>
+                </nav>
+
+                <nav v-else-if="isAuthenticated" class="hidden md:flex items-center gap-6 text-sm">
                     <RouterLink to="/products" class="text-gray-700 hover:text-gray-900">
                         {{ t('product.list.title') }}
                     </RouterLink>
@@ -59,18 +81,41 @@ onMounted(() => {
                         {{ t('auth.logout') }}
                     </button>
                 </nav>
+
+                <nav v-else class="hidden md:flex items-center gap-6 text-sm">
+                    <RouterLink to="/login" class="text-gray-700 hover:text-gray-900">
+                        {{ t('auth.login.submit') }}
+                    </RouterLink>
+                    <RouterLink to="/register" class="text-blue-600 hover:text-blue-700">
+                        {{ t('auth.register.submit') }}
+                    </RouterLink>
+                </nav>
             </div>
 
             <nav v-if="menuOpen" class="md:hidden border-t border-gray-200 px-4 py-2 flex flex-col gap-2 text-sm">
-                <RouterLink to="/products" class="text-gray-700" @click="menuOpen = false">
-                    {{ t('product.list.title') }}
-                </RouterLink>
-                <RouterLink to="/api-keys" class="text-gray-700" @click="menuOpen = false">
-                    {{ t('api_keys.title') }}
-                </RouterLink>
-                <button type="button" class="text-left text-gray-500" :disabled="loggingOut" @click="logout">
-                    {{ t('auth.logout') }}
-                </button>
+                <template v-if="checkingAuth">
+                    <div class="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
+                    <div class="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+                </template>
+                <template v-else-if="isAuthenticated">
+                    <RouterLink to="/products" class="text-gray-700" @click="menuOpen = false">
+                        {{ t('product.list.title') }}
+                    </RouterLink>
+                    <RouterLink to="/api-keys" class="text-gray-700" @click="menuOpen = false">
+                        {{ t('api_keys.title') }}
+                    </RouterLink>
+                    <button type="button" class="text-left text-gray-500" :disabled="loggingOut" @click="logout">
+                        {{ t('auth.logout') }}
+                    </button>
+                </template>
+                <template v-else>
+                    <RouterLink to="/login" class="text-gray-700" @click="menuOpen = false">
+                        {{ t('auth.login.submit') }}
+                    </RouterLink>
+                    <RouterLink to="/register" class="text-blue-600" @click="menuOpen = false">
+                        {{ t('auth.register.submit') }}
+                    </RouterLink>
+                </template>
             </nav>
         </header>
 

@@ -375,7 +375,7 @@ class AppSeparationAcceptanceTest extends TestCase
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
         // Without tenant context should return 404
-        $response = $this->post('/storefront/auth/login', [
+        $response = $this->post('/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
         ]);
@@ -393,7 +393,7 @@ class AppSeparationAcceptanceTest extends TestCase
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
 
-        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
         ], null, $domain->host);
@@ -417,7 +417,7 @@ class AppSeparationAcceptanceTest extends TestCase
 
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
-        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'wrong-password',
         ], null, $domain->host);
@@ -440,7 +440,7 @@ class AppSeparationAcceptanceTest extends TestCase
             'is_platform_admin' => true,
         ]);
 
-        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
             'email' => $platformAdmin->email,
             'password' => 'secret',
         ], null, $domain->host);
@@ -457,7 +457,7 @@ class AppSeparationAcceptanceTest extends TestCase
 
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
-        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
         ], null, $domain->host);
@@ -492,7 +492,7 @@ class AppSeparationAcceptanceTest extends TestCase
         TenantMembership::factory()->for($tenantA)->for($user, 'user')->create(['status' => 'active']);
 
         // User belongs to tenant A only, so login on tenant B's host must fail.
-        $response = $this->tenantRequest('post', '/storefront/auth/login', [
+        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
         ], null, $hostB);
@@ -504,7 +504,7 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_storefront_auth_logout_requires_tenant_context(): void
     {
-        $response = $this->post('/storefront/auth/logout');
+        $response = $this->post('/api/v1/storefront/auth/logout');
 
         $response->assertNotFound();
     }
@@ -525,7 +525,7 @@ class AppSeparationAcceptanceTest extends TestCase
         Store::factory()->for($tenantB)->create();
 
         // Owner belongs to tenant A only, so store-admin login on tenant B's host must fail.
-        $response = $this->tenantRequest('post', '/store/auth/login', [
+        $response = $this->tenantRequest('post', '/api/v1/store/auth/login', [
             'email' => $userA->email,
             'password' => 'password',
         ], null, $hostB);
@@ -543,8 +543,8 @@ class AppSeparationAcceptanceTest extends TestCase
 
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
-        $loginUrl = 'http://'.$domain->host.'/storefront/auth/login';
-        $logoutUrl = 'http://'.$domain->host.'/storefront/auth/logout';
+        $loginUrl = 'http://'.$domain->host.'/api/v1/storefront/auth/login';
+        $logoutUrl = 'http://'.$domain->host.'/api/v1/storefront/auth/logout';
 
         $this->post($loginUrl, [
             'email' => $user->email,

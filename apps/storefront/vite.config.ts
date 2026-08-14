@@ -18,7 +18,6 @@ export default defineConfig(({ mode }) => {
             proxy: {
                 '/api': { target: proxyTarget, changeOrigin: true },
                 '/sanctum': { target: proxyTarget, changeOrigin: true },
-                '/storefront/auth': { target: proxyTarget, changeOrigin: true },
             },
         },
     };

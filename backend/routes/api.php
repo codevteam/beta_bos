@@ -55,15 +55,22 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Store Admin Auth (Session cookie, CSRF) ──────────────────────────
     Route::prefix('store/auth')->middleware('tenant.resolve')->group(function (): void {
-        Route::post('/login', [StoreAuthController::class, 'login'])->middleware('throttle:login');
+        Route::post('/login', [StoreAuthController::class, 'login'])->middleware(['throttle:login', 'web']);
         Route::post('/logout', [StoreAuthController::class, 'logout'])->middleware('web');
     });
 
+    // ── Store Admin Registration ─────────────────────────────────────────
+    Route::post('/store/register', [StoreAuthController::class, 'register'])->middleware('web');
+
     // ── Storefront/Customer Auth (Session cookie, CSRF) ──────────────────
     Route::prefix('storefront/auth')->middleware('tenant.resolve')->group(function (): void {
-        Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware('throttle:login');
+        Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware(['throttle:login', 'web']);
         Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware('web');
     });
+
+    // ── Password Reset (shared) ──────────────────────────────────────────
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('web');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('web');
 
     // ── OTP Auth (shared, token-based) ───────────────────────────────────
     Route::post('/auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');

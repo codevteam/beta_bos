@@ -59,11 +59,11 @@ export function serverErrorMessage(error: unknown): string {
 
 export async function storefrontLogin(email: string, password: string): Promise<void> {
     await fetchCsrf();
-    await webAuth.post('/storefront/auth/login', { email, password });
+    await webAuth.post('/api/v1/storefront/auth/login', { email, password });
 }
 
 export async function storefrontLogout(): Promise<void> {
-    await webAuth.post('/storefront/auth/logout');
+    await webAuth.post('/api/v1/storefront/auth/logout');
 }
 
 export function setApiKeyAuth(key: string): void {

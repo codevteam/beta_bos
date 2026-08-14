@@ -35,16 +35,16 @@ async function submit(): Promise<void> {
 
     try {
         await fetchCsrf();
-        await webAuth.post('/store/auth/login', {
+        await webAuth.post('/api/v1/store/auth/login', {
             email: email.value,
             password: password.value,
         });
         const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/products';
         await router.push(redirect);
     } catch (error) {
-        const errors = validationErrors(error);
-        if (Object.keys(errors).length > 0) {
-            fieldErrors.value = errors;
+        const rawErrors = validationErrors(error);
+        if (Object.keys(rawErrors).length > 0) {
+            fieldErrors.value = rawErrors;
         } else {
             formError.value = serverErrorMessage(error);
         }
@@ -88,7 +88,7 @@ async function submit(): Promise<void> {
             </div>
 
             <p v-if="formError" class="text-red-600 text-sm mb-3">
-                {{ formError === 'auth.invalid_credentials' ? t('auth.invalid_credentials') : formError }}
+                {{ t(formError) }}
             </p>
 
             <button
@@ -100,11 +100,13 @@ async function submit(): Promise<void> {
             </button>
         </form>
 
-        <p class="text-sm text-center mt-4">
-            {{ t('auth.register.have_account') }}
+        <div class="flex items-center justify-between text-sm mt-4">
             <RouterLink to="/register" class="text-blue-600 hover:underline">
-                {{ t('auth.register.login_link') }}
+                {{ t('auth.register.have_account') }} {{ t('auth.register.login_link') }}
             </RouterLink>
-        </p>
+            <RouterLink to="/forgot-password" class="text-blue-600 hover:underline">
+                {{ t('auth.login.forgot') }}
+            </RouterLink>
+        </div>
     </div>
 </template>

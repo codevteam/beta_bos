@@ -53,7 +53,7 @@ async function submit(): Promise<void> {
 
     try {
         await fetchCsrf();
-        await webAuth.post('/store/register', {
+        await webAuth.post('/api/v1/store/register', {
             store_name: storeName.value,
             manager_first_name: managerFirstName.value,
             manager_last_name: managerLastName.value,
@@ -90,7 +90,7 @@ async function submit(): Promise<void> {
                     type="text"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
-                <p v-if="errors.store_name" class="text-red-600 text-sm mt-1">{{ errors.store_name }}</p>
+                <p v-if="errors.store_name" class="text-red-600 text-sm mt-1">{{ t(errors.store_name) }}</p>
             </div>
 
             <div class="mb-4">
@@ -103,7 +103,7 @@ async function submit(): Promise<void> {
                     type="text"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
-                <p v-if="errors.manager_first_name" class="text-red-600 text-sm mt-1">{{ errors.manager_first_name }}</p>
+                <p v-if="errors.manager_first_name" class="text-red-600 text-sm mt-1">{{ t(errors.manager_first_name) }}</p>
             </div>
 
             <div class="mb-4">
@@ -116,7 +116,7 @@ async function submit(): Promise<void> {
                     type="text"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
-                <p v-if="errors.manager_last_name" class="text-red-600 text-sm mt-1">{{ errors.manager_last_name }}</p>
+                <p v-if="errors.manager_last_name" class="text-red-600 text-sm mt-1">{{ t(errors.manager_last_name) }}</p>
             </div>
 
             <div class="mb-4">
@@ -130,7 +130,7 @@ async function submit(): Promise<void> {
                     autocomplete="email"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
-                <p v-if="errors.email" class="text-red-600 text-sm mt-1">{{ errors.email }}</p>
+                <p v-if="errors.email" class="text-red-600 text-sm mt-1">{{ t(errors.email) }}</p>
             </div>
 
             <div class="mb-4">
@@ -144,7 +144,7 @@ async function submit(): Promise<void> {
                     autocomplete="new-password"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
-                <p v-if="errors.password" class="text-red-600 text-sm mt-1">{{ errors.password }}</p>
+                <p v-if="errors.password" class="text-red-600 text-sm mt-1">{{ t(errors.password) }}</p>
             </div>
 
             <div class="mb-4">
@@ -159,11 +159,11 @@ async function submit(): Promise<void> {
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
                 <p v-if="errors.password_confirmation" class="text-red-600 text-sm mt-1">
-                    {{ errors.password_confirmation }}
+                    {{ t(errors.password_confirmation) }}
                 </p>
             </div>
 
-            <p v-if="formError" class="text-red-600 text-sm mb-3">{{ formError }}</p>
+            <p v-if="formError" class="text-red-600 text-sm mb-3">{{ t(formError) }}</p>
 
             <button
                 type="submit"
