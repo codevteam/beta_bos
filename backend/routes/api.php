@@ -49,13 +49,13 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Platform Admin Auth (Bearer token) ───────────────────────────────
     Route::prefix('platform/auth')->group(function (): void {
-        Route::post('/login', [PlatformAuthController::class, 'login'])->middleware('throttle:login');
+        Route::post('/login', [PlatformAuthController::class, 'login']);
         Route::post('/logout', [PlatformAuthController::class, 'logout'])->middleware('auth:sanctum');
     });
 
     // ── Store Admin Auth (Session cookie, CSRF) ──────────────────────────
     Route::prefix('store/auth')->middleware('tenant.resolve')->group(function (): void {
-        Route::post('/login', [StoreAuthController::class, 'login'])->middleware(['throttle:login', 'web']);
+        Route::post('/login', [StoreAuthController::class, 'login'])->middleware('web');
         Route::post('/logout', [StoreAuthController::class, 'logout'])->middleware('web');
     });
 
@@ -64,7 +64,7 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Storefront/Customer Auth (Session cookie, CSRF) ──────────────────
     Route::prefix('storefront/auth')->middleware('tenant.resolve')->group(function (): void {
-        Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware(['throttle:login', 'web']);
+        Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware('web');
         Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware('web');
     });
 
