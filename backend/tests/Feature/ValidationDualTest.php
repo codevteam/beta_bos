@@ -22,13 +22,14 @@ class ValidationDualTest extends TestCase
 
     public function test_store_login_happy_path(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->post('http://'.$host.'/api/v1/store/auth/login', [
-            'email' => $user->email,
-            'password' => 'password',
-        ])->assertOk()
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->post('http://'.$host.'/api/v1/store/auth/login', [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertOk()
             ->assertJsonPath('user.email', $user->email);
     }
 
@@ -123,23 +124,25 @@ class ValidationDualTest extends TestCase
 
     public function test_store_login_rejects_empty_payload(): void
     {
-        [$tenant] = $this->setUpTenantMember();
+        [$tenant, , , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $response = $this->postJson('http://'.$host.'/api/v1/store/auth/login', []);
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->postJson('http://'.$host.'/api/v1/store/auth/login', []);
         $response->assertUnprocessable()
             ->assertJsonValidationErrors(['email', 'password']);
     }
 
     public function test_store_login_rejects_invalid_email(): void
     {
-        [$tenant] = $this->setUpTenantMember();
+        [$tenant, , , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->postJson('http://'.$host.'/api/v1/store/auth/login', [
-            'email' => 'not-an-email',
-            'password' => 'password',
-        ])->assertUnprocessable()
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->postJson('http://'.$host.'/api/v1/store/auth/login', [
+                'email' => 'not-an-email',
+                'password' => 'password',
+            ])->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     }
 
@@ -339,13 +342,14 @@ class ValidationDualTest extends TestCase
 
     public function test_auth_validation_field_names_match_vue_expectations(): void
     {
-        [$tenant] = $this->setUpTenantMember();
+        [$tenant, , , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $response = $this->postJson('http://'.$host.'/api/v1/store/auth/login', [
-            'email' => 'invalid',
-            'password' => '',
-        ]);
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->postJson('http://'.$host.'/api/v1/store/auth/login', [
+                'email' => 'invalid',
+                'password' => '',
+            ]);
 
         $response->assertUnprocessable();
         $errors = $response->json('errors');

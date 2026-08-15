@@ -1,6 +1,7 @@
 export const messages: Record<string, (params?: Record<string, unknown>) => string> = {
     'app.title': () => 'پنل فروشگاه',
     'app.brand': () => 'پنل مالک',
+    'nav.home': () => 'خانه',
 
     'auth.login.title': () => 'ورود به پنل',
     'auth.login.submit': () => 'ورود',
@@ -152,6 +153,7 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'common.back': () => 'بازگشت',
 
     'api_keys.title': () => 'کلیدهای API',
+    'nav.settings': () => 'تنظیمات',
     'api_keys.empty': () => 'کلید API ای ثبت نشده است.',
     'api_keys.create_new': () => 'ایجاد کلید API جدید',
     'api_keys.create': () => 'ایجاد کلید',
@@ -181,4 +183,13 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'error.forbidden_detail': () => 'شما اجازه دسترسی به این صفحه را ندارید.',
     'error.server_error': () => 'خطای سرور.',
     'error.server_error_detail': () => 'خطایی در سرور رخ داده است. لطفاً بعداً تلاش کنید.',
+
+    'setup.title': () => 'راه‌اندازی',
+    'setup.description': () => 'کلید API فروشگاه خود را وارد کنید.',
+    'setup.change_description': () => 'کلید API فروشگاه را تغییر دهید.',
+    'setup.submit': () => 'اتصال',
+    'setup.update': () => 'به‌روزرسانی',
+    'setup.loading': () => 'در حال اتصال...',
+    'fields.api_key': () => 'کلید API',
+    'home.placeholder': () => 'به پنل مالک خوش آمدید. از منو برای مدیریت فروشگاه استفاده کنید.',
 };

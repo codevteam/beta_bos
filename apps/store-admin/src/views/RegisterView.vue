@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { fetchCsrf, webAuth, validationErrors, serverErrorMessage } from '../http';
+import { fetchCsrf, webAuth, validationErrors, serverErrorMessage, setStoredApiKey } from '../http';
 
 const router = useRouter();
 
@@ -15,6 +15,7 @@ const passwordConfirmation = ref('');
 const errors = ref<Record<string, string>>({});
 const formError = ref('');
 const loading = ref(false);
+const registeredApiKey = ref('');
 
 function validateForm(): boolean {
     errors.value = {};
@@ -50,10 +51,11 @@ async function submit(): Promise<void> {
     loading.value = true;
     errors.value = {};
     formError.value = '';
+    registeredApiKey.value = '';
 
     try {
         await fetchCsrf();
-        await webAuth.post('/api/v1/store/register', {
+        const response = await webAuth.post('/api/v1/store/register', {
             store_name: storeName.value,
             manager_first_name: managerFirstName.value,
             manager_last_name: managerLastName.value,
@@ -61,7 +63,12 @@ async function submit(): Promise<void> {
             password: password.value,
             password_confirmation: passwordConfirmation.value,
         });
-        await router.push('/products');
+
+        const apiKey = response.data?.api_key as string | undefined;
+        if (apiKey) {
+            setStoredApiKey(apiKey);
+            registeredApiKey.value = apiKey;
+        }
     } catch (error) {
         const fieldErrors = validationErrors(error);
         if (Object.keys(fieldErrors).length > 0) {
@@ -79,7 +86,7 @@ async function submit(): Promise<void> {
     <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
         <h1 class="text-xl font-bold mb-4 text-center">{{ t('auth.register.title') }}</h1>
 
-        <form @submit.prevent="submit" novalidate>
+        <form v-if="!registeredApiKey" @submit.prevent="submit" novalidate>
             <div class="mb-4">
                 <label for="store_name" class="block text-sm font-medium text-gray-700 mb-1">
                     {{ t('fields.store_name') }}
@@ -174,11 +181,37 @@ async function submit(): Promise<void> {
             </button>
         </form>
 
-        <p class="text-sm text-center mt-4">
-            {{ t('auth.register.have_account') }}
-            <RouterLink to="/login" class="text-blue-600 hover:underline">
-                {{ t('auth.register.login_link') }}
-            </RouterLink>
-        </p>
+        <div v-else>
+            <p class="text-green-700 text-sm mb-4">{{ t('auth.register.success') }}</p>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('api_keys.key_generated') }}
+                </label>
+                <div class="flex items-center gap-2">
+                    <input
+                        :value="registeredApiKey"
+                        readonly
+                        class="w-full border border-gray-300 rounded px-3 py-2 bg-gray-50"
+                    />
+                    <button
+                        type="button"
+                        @click="navigator.clipboard.writeText(registeredApiKey)"
+                        class="whitespace-nowrap bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded px-3 py-2 text-sm"
+                    >
+                        {{ t('api_keys.copy') }}
+                    </button>
+                </div>
+                <p class="text-red-600 text-sm mt-2">{{ t('api_keys.key_warning') }}</p>
+            </div>
+
+            <button
+                type="button"
+                @click="router.push('/login')"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded px-4 py-2"
+            >
+                {{ t('auth.login.submit') }}
+            </button>
+        </div>
     </div>
 </template>

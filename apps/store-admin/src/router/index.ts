@@ -1,10 +1,16 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
-import { api, isUnauthorized } from '../http';
+import { api, isUnauthorized, getStoredApiKey } from '../http';
+
+function getAppHost(): string {
+    return (import.meta.env.VITE_APP_HOST || 'panel.beta-bos.test').replace(/^https?:\/\//, '').replace(/\/$/, '');
+}
 
 const routes: RouteRecordRaw[] = [
-    { path: '/', redirect: '/products' },
-    { path: '/login', component: () => import('../views/LoginView.vue') },
+    { path: '/', redirect: '/home' },
+    { path: '/home', component: () => import('../views/HomeView.vue') },
     { path: '/register', component: () => import('../views/RegisterView.vue') },
+    { path: '/setup', component: () => import('../views/SetupView.vue') },
+    { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/forgot-password', component: () => import('../views/ForgotPasswordView.vue') },
     { path: '/reset-password', component: () => import('../views/ResetPasswordView.vue') },
     {
@@ -23,11 +29,6 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true },
         props: true,
     },
-    {
-        path: '/api-keys',
-        component: () => import('../views/ApiKeysView.vue'),
-        meta: { requiresAuth: true },
-    },
     { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 
@@ -37,7 +38,24 @@ export const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
+    const expectedHost = getAppHost();
+    const actualHost = typeof window !== 'undefined' ? window.location.hostname : '';
+    if (actualHost && actualHost !== expectedHost && !actualHost.endsWith('.' + expectedHost)) {
+        return { path: '/', query: { error: 'invalid_host' } };
+    }
+
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
+    const isSetup = to.path === '/setup';
+    const isLogin = to.path === '/login';
+    const isRegister = to.path === '/register';
+    const isHome = to.path === '/home';
+    const isForgotPassword = to.path === '/forgot-password';
+    const isResetPassword = to.path === '/reset-password';
+    const isPublic = isSetup || isRegister || isHome || isLogin || isForgotPassword || isResetPassword;
+
+    if (!getStoredApiKey() && !isPublic) {
+        return { path: '/setup' };
+    }
 
     if (requiresAuth) {
         try {
@@ -50,7 +68,7 @@ router.beforeEach(async (to) => {
         }
     }
 
-    if (to.path === '/login' || to.path === '/register') {
+    if (isLogin || isForgotPassword || isResetPassword) {
         try {
             await api.get('/me');
             return '/products';

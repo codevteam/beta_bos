@@ -69,10 +69,11 @@ class OrderManagementTest extends TestCase
         ])->assertCreated();
     }
 
-    private function callCallback(string $url, string $payload, string $signature): TestResponse
+    private function callCallback(string $url, string $payload, string $signature, ?string $apiKey = null): TestResponse
     {
         return $this->call('POST', $url, [], [], [], [
             'HTTP_X_SIGNATURE' => $signature,
+            'HTTP_X_STORE_API_KEY' => $apiKey ?? '',
             'CONTENT_TYPE' => 'application/json',
         ], $payload);
     }
@@ -202,6 +203,7 @@ class OrderManagementTest extends TestCase
             'http://'.$host.'/api/v1/payments/callback',
             $checkout->json('payment.callback_payload'),
             $checkout->json('payment.callback_signature'),
+            $this->apiKeys[$tenant->id],
         )->assertOk();
 
         $this->assertDatabaseHas('orders', [

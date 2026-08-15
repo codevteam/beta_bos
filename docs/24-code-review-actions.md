@@ -1,6 +1,6 @@
 # اقدامات اصلاحیِ کشف‌شده در بازبینی کد
 
-> **پیگیری ۲۰۲۶-۰۸-۱۳:** suite کامل **۲۵۴ پاس** و Pint سبز است. CR-001 تا CR-008، CR-014 تا CR-017 و CR-022 با تست سبز تأیید شده‌اند. پنل حداقلی مالک و storefront عمومی read-only پذیرفته شده‌اند. Phase 6 تا Phase 8 تکمیل شده‌اند و فاز بعدی hardening و آمادگی پایلوت خواهد بود.
+> **پیگیری ۲۰۲۶-۰۸-۱۵:** suite کامل **۲۶۷ پاس** و Pint سبز است. CR-001 تا CR-008، CR-014 تا CR-017 و CR-022 با تست سبز تأیید شده‌اند. پنل حداقلی مالک و storefront عمومی read-only پذیرفته شده‌اند. Phase 6 تا Phase 8 تکمیل شده‌اند و فاز بعدی hardening و آمادگی پایلوت خواهد بود. API key با هدر `X-Store-Api-Key` برای store-admin و storefront فعال شد.
 
 **بازبینی:** ۲۰۲۶-۰۸-۱۳  
 این سند backlog اجراییِ ناشی از بازبینی فعلی کد است. آیتم‌های P0 باید پیش از هر تغییر ساختاری بزرگ بسته شوند.
@@ -43,8 +43,8 @@
 - **تست پذیرش:** platform admin به store دسترسی نداشته باشد، store admin به platform دسترسی نداشته باشد، customer به مسیرهای مدیریتی دسترسی نداشته باشد. ✅ **تأییدشده**
 
 ### CR-015 — API key فروشگاه صادر شد ✅ **انجام‌شده**
-- **اقدام:** هر فروشگاه بعد از ثبت `api_key` دریافت می‌کند؛ scoped، revoke-friendly و rotation-friendly.
-- **تست پذیرش:** Storefront app با credential محدود کار کند و secret واقعی در frontend نباشد. ✅ **تأییدشده**
+- **اقدام:** هر فروشگاه بعد از ثبت `api_key` ۶۴-کاراکتری دریافت می‌کند؛ هدر `X-Store-Api-Key` استفاده می‌شود، scoped، revoke-friendly و rotation-friendly. کلید به‌صورت hash در DB ذخیره می‌شود و فقط یک بار نمایش داده می‌شود. ثبت‌نام (`/api/v1/store/register`) فقط `api_key` برمی‌گرداند و session/create نمی‌کند. صفحه setup جدا برای `store-admin` و `storefront` پیاده‌سازی شد.
+- **تست پذیرش:** Storefront app با credential محدود کار کند و secret واقعی در frontend نباشد. کاربر بعد از ثبت‌نام، `api_key` را در setup وارد می‌کند و سپس می‌تواند login شود. ✅ **تأییدشده**
 
 ### CR-020 — webAuth به auth origin قابل تنظیم وصل شد ✅ **انجام‌شده**
 - **اقدام:** `webAuth` در هر سه app از `VITE_AUTH_BASE_URL` استفاده می‌کند.

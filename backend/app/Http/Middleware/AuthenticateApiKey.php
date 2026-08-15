@@ -9,10 +9,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Authenticates requests using an API key (for storefront app).
+ * Authenticates requests using a store API key.
  *
- * The API key must be provided in the Authorization header as "Bearer <key>".
- * The key is verified against the tenant resolved from the request host.
+ * The API key must be provided in the X-Store-Api-Key header.
+ * If tenant is not already resolved, the key is used to resolve it.
  */
 class AuthenticateApiKey
 {
@@ -20,35 +20,27 @@ class AuthenticateApiKey
 
     public function handle(Request $request, Closure $next, ...$scopes): Response
     {
-        if (! $this->context->hasTenant()) {
-            abort(404);
-        }
+        $apiKeyHeader = $request->header('X-Store-Api-Key');
 
-        $authHeader = $request->header('Authorization');
-
-        if (! $authHeader || ! str_starts_with($authHeader, 'Bearer ')) {
+        if ($apiKeyHeader === null) {
             abort(401);
         }
 
-        $plainKey = substr($authHeader, 7);
-        $keyPrefix = substr($plainKey, 0, 12);
-        $tenantId = $this->context->id();
+        $keyPrefix = substr($apiKeyHeader, 0, 16);
 
         $apiKey = ApiKey::query()
-            ->where('tenant_id', $tenantId)
             ->where('key_prefix', $keyPrefix)
             ->where('is_active', true)
             ->first();
 
-        if ($apiKey === null || ! $apiKey->verifyKey($plainKey) || ! $apiKey->isValid()) {
+        if ($apiKey === null || ! $apiKey->verifyKey($apiKeyHeader) || ! $apiKey->isValid()) {
             abort(401);
         }
 
-        if ($scopes !== []) {
-            $hasScope = collect($scopes)->some(fn (string $scope) => in_array($scope, $apiKey->scopes ?? []));
-            if (! $hasScope) {
-                abort(403);
-            }
+        if (! $this->context->hasTenant()) {
+            $this->context->set($apiKey->tenant);
+        } elseif ($this->context->id() !== $apiKey->tenant_id) {
+            abort(403);
         }
 
         $apiKey->recordUsage();
@@ -56,6 +48,10 @@ class AuthenticateApiKey
         $request->attributes->set('api_key', $apiKey);
         $request->attributes->set('api_key_scopes', $apiKey->scopes ?? []);
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            $this->context->clear();
+        }
     }
 }

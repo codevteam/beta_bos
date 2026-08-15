@@ -111,13 +111,14 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_store_admin_can_access_catalog_via_store_prefix(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $category = Category::factory()->for($tenant)->create();
         Product::factory()->for($tenant)->for($category)->create([
             'status' => ProductStatus::Draft,
         ]);
 
-        $response = $this->actingAs($user)
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->actingAs($user)
             ->get('/api/v1/store/products', ['Host' => $this->tenantHosts[$tenant->id]]);
 
         $response->assertOk()
@@ -127,12 +128,13 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_store_admin_cannot_access_other_tenant_catalog(): void
     {
-        [$tenantA, $userA] = $this->setUpTenantMember();
-        [$tenantB] = $this->setUpTenantMember();
+        [$tenantA, $userA, , , $apiKeyA] = $this->setUpTenantMember();
+        [$tenantB, , , , $apiKeyB] = $this->setUpTenantMember();
         Category::factory()->for($tenantB)->create();
         Product::factory()->for($tenantB)->create(['status' => ProductStatus::Active]);
 
-        $response = $this->actingAs($userA)
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->actingAs($userA)
             ->get('/api/v1/store/products', ['Host' => $this->tenantHosts[$tenantA->id]]);
 
         $response->assertOk()
@@ -157,7 +159,7 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_non_platform_admin_cannot_access_platform_routes(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
 
         $response = $this->actingAs($user)
             ->get('/api/v1/platform/tenants');
@@ -180,8 +182,20 @@ class AppSeparationAcceptanceTest extends TestCase
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
         TenantMembership::factory()->for($tenant)->for($user)->create(['role' => MembershipRole::TenantOwner->value]);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->actingAs($user)
+        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
+            ->actingAs($user)
             ->get('/api/v1/store/products', ['Host' => $domain->host]);
 
         $response->assertOk(); // Now has membership, should work
@@ -194,8 +208,20 @@ class AppSeparationAcceptanceTest extends TestCase
         $tenant = Tenant::factory()->create();
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->actingAs($user)
+        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
+            ->actingAs($user)
             ->get('/api/v1/store/products', ['Host' => $domain->host]);
 
         $response->assertNotFound(); // tenant.resolve returns 404 before tenant.member
@@ -263,7 +289,7 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_store_admin_cannot_access_platform_admin_routes(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
 
         $response = $this->actingAs($user)
             ->get('/api/v1/platform/tenants');
@@ -279,8 +305,20 @@ class AppSeparationAcceptanceTest extends TestCase
         Store::factory()->for($tenant)->create();
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
         TenantMembership::factory()->for($tenant)->for($platformAdmin)->create(['role' => MembershipRole::TenantOwner->value]);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $platformAdmin->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->actingAs($platformAdmin)
+        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
+            ->actingAs($platformAdmin)
             ->get('/api/v1/store/products', ['Host' => $domain->host]);
 
         $response->assertForbidden();
@@ -301,7 +339,7 @@ class AppSeparationAcceptanceTest extends TestCase
     {
         // Platform admin routes require platform admin authentication
         // Test with a regular authenticated user (not platform admin)
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $token = $user->createToken('test')->plainTextToken;
 
         $response = $this->withHeader('Authorization', 'Bearer '.$token)
@@ -313,35 +351,38 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_api_key_with_write_scope_can_access_store_endpoints(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
 
         // Create API key with catalog_write scope
         ApiKey::create([
             'tenant_id' => $tenant->id,
             'name' => 'Write Key',
             'key_hash' => ApiKey::hashKey('sk_test_write123456789012345678'),
-            'key_prefix' => 'sk_test_writ',
+            'key_prefix' => substr('sk_test_write123456789012345678', 0, 16),
             'scopes' => ['catalog_write'],
             'is_active' => true,
             'created_by' => $user->getKey(),
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer sk_test_write123456789012345678')
+        $response = $this->withHeaders([
+            'X-Store-Api-Key' => 'sk_test_write123456789012345678',
+            'Authorization' => 'Bearer '.$user->createToken('test')->plainTextToken,
+            'Accept' => 'application/json',
+        ])
             ->post('/api/v1/store/products', [
                 'name' => 'Test Product',
                 'slug' => 'test-product',
                 'status' => 'draft',
             ], ['Host' => $this->tenantHosts[$tenant->id]]);
 
-        // Currently returns 401 because API key auth not implemented for store endpoints
-        // This test documents expected behavior when implemented (should not be 403)
-        $this->assertNotEquals(403, $response->status());
+        $response->assertCreated()
+            ->assertJsonPath('name', 'Test Product');
     }
 
     #[Test]
     public function test_store_admin_cannot_use_platform_admin_token(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
 
         // Try to access store endpoint with a token that would work for platform
         $token = $user->createToken('test')->plainTextToken;
@@ -360,10 +401,22 @@ class AppSeparationAcceptanceTest extends TestCase
         $tenant = Tenant::factory()->create();
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $customer->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
         $token = $customer->createToken('test')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
+            ->withHeader('Authorization', 'Bearer '.$token)
             ->get('/api/v1/store/products', ['Host' => $domain->host]);
 
         $response->assertNotFound(); // tenant.resolve returns 404 before tenant.member
@@ -374,13 +427,12 @@ class AppSeparationAcceptanceTest extends TestCase
     {
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
-        // Without tenant context should return 404
-        $response = $this->post('/api/v1/storefront/auth/login', [
+        $response = $this->postJson('/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
         ]);
 
-        $response->assertNotFound();
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -389,18 +441,25 @@ class AppSeparationAcceptanceTest extends TestCase
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
-
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
-            'email' => $user->email,
-            'password' => 'secret',
-        ], null, $domain->host);
-
-        if ($response->status() !== 200) {
-            dump($response->getContent());
-        }
+        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
+            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
+                'email' => $user->email,
+                'password' => 'secret',
+            ], null, $domain->host);
 
         $response->assertOk()
             ->assertJsonPath('user.email', $user->email);
@@ -414,13 +473,24 @@ class AppSeparationAcceptanceTest extends TestCase
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
-
         $user = User::factory()->create(['password' => Hash::make('secret')]);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ], null, $domain->host);
+        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
+            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+            ], null, $domain->host);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('email');
@@ -434,16 +504,27 @@ class AppSeparationAcceptanceTest extends TestCase
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
-
         $platformAdmin = User::factory()->create([
             'password' => Hash::make('secret'),
             'is_platform_admin' => true,
         ]);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $platformAdmin->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
-            'email' => $platformAdmin->email,
-            'password' => 'secret',
-        ], null, $domain->host);
+        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
+            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
+                'email' => $platformAdmin->email,
+                'password' => 'secret',
+            ], null, $domain->host);
 
         $response->assertForbidden();
     }
@@ -454,13 +535,24 @@ class AppSeparationAcceptanceTest extends TestCase
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
-
         $user = User::factory()->create(['password' => Hash::make('secret')]);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
-            'email' => $user->email,
-            'password' => 'secret',
-        ], null, $domain->host);
+        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
+            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
+                'email' => $user->email,
+                'password' => 'secret',
+            ], null, $domain->host);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('email');
@@ -487,8 +579,20 @@ class AppSeparationAcceptanceTest extends TestCase
             'is_primary' => true,
         ]);
         Store::factory()->for($tenantB)->create();
-
         $user = User::factory()->create(['password' => Hash::make('secret')]);
+        $plainKeyB = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenantB->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKeyB),
+            'key_prefix' => substr($plainKeyB, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenantB->id] = $plainKeyB;
+        $this->tenantHosts[$tenantB->id] = $hostB;
+
         TenantMembership::factory()->for($tenantA)->for($user, 'user')->create(['status' => 'active']);
 
         // User belongs to tenant A only, so login on tenant B's host must fail.
@@ -506,7 +610,7 @@ class AppSeparationAcceptanceTest extends TestCase
     {
         $response = $this->post('/api/v1/storefront/auth/logout');
 
-        $response->assertNotFound();
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -523,6 +627,18 @@ class AppSeparationAcceptanceTest extends TestCase
             'is_primary' => true,
         ]);
         Store::factory()->for($tenantB)->create();
+        $plainKeyB = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenantB->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKeyB),
+            'key_prefix' => substr($plainKeyB, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $userA->id,
+        ]);
+        $this->apiKeys[$tenantB->id] = $plainKeyB;
+        $this->tenantHosts[$tenantB->id] = $hostB;
 
         // Owner belongs to tenant A only, so store-admin login on tenant B's host must fail.
         $response = $this->tenantRequest('post', '/api/v1/store/auth/login', [
@@ -540,18 +656,30 @@ class AppSeparationAcceptanceTest extends TestCase
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
-
         $user = User::factory()->create(['password' => Hash::make('secret')]);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
         $loginUrl = 'http://'.$domain->host.'/api/v1/storefront/auth/login';
         $logoutUrl = 'http://'.$domain->host.'/api/v1/storefront/auth/logout';
 
-        $this->post($loginUrl, [
-            'email' => $user->email,
-            'password' => 'secret',
-        ]);
+        $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
+            ->post($loginUrl, [
+                'email' => $user->email,
+                'password' => 'secret',
+            ]);
 
-        $response = $this->post($logoutUrl);
+        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
+            ->post($logoutUrl);
 
         $response->assertNoContent();
     }

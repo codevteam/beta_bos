@@ -14,10 +14,12 @@ export default defineConfig(({ mode }) => {
             },
         },
         server: {
+            host: '0.0.0.0',
             port: 5175,
+            allowedHosts: ['.beta-bos.test'],
             proxy: {
-                '/api': { target: proxyTarget, changeOrigin: true },
-                '/sanctum': { target: proxyTarget, changeOrigin: true },
+                '/api': { target: proxyTarget },
+                '/sanctum': { target: proxyTarget },
             },
         },
     };

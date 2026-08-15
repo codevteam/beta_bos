@@ -20,6 +20,10 @@ class ResolveTenantFromHost
 
     public function handle(Request $request, Closure $next): Response
     {
+        if ($this->context->hasTenant()) {
+            return $next($request);
+        }
+
         $host = $this->hostNormalizer->normalize($request->getHost());
 
         if ($host === null && app()->environment('local')) {
@@ -40,6 +44,12 @@ class ResolveTenantFromHost
         }
 
         if ($host === config('tenancy.platform_admin_host')) {
+            $this->context->clear();
+
+            return $next($request);
+        }
+
+        if ($host === config('tenancy.store_admin_host')) {
             $this->context->clear();
 
             return $next($request);

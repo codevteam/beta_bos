@@ -17,6 +17,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -74,6 +75,13 @@ return Application::configure(basePath: dirname(__DIR__))
                     ], 401)->header('X-Request-Id', $requestId);
                 }
 
+                if ($e instanceof TokenMismatchException) {
+                    return response()->json([
+                        'message' => $e->getMessage(),
+                        'request_id' => $requestId,
+                    ], 419)->header('X-Request-Id', $requestId);
+                }
+
                 $status = 500;
 
                 if ($e instanceof HttpExceptionInterface) {
@@ -91,6 +99,12 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $requestId = $request->headers->get('X-Request-Id');
+
+            if ($e instanceof TokenMismatchException) {
+                return response()->view('errors.generic', [
+                    'message' => 'نشست شما منقضی شده است',
+                ], 419)->header('X-Request-Id', $requestId);
+            }
 
             if ($e instanceof HttpExceptionInterface) {
                 return response()->view('errors.generic', [

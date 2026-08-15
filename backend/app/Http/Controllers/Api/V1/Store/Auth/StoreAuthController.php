@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreLoginRequest;
 use App\Http\Requests\StoreRegisterRequest;
+use App\Models\ApiKey;
 use App\Models\Domain;
 use App\Models\Store;
 use App\Models\Tenant;
@@ -17,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class StoreAuthController extends Controller
@@ -118,15 +120,36 @@ class StoreAuthController extends Controller
             'status' => 'active',
         ]);
 
-        Auth::guard('web')->login($user);
-        $request->session()->regenerate();
+        $plainKey = ApiKey::generateKey();
+        $keyHash = ApiKey::hashKey($plainKey);
+        $keyPrefix = substr($plainKey, 0, 16);
+
+        $apiKey = ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Default Store Key',
+            'key_hash' => $keyHash,
+            'key_prefix' => $keyPrefix,
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+
+        Log::info('Store api_key generated', [
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'api_key' => $plainKey,
+            'key_prefix' => $keyPrefix,
+        ]);
 
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email', 'mobile']),
-            'membership' => [
-                'tenant_id' => $tenant->id,
-                'role' => MembershipRole::TenantOwner->value,
+            'message' => 'Store registered successfully. Use the api_key to access the store admin.',
+            'api_key' => $plainKey,
+            'tenant' => [
+                'id' => $tenant->id,
+                'slug' => $tenant->slug,
+                'name' => $tenant->name,
             ],
+            'user' => $user->only(['id', 'name', 'email', 'mobile']),
         ]);
     }
 }

@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { t } from '../i18n';
+import { api, setStoredApiKey, clearStoredApiKey, serverErrorMessage } from '../http';
+
+const router = useRouter();
+
+const apiKey = ref('');
+const formError = ref('');
+const loading = ref(false);
+
+async function submit(): Promise<void> {
+    if (!apiKey.value.trim()) {
+        formError.value = 'validation.required';
+        return;
+    }
+
+    loading.value = true;
+    formError.value = '';
+
+    try {
+        setStoredApiKey(apiKey.value.trim());
+        await api.get('/api/v1/public/products');
+        await router.push('/');
+    } catch (error) {
+        clearStoredApiKey();
+        formError.value = serverErrorMessage(error);
+    } finally {
+        loading.value = false;
+    }
+}
+</script>
+
+<template>
+    <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
+        <h1 class="text-xl font-bold mb-4 text-center">{{ t('app.brand') }}</h1>
+        <p class="text-sm text-gray-600 mb-4 text-center">{{ t('setup.description') }}</p>
+
+        <form @submit.prevent="submit" novalidate>
+            <div class="mb-4">
+                <label for="api_key" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.api_key') }}
+                </label>
+                <input
+                    id="api_key"
+                    v-model.trim="apiKey"
+                    type="text"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+            </div>
+
+            <p v-if="formError" class="text-red-600 text-sm mb-3">{{ t(formError) }}</p>
+
+            <button
+                type="submit"
+                :disabled="loading"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded px-4 py-2 disabled:opacity-50"
+            >
+                {{ loading ? t('setup.loading') : t('setup.submit') }}
+            </button>
+        </form>
+    </div>
+</template>

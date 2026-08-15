@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\MembershipRole;
 use App\Enums\OrderStatus;
+use App\Models\ApiKey;
 use App\Models\Category;
 use App\Models\Domain;
 use App\Models\Product;
@@ -24,14 +25,15 @@ class OwnerPanelTest extends TestCase
 
     public function test_owner_can_login_via_session(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
         $url = 'http://'.$host.'/api/v1/store/auth/login';
 
-        $response = $this->post($url, [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->post($url, [
+                'email' => $user->email,
+                'password' => 'password',
+            ]);
 
         if ($response->status() !== 200) {
             dump($response->getContent());
@@ -43,17 +45,19 @@ class OwnerPanelTest extends TestCase
 
     public function test_owner_can_logout(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
         $loginUrl = 'http://'.$host.'/api/v1/store/auth/login';
         $logoutUrl = 'http://'.$host.'/api/v1/store/auth/logout';
 
-        $this->post($loginUrl, [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->post($loginUrl, [
+                'email' => $user->email,
+                'password' => 'password',
+            ]);
 
-        $this->post($logoutUrl)->assertNoContent();
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->post($logoutUrl)->assertNoContent();
     }
 
     public function test_owner_can_create_product_via_api(): void
@@ -157,12 +161,16 @@ class OwnerPanelTest extends TestCase
 
     public function test_unauthenticated_user_cannot_access_panel_api(): void
     {
-        $this->postJson('/api/v1/store/products', [
-            'name' => 'ناشناخته',
-            'status' => 'draft',
-        ])->assertUnauthorized();
+        [$tenant, , , , $apiKey] = $this->setUpTenantMember();
 
-        $this->getJson('/api/v1/store/products')
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->postJson('/api/v1/store/products', [
+                'name' => 'ناشناخته',
+                'status' => 'draft',
+            ])->assertUnauthorized();
+
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->getJson('/api/v1/store/products')
             ->assertUnauthorized();
     }
 
@@ -279,8 +287,20 @@ class OwnerPanelTest extends TestCase
         $tenant = Tenant::factory()->create();
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
+        $user = User::factory()->create();
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+        $this->apiKeys[$tenant->id] = $plainKey;
 
-        $this->withHeaders(['Host' => $domain->host])
+        $this->withHeaders(['X-Store-Api-Key' => $plainKey, 'Host' => $domain->host])
             ->post('/api/v1/store/register', [
                 'store_name' => 'Test Store',
                 'manager_first_name' => 'Test',
@@ -294,23 +314,25 @@ class OwnerPanelTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'register@example.test']);
         $this->assertDatabaseHas('tenants', ['name' => 'Test Store']);
         $this->assertDatabaseHas('stores', ['name' => 'Test Store']);
-        $this->assertDatabaseHas('domains', ['host' => 'store-1.beta-bos.test']);
+        $this->assertDatabaseHas('domains', ['host' => 'store-1.test']);
     }
 
     public function test_user_can_login_and_logout_via_session(): void
     {
-        [$tenant, $user] = $this->setUpTenantMember();
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
         $loginUrl = 'http://'.$host.'/api/v1/store/auth/login';
         $logoutUrl = 'http://'.$host.'/api/v1/store/auth/logout';
 
-        $this->post($loginUrl, [
-            'email' => $user->email,
-            'password' => 'password',
-        ])->assertOk()
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->post($loginUrl, [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertOk()
             ->assertJsonPath('user.email', $user->email);
 
-        $this->post($logoutUrl)->assertNoContent();
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->post($logoutUrl)->assertNoContent();
     }
 
     public function test_user_can_request_password_reset(): void

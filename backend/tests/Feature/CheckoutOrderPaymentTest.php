@@ -59,10 +59,11 @@ class CheckoutOrderPaymentTest extends TestCase
         ];
     }
 
-    private function callCallback(string $url, string $payload, string $signature): TestResponse
+    private function callCallback(string $url, string $payload, string $signature, ?string $apiKey = null): TestResponse
     {
         return $this->call('POST', $url, [], [], [], [
             'HTTP_X_SIGNATURE' => $signature,
+            'HTTP_X_STORE_API_KEY' => $apiKey ?? '',
             'CONTENT_TYPE' => 'application/json',
         ], $payload);
     }
@@ -217,7 +218,7 @@ class CheckoutOrderPaymentTest extends TestCase
         $callbackPayload = $checkout->json('payment.callback_payload');
         $callbackSignature = $checkout->json('payment.callback_signature');
 
-        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature)->assertOk();
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, $this->apiKeys[$tenant->id])->assertOk();
 
         $this->assertDatabaseHas('orders', [
             'id' => $checkout->json('order.id'),
@@ -248,8 +249,8 @@ class CheckoutOrderPaymentTest extends TestCase
         $callbackPayload = $checkout->json('payment.callback_payload');
         $callbackSignature = $checkout->json('payment.callback_signature');
 
-        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature)->assertOk();
-        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature)->assertOk();
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, $this->apiKeys[$tenant->id])->assertOk();
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, $this->apiKeys[$tenant->id])->assertOk();
 
         $this->assertDatabaseHas('orders', [
             'id' => $checkout->json('order.id'),
@@ -279,7 +280,7 @@ class CheckoutOrderPaymentTest extends TestCase
         $tamperedPayload = json_encode($data);
         $tamperedSignature = hash_hmac('sha256', $tamperedPayload, config('app.key'));
 
-        $this->callCallback($callbackUrl, $tamperedPayload, $tamperedSignature)
+        $this->callCallback($callbackUrl, $tamperedPayload, $tamperedSignature, $this->apiKeys[$tenant->id])
             ->assertStatus(403);
 
         $this->assertDatabaseHas('payments', [
@@ -307,7 +308,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $callbackPayload = $checkout->json('payment.callback_payload');
 
-        $this->callCallback($callbackUrl, $callbackPayload, 'invalid-signature')
+        $this->callCallback($callbackUrl, $callbackPayload, 'invalid-signature', $this->apiKeys[$tenant->id])
             ->assertStatus(403);
 
         $this->assertDatabaseHas('payments', [
@@ -332,7 +333,7 @@ class CheckoutOrderPaymentTest extends TestCase
         $callbackPayload = $checkout->json('payment.callback_payload');
         $callbackSignature = $checkout->json('payment.callback_signature');
 
-        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature)->assertOk();
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, $this->apiKeys[$tenant->id])->assertOk();
 
         $orderId = $checkout->json('order.id');
 

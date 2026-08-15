@@ -98,4 +98,10 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'orders.view': () => 'View',
     'orders.back': () => 'Back to orders',
     'orders.payment': () => 'Payment',
+
+    'setup.title': () => 'Setup',
+    'setup.description': () => 'Enter your store API key to continue.',
+    'setup.submit': () => 'Connect',
+    'setup.loading': () => 'Connecting...',
+    'fields.api_key': () => 'API key',
 };

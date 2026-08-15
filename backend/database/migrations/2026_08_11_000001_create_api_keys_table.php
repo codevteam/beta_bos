@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('key_hash', 64); // SHA-256 hash of the key
-            $table->string('key_prefix', 8); // First 8 chars for identification
+            $table->string('key_prefix', 16); // First 16 chars for identification
             $table->json('scopes')->nullable(); // e.g., ["public_read", "catalog_read"]
             $table->timestamp('last_used_at')->nullable();
             $table->timestamp('expires_at')->nullable();

@@ -34,13 +34,14 @@ class PageErrorSmokeTest extends TestCase
     #[Test]
     public function store_admin_returns_404_for_other_tenant_product(): void
     {
-        [$tenantA, $userA] = $this->setUpTenantMember();
+        [$tenantA, $userA, , , $apiKeyA] = $this->setUpTenantMember();
         [$tenantB] = $this->setUpTenantMember();
 
         $categoryB = Category::factory()->for($tenantB)->create();
         $productB = Product::factory()->for($tenantB)->for($categoryB)->create(['status' => 'active']);
 
-        $this->actingAs($userA)
+        $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->actingAs($userA)
             ->get('/api/v1/store/products/'.$productB->id, ['Host' => $this->tenantHosts[$tenantA->id]])
             ->assertNotFound();
     }

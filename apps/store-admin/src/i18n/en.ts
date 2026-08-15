@@ -1,6 +1,7 @@
 export const messages: Record<string, (params?: Record<string, unknown>) => string> = {
     'app.title': () => 'Store Admin',
     'app.brand': () => 'Owner Panel',
+    'nav.home': () => 'Home',
 
     'auth.login.title': () => 'Sign in',
     'auth.login.submit': () => 'Sign in',
@@ -152,6 +153,7 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'common.back': () => 'Go back',
 
     'api_keys.title': () => 'API Keys',
+    'nav.settings': () => 'Settings',
     'api_keys.empty': () => 'No API keys registered yet.',
     'api_keys.create_new': () => 'Create new API key',
     'api_keys.create': () => 'Create key',
@@ -181,4 +183,13 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'error.forbidden_detail': () => 'You do not have permission to access this page.',
     'error.server_error': () => 'Server error.',
     'error.server_error_detail': () => 'A server error occurred. Please try again later.',
+
+    'setup.title': () => 'Setup',
+    'setup.description': () => 'Enter your store API key to continue.',
+    'setup.change_description': () => 'Update your store API key.',
+    'setup.submit': () => 'Connect',
+    'setup.update': () => 'Update',
+    'setup.loading': () => 'Connecting...',
+    'fields.api_key': () => 'API key',
+    'home.placeholder': () => 'Welcome to your store admin. Use the menu to manage your store.',
 };

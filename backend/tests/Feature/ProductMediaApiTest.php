@@ -348,7 +348,10 @@ class ProductMediaApiTest extends TestCase
 
         $signedUrl = $this->tenantRequest('post', '/api/v1/store/media/'.$mediaId.'/signed-url', token: $token)->json('url');
 
-        $this->get($signedUrl)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->withHeader('X-Store-Api-Key', $this->apiKeys[$tenant->id])
+            ->get($signedUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
     }
 
     public function test_signed_url_rejects_expired_token(): void

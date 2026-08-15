@@ -41,10 +41,7 @@ class ApiKey extends Model
 
     public static function generateKey(): string
     {
-        $random = bin2hex(random_bytes(24)); // 48 chars
-        $prefix = 'sk_live_';
-
-        return $prefix.$random;
+        return bin2hex(random_bytes(32)); // 64 chars
     }
 
     public static function hashKey(string $key): string

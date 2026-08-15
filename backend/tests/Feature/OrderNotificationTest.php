@@ -77,6 +77,7 @@ class OrderNotificationTest extends TestCase
 
         return $this->call('POST', $url, [], [], [], [
             'HTTP_X_SIGNATURE' => $signature,
+            'HTTP_X_STORE_API_KEY' => $this->apiKeys[$tenant->id],
             'CONTENT_TYPE' => 'application/json',
         ], $payload);
     }

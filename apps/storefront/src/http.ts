@@ -23,11 +23,66 @@ const getStorefrontTenantHost = (): string => {
     return import.meta.env.VITE_TENANT_HOST || 'demo.beta-bos.test';
 };
 
+const STORE_API_KEY_STORAGE_KEY = 'store_api_key';
+
+export function getStoredApiKey(): string | null {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+
+    return localStorage.getItem(STORE_API_KEY_STORAGE_KEY);
+}
+
+export function setStoredApiKey(key: string): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    localStorage.setItem(STORE_API_KEY_STORAGE_KEY, key);
+}
+
+export function clearStoredApiKey(): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    localStorage.removeItem(STORE_API_KEY_STORAGE_KEY);
+    delete api.defaults.headers.common['X-Store-Api-Key'];
+    delete webAuth.defaults.headers.common['X-Store-Api-Key'];
+}
+
+function getAppHost(): string {
+    return (import.meta.env.VITE_APP_HOST || 'beta-bos.test').replace(/^https?:\/\//, '').replace(/\/$/, '');
+}
+
+function assertStorefrontHost(): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const expected = getAppHost();
+    const actual = window.location.hostname;
+    if (actual !== expected && !actual.endsWith('.' + expected)) {
+        const message = `This app must be served from ${ expected } or a subdomain of it`;
+        console.error(message);
+        document.body.innerHTML = `<pre style="padding:2rem;color:#dc2626;font-family:monospace;">${message}</pre>`;
+        throw new Error(message);
+    }
+}
+
+assertStorefrontHost();
+
 const storefrontTenantHost = getStorefrontTenantHost();
 webAuth.interceptors.request.use((config) => {
     config.headers['X-Tenant-Host'] = storefrontTenantHost;
     return config;
 });
+
+const storedApiKey = getStoredApiKey();
+if (storedApiKey !== null) {
+    api.defaults.headers.common['X-Store-Api-Key'] = storedApiKey;
+    webAuth.defaults.headers.common['X-Store-Api-Key'] = storedApiKey;
+}
 
 export async function fetchCsrf(): Promise<void> {
     await webAuth.get('/sanctum/csrf-cookie');
@@ -78,12 +133,4 @@ export async function storefrontLogin(email: string, password: string): Promise<
 
 export async function storefrontLogout(): Promise<void> {
     await webAuth.post('/api/v1/storefront/auth/logout');
-}
-
-export function setApiKeyAuth(key: string): void {
-    api.defaults.headers.common['Authorization'] = `Bearer ${key}`;
-}
-
-export function clearApiKeyAuth(): void {
-    delete api.defaults.headers.common['Authorization'];
 }

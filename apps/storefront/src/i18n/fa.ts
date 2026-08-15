@@ -98,4 +98,10 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'orders.view': () => 'مشاهده',
     'orders.back': () => 'بازگشت به سفارش‌ها',
     'orders.payment': () => 'پرداخت',
+
+    'setup.title': () => 'راه‌اندازی',
+    'setup.description': () => 'کلید API فروشگاه خود را وارد کنید.',
+    'setup.submit': () => 'اتصال',
+    'setup.loading': () => 'در حال اتصال...',
+    'fields.api_key': () => 'کلید API',
 };

@@ -3,6 +3,7 @@
 namespace Tests\Helpers;
 
 use App\Enums\MembershipRole;
+use App\Models\ApiKey;
 use App\Models\Domain;
 use App\Models\Store;
 use App\Models\Tenant;
@@ -10,19 +11,17 @@ use App\Models\TenantMembership;
 use App\Models\User;
 
 /**
- * Test helpers for spinning up a tenant + member + auth token.
- *
- * Tenants are resolved from the request host by ResolveTenantFromHost in real
- * life, so tests set HTTP_HOST to the tenant's registered domain. Each tenant
- * gets an active subdomain domain record matching its slug.
+ * Test helpers for spinning up a tenant + member + auth token + API key.
  */
 trait ActsAsTenantMember
 {
     protected array $tenantHosts = [];
 
+    protected array $apiKeys = [];
+
     /**
-     * @return array{0: Tenant, 1: User, 2: TenantMembership, 3: string}
-     *                                                                   [tenant, user, membership, bearer-token]
+     * @return array{0: Tenant, 1: User, 2: TenantMembership, 3: string, 4: string}
+     *                                                                              [tenant, user, membership, bearer-token, api-key]
      */
     protected function setUpTenantMember(MembershipRole $role = MembershipRole::TenantOwner, ?Tenant $tenant = null): array
     {
@@ -36,7 +35,6 @@ trait ActsAsTenantMember
         $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
         $host = $tenant->slug.'.'.$baseDomain;
 
-        // Track every host we create so cross-tenant tests can reference either.
         $this->tenantHosts[$tenant->id] = $host;
 
         if ($createStore) {
@@ -55,24 +53,32 @@ trait ActsAsTenantMember
 
         $token = $user->createToken('test')->plainTextToken;
 
-        return [$tenant, $user, $membership, $token];
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test API Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+
+        $this->apiKeys[$tenant->id] = $plainKey;
+
+        return [$tenant, $user, $membership, $token, $plainKey];
     }
 
-    /**
-     * The host of the most recently created tenant (the default for requests).
-     */
     protected function tenantHost(): string
     {
         return ! empty($this->tenantHosts) ? end($this->tenantHosts) : '';
     }
 
-    /**
-     * Make a JSON request bound to the given tenant's host.
-     *
-     * Laravel derives the request host from the request URL, so we embed the
-     * host into the URL rather than rely on server variables. The route path
-     * (e.g. "/api/v1/store/settings") is preserved as-is.
-     */
+    protected function apiKeyForTenant(int $tenantId): string
+    {
+        return $this->apiKeys[$tenantId] ?? '';
+    }
+
     protected function tenantRequest(string $method, string $uri, array $data = [], ?string $token = null, ?string $host = null, array $extraHeaders = [])
     {
         $host ??= $this->tenantHost();
@@ -83,21 +89,26 @@ trait ActsAsTenantMember
             $headers['Authorization'] = 'Bearer '.$token;
         }
 
+        // Extract tenant ID from host to get the API key
+        $tenantId = null;
+        foreach ($this->tenantHosts as $id => $h) {
+            if ($h === $host) {
+                $tenantId = $id;
+                break;
+            }
+        }
+
+        if ($tenantId !== null && isset($this->apiKeys[$tenantId])) {
+            $headers['X-Store-Api-Key'] = $this->apiKeys[$tenantId];
+        }
+
         $response = $this->json(strtoupper($method), $url, $data, $headers);
 
-        // The Sanctum guard caches the resolved user on the guard instance for
-        // the lifetime of the test, so between two requests the previously
-        // authenticated user would leak into the next one. Reset guards after
-        // every request so each call authenticates from its own credentials.
         auth()->forgetGuards();
 
         return $response;
     }
 
-    /**
-     * Build an absolute URL so Laravel picks up the host. Handles both
-     * "/api/v1/..." paths and already-absolute URLs.
-     */
     private function absoluteUrl(string $uri, string $host): string
     {
         if (preg_match('#^https?://#i', $uri)) {

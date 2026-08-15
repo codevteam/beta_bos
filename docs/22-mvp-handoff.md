@@ -2,7 +2,7 @@
 
 > **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract، Phase 5 validation دوطرفه، Phase 6 media lifecycle، Phase 7 page-errors collection و Phase 8 checkout/order/payment تکمیل شده‌اند. فاز بعدی hardening و آمادگی پایلوت است.
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۳:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 8 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۵۶ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۵:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 8 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۶۷ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است. API key با هدر `X-Store-Api-Key` برای store-admin و storefront فعال شد.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۱۳  
 **وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only پذیرفته شده و گام فعال فعلی hardening و آمادگی پایلوت است.
@@ -54,7 +54,8 @@
 - Storefront/Customer auth: `/api/v1/storefront/auth/login`، `/api/v1/storefront/auth/logout`
 - Password reset: `/api/v1/forgot-password`، `/api/v1/reset-password`
 - OTP auth مشترک: `/api/v1/auth/otp/request`، `/api/v1/auth/otp/verify`
-- API key authentication برای storefront: middleware `api.key` با scopes
+- API key authentication برای store-admin و storefront: هدر `X-Store-Api-Key` با `AuthenticateApiKey` middleware
+- ثبت‌نام فروشگاه (`/api/v1/store/register`) فقط `api_key` برمی‌گرداند و session/create نمی‌کند.
 
 ### Phase 4 — Validation دوطرفه (P0) — تکمیل‌شده
 

@@ -42,10 +42,17 @@
 
 هر فروشگاه پس از ثبت باید یک credential مخصوص app دریافت کند.
 
+- credential در جدول `api_keys` به‌صورت hash ذخیره می‌شود و فقط یک بار نمایش داده می‌شود.
+- credential ۶۴ کاراکتر تولید می‌شود (`bin2hex(random_bytes(32))`).
+- credential از طریق هدر `X-Store-Api-Key` ارسال می‌شود.
 - credential باید scoped باشد.
 - credential باید قابل revoke و rotation باشد.
-- frontend هر app فقط credential محدودشده را نگه می‌دارد.
+- frontend هر app فقط credential محدودشده را در localStorage یا فایل `.api_key` نگه می‌دارد.
 - secret واقعی backend-only باقی می‌ماند.
+- ثبت‌نام (`/api/v1/store/register`) فقط `api_key` برمی‌گرداند و session/create نمی‌کند.
+- صفحه setup جدا برای `store-admin` و `storefront` پیاده‌سازی شده است.
+- endpointهای عمومی storefront (`/public/*`) بدون `api_key` قابل دسترسی هستند.
+- endpointهای store-admin، customer و media private/downed باید `X-Store-Api-Key` داشته باشند.
 
 ## ترجمه و محلی‌سازی
 
