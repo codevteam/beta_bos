@@ -41,6 +41,18 @@ class ResolveTenantFromHostTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_x_tenant_host_header_overrides_request_host_in_local_env(): void
+    {
+        $tenant = $this->createTenantWithActiveDomain('custom.beta-bos.test');
+
+        $this->withHeaders(['X-Tenant-Host' => 'custom.beta-bos.test'])
+            ->getJson('http://127.0.0.1:8000/tenant-resolution-test')
+            ->assertOk()
+            ->assertJson(['tenant_id' => $tenant->id]);
+
+        $this->assertFalse(app(TenantContext::class)->hasTenant());
+    }
+
     private function createTenantWithActiveDomain(string $host): Tenant
     {
         $tenant = Tenant::query()->create(['slug' => 'store', 'name' => 'Store']);

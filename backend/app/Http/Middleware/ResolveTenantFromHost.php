@@ -26,6 +26,15 @@ class ResolveTenantFromHost
             $host = 'demo.beta-bos.test';
         }
 
+        $tenantHostHeader = $request->headers->get('X-Tenant-Host');
+        if ($tenantHostHeader !== null) {
+            $normalizedHeader = $this->hostNormalizer->normalize($tenantHostHeader);
+
+            if ($normalizedHeader !== null) {
+                $host = $normalizedHeader;
+            }
+        }
+
         if ($host === null) {
             abort(404);
         }

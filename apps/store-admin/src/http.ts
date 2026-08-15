@@ -17,6 +17,12 @@ export const webAuth = axios.create({
     xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
+const tenantHost = import.meta.env.VITE_TENANT_HOST || 'demo.beta-bos.test';
+webAuth.interceptors.request.use((config) => {
+    config.headers['X-Tenant-Host'] = tenantHost;
+    return config;
+});
+
 export async function fetchCsrf(): Promise<void> {
     await webAuth.get('/sanctum/csrf-cookie');
 }
