@@ -15,7 +15,15 @@ export const webAuth = axios.create({
     xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
-const storefrontTenantHost = import.meta.env.VITE_TENANT_HOST || 'demo.beta-bos.test';
+const getStorefrontTenantHost = (): string => {
+    if (typeof window !== 'undefined') {
+        return window.location.hostname;
+    }
+
+    return import.meta.env.VITE_TENANT_HOST || 'demo.beta-bos.test';
+};
+
+const storefrontTenantHost = getStorefrontTenantHost();
 webAuth.interceptors.request.use((config) => {
     config.headers['X-Tenant-Host'] = storefrontTenantHost;
     return config;
