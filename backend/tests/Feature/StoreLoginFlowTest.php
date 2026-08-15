@@ -117,4 +117,69 @@ class StoreLoginFlowTest extends TestCase
             ->getJson('/api/v1/store/products')
             ->assertUnauthorized();
     }
+
+    public function test_register_then_logout_then_login_flow(): void
+    {
+        $host = 'register-flow.beta-bos.test';
+        $registerPayload = [
+            'store_name' => 'Register Flow Store',
+            'manager_first_name' => 'Register',
+            'manager_last_name' => 'Flow',
+            'email' => 'register-flow@example.test',
+            'password' => 'StrongPass1!',
+            'password_confirmation' => 'StrongPass1!',
+        ];
+
+        $registerResponse = $this->withHeaders(['Host' => $host])
+            ->post('http://'.$host.'/api/v1/store/register', $registerPayload);
+
+        $registerResponse->assertOk();
+        $registeredUserId = $registerResponse->json('user.id');
+        $registeredEmail = $registerResponse->json('user.email');
+        $tenantId = $registerResponse->json('membership.tenant_id');
+
+        $expectedDomain = 'store-'.$registeredUserId.'.'.config('tenancy.base_domain', 'beta-bos.test');
+
+        $this->assertDatabaseHas('users', ['email' => $registeredEmail]);
+        $this->assertDatabaseHas('tenants', ['id' => $tenantId]);
+        $this->assertDatabaseHas('stores', ['tenant_id' => $tenantId]);
+        $this->assertDatabaseHas('domains', ['host' => $expectedDomain]);
+        $this->assertDatabaseHas('tenant_memberships', [
+            'user_id' => $registeredUserId,
+            'tenant_id' => $tenantId,
+            'status' => 'active',
+        ]);
+
+        $this->post('http://'.$expectedDomain.'/api/v1/store/auth/logout')
+            ->assertNoContent();
+
+        $loginResponse = $this->post('http://'.$expectedDomain.'/api/v1/store/auth/login', [
+            'email' => $registeredEmail,
+            'password' => 'StrongPass1!',
+        ]);
+
+        $loginResponse->assertOk()
+            ->assertJsonPath('user.email', $registeredEmail)
+            ->assertJsonPath('membership.tenant_id', $tenantId)
+            ->assertHeader('X-Request-Id');
+    }
+
+    public function test_demo_tenant_login_works_with_header(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'demo', 'name' => 'Demo Store', 'status' => 'active']);
+        $host = 'demo.beta-bos.test';
+        Domain::factory()->for($tenant)->active()->create(['host' => $host, 'type' => 'subdomain', 'is_primary' => true]);
+        Store::factory()->for($tenant)->create();
+
+        $user = User::factory()->create(['email' => 'demo@beta-bos.test', 'password' => Hash::make('password')]);
+        TenantMembership::factory()->for($tenant)->for($user)->owner()->create(['status' => 'active']);
+
+        $this->withHeaders(['X-Tenant-Host' => $host])
+            ->postJson('http://127.0.0.1:8000/api/v1/store/auth/login', [
+                'email' => 'demo@beta-bos.test',
+                'password' => 'password',
+            ])->assertOk()
+            ->assertJsonPath('user.email', 'demo@beta-bos.test')
+            ->assertJsonPath('membership.tenant_id', $tenant->id);
+    }
 }
