@@ -41,6 +41,7 @@ class ValidationDualTest extends TestCase
 
         $this->withHeaders(['Host' => $domain->host])
             ->post('/api/v1/store/register', [
+                'slug' => 'validation-store',
                 'store_name' => 'Validation Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',
@@ -154,6 +155,7 @@ class ValidationDualTest extends TestCase
 
         $response = $this->withHeaders(['Host' => $domain->host])
             ->postJson('/api/v1/store/register', [
+                'slug' => 'test-store',
                 'store_name' => 'Test Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',
@@ -175,6 +177,7 @@ class ValidationDualTest extends TestCase
 
         $response = $this->withHeaders(['Host' => $domain->host])
             ->postJson('/api/v1/store/register', [
+                'slug' => 'test-store-2',
                 'store_name' => 'Test Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',
@@ -365,6 +368,7 @@ class ValidationDualTest extends TestCase
 
         $response = $this->withHeaders(['Host' => $domain->host])
             ->postJson('/api/v1/store/register', [
+                'slug' => '',
                 'store_name' => '',
                 'manager_first_name' => '',
                 'manager_last_name' => '',
@@ -376,6 +380,7 @@ class ValidationDualTest extends TestCase
         $response->assertUnprocessable();
         $errors = $response->json('errors');
         $this->assertArrayHasKey('store_name', $errors);
+        $this->assertArrayHasKey('slug', $errors);
         $this->assertArrayHasKey('manager_first_name', $errors);
         $this->assertArrayHasKey('manager_last_name', $errors);
         $this->assertArrayHasKey('email', $errors);

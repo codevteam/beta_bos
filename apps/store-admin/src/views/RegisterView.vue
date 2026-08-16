@@ -7,6 +7,7 @@ import { fetchCsrf, webAuth, validationErrors, serverErrorMessage, setStoredApiK
 const router = useRouter();
 
 const storeName = ref('');
+const slug = ref('');
 const managerFirstName = ref('');
 const managerLastName = ref('');
 const email = ref('');
@@ -21,6 +22,9 @@ function validateForm(): boolean {
     errors.value = {};
     if (!storeName.value.trim()) {
         errors.value.store_name = 'validation.required';
+    }
+    if (!slug.value.trim()) {
+        errors.value.slug = 'validation.required';
     }
     if (!managerFirstName.value.trim()) {
         errors.value.manager_first_name = 'validation.required';
@@ -57,6 +61,7 @@ async function submit(): Promise<void> {
         await fetchCsrf();
         const response = await webAuth.post('/api/v1/store/register', {
             store_name: storeName.value,
+            slug: slug.value.trim(),
             manager_first_name: managerFirstName.value,
             manager_last_name: managerLastName.value,
             email: email.value,
@@ -98,6 +103,19 @@ async function submit(): Promise<void> {
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
                 <p v-if="errors.store_name" class="text-red-600 text-sm mt-1">{{ t(errors.store_name) }}</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.slug') }}
+                </label>
+                <input
+                    id="slug"
+                    v-model.trim="slug"
+                    type="text"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+                <p v-if="errors.slug" class="text-red-600 text-sm mt-1">{{ t(errors.slug) }}</p>
             </div>
 
             <div class="mb-4">

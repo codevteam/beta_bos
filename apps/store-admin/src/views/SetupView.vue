@@ -2,14 +2,17 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { setStoredApiKey, clearStoredApiKey, getStoredApiKey } from '../http';
+import { setStoredApiKey, setStoredTenantSlug, clearAppAuth, getStoredApiKey, getStoredTenantSlug, api } from '../http';
+import type { StoreInfo } from '../types';
 
 const router = useRouter();
 
 const apiKey = ref('');
+const slug = ref('');
 const formError = ref('');
 const loading = ref(false);
 const isSetup = ref(true);
+const storeInfo = ref<StoreInfo | null>(null);
 
 onMounted(() => {
     const stored = getStoredApiKey();
@@ -17,10 +20,15 @@ onMounted(() => {
         apiKey.value = stored;
         isSetup.value = false;
     }
+
+    const storedSlug = getStoredTenantSlug();
+    if (storedSlug !== null) {
+        slug.value = storedSlug;
+    }
 });
 
 async function submit(): Promise<void> {
-    if (!apiKey.value.trim()) {
+    if (!apiKey.value.trim() || !slug.value.trim()) {
         formError.value = 'validation.required';
         return;
     }
@@ -29,10 +37,20 @@ async function submit(): Promise<void> {
     formError.value = '';
 
     try {
-        setStoredApiKey(apiKey.value.trim());
+        const key = apiKey.value.trim();
+        const tenantSlug = slug.value.trim();
+        setStoredApiKey(key);
+        setStoredTenantSlug(tenantSlug);
+
+        const response = await api.get('/store/info');
+        const data = response.data as StoreInfo;
+        storeInfo.value = data;
+        setStoredTenantSlug(data.slug);
+
         await router.push('/home');
     } catch {
-        clearStoredApiKey();
+        clearAppAuth();
+        storeInfo.value = null;
         formError.value = 'server.error';
     } finally {
         loading.value = false;
@@ -48,6 +66,18 @@ async function submit(): Promise<void> {
         </p>
 
         <form @submit.prevent="submit" novalidate>
+            <div class="mb-4">
+                <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">
+                    {{ t('fields.slug') }}
+                </label>
+                <input
+                    id="slug"
+                    v-model.trim="slug"
+                    type="text"
+                    class="w-full border border-gray-300 rounded px-3 py-2"
+                />
+            </div>
+
             <div class="mb-4">
                 <label for="api_key" class="block text-sm font-medium text-gray-700 mb-1">
                     {{ t('fields.api_key') }}

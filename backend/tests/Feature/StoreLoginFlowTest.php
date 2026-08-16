@@ -150,6 +150,7 @@ class StoreLoginFlowTest extends TestCase
     {
         $host = 'register-flow.beta-bos.test';
         $registerPayload = [
+            'slug' => 'register-flow-store',
             'store_name' => 'Register Flow Store',
             'manager_first_name' => 'Register',
             'manager_last_name' => 'Flow',
@@ -186,6 +187,7 @@ class StoreLoginFlowTest extends TestCase
     {
         $host = 'register-flow.beta-bos.test';
         $registerPayload = [
+            'slug' => 'register-flow-store',
             'store_name' => 'Register Flow Store',
             'manager_first_name' => 'Register',
             'manager_last_name' => 'Flow',
@@ -211,6 +213,7 @@ class StoreLoginFlowTest extends TestCase
     {
         $host = 'register-flow.beta-bos.test';
         $registerPayload = [
+            'slug' => 'register-flow-store',
             'store_name' => 'Register Flow Store',
             'manager_first_name' => 'Register',
             'manager_last_name' => 'Flow',

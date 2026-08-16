@@ -29,6 +29,7 @@ class StoreRegisterRequest extends FormRequest
         }
 
         return [
+            'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'unique:tenants,slug'],
             'store_name' => ['required', 'string', 'max:255'],
             'manager_first_name' => ['required', 'string', 'max:255'],
             'manager_last_name' => ['required', 'string', 'max:255'],

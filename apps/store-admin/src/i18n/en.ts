@@ -2,6 +2,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'app.title': () => 'Store Admin',
     'app.brand': () => 'Owner Panel',
     'nav.home': () => 'Home',
+    'nav.login': () => 'Sign in',
+    'nav.register': () => 'Register',
 
     'auth.login.title': () => 'Sign in',
     'auth.login.submit': () => 'Sign in',

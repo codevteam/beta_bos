@@ -30,6 +30,17 @@ class StoreInfoEndpointTest extends TestCase
             ->assertUnauthorized();
     }
 
+    public function test_store_info_works_from_panel_host_with_valid_api_key(): void
+    {
+        [$tenant, , , , $apiKey] = $this->setUpTenantMember();
+        $panelHost = config('tenancy.store_admin_host', 'panel.beta-bos.test');
+
+        $this->withHeaders(['X-Store-Api-Key' => $apiKey, 'Host' => $panelHost])
+            ->getJson('http://'.$panelHost.'/api/v1/store/info')
+            ->assertOk()
+            ->assertJsonPath('slug', $tenant->slug);
+    }
+
     public function test_store_info_returns_404_for_unknown_tenant(): void
     {
         $this->get('/api/v1/store/info', ['Host' => 'unknown.beta-bos.test'])

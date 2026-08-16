@@ -26,10 +26,8 @@ class AuthenticateApiKey
             abort(401);
         }
 
-        $keyPrefix = substr($apiKeyHeader, 0, 16);
-
         $apiKey = ApiKey::query()
-            ->where('key_prefix', $keyPrefix)
+            ->where('key_hash', ApiKey::hashKey($apiKeyHeader))
             ->where('is_active', true)
             ->first();
 

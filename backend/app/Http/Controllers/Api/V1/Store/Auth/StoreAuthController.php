@@ -91,7 +91,7 @@ class StoreAuthController extends Controller
         ]);
 
         $tenant = Tenant::create([
-            'slug' => 'store-'.$user->id,
+            'slug' => $data['slug'],
             'name' => $data['store_name'],
             'status' => 'active',
         ]);

@@ -2,6 +2,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'app.title': () => 'پنل فروشگاه',
     'app.brand': () => 'پنل مالک',
     'nav.home': () => 'خانه',
+    'nav.login': () => 'ورود',
+    'nav.register': () => 'ثبت‌نام',
 
     'auth.login.title': () => 'ورود به پنل',
     'auth.login.submit': () => 'ورود',
