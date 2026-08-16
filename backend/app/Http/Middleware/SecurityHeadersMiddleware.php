@@ -22,6 +22,20 @@ class SecurityHeadersMiddleware
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
+        $csp = [
+            'default-src' => "'self'",
+            'script-src' => "'self' 'unsafe-inline' 'unsafe-eval'",
+            'style-src' => "'self' 'unsafe-inline'",
+            'img-src' => "'self' data: https:",
+            'font-src' => "'self' data:",
+            'connect-src' => "'self' http://localhost:5173 http://localhost:5175 http://panel.beta-bos.test:5173 http://beta-bos.test:5175 http://demo.beta-bos.test:5175 http://127.0.0.1:8000",
+            'frame-ancestors' => "'none'",
+        ];
+
+        $cspDirectives = collect($csp)->map(fn ($value) => $value)->implode('; ');
+
+        $response->headers->set('Content-Security-Policy-Report-Only', $cspDirectives);
+
         return $response;
     }
 }

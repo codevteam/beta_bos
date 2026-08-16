@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t } from './i18n';
-import { webAuth, api } from './http';
+import { webAuth, api, getStoredApiKey } from './http';
 
 const route = useRoute();
 const router = useRouter();
@@ -11,14 +11,17 @@ const menuOpen = ref(false);
 const loggingOut = ref(false);
 const isAuthenticated = ref(false);
 const checkingAuth = ref(true);
+const storeName = ref('');
 
 async function checkAuth(): Promise<void> {
     checkingAuth.value = true;
     try {
-        await api.get('/me');
+        const response = await api.get('/me');
         isAuthenticated.value = true;
+        storeName.value = response.data.current_tenant?.name ?? '';
     } catch {
         isAuthenticated.value = false;
+        storeName.value = '';
     } finally {
         checkingAuth.value = false;
     }
@@ -31,14 +34,28 @@ async function logout(): Promise<void> {
     } finally {
         loggingOut.value = false;
         isAuthenticated.value = false;
+        storeName.value = '';
         await router.push('/login');
     }
 }
 
 onMounted(() => {
     document.title = t('app.title');
-    checkAuth();
+    if (getStoredApiKey() !== null) {
+        checkAuth();
+    } else {
+        checkingAuth.value = false;
+    }
 });
+
+watch(
+    () => route.fullPath,
+    async () => {
+        if (getStoredApiKey() !== null) {
+            await checkAuth();
+        }
+    }
+);
 </script>
 
 <template>
@@ -57,6 +74,9 @@ onMounted(() => {
                     <RouterLink to="/" class="text-lg font-bold text-gray-900">
                         {{ t('app.brand') }}
                     </RouterLink>
+                    <span v-if="isAuthenticated && storeName" class="hidden md:inline text-sm text-gray-500">
+                        {{ storeName }}
+                    </span>
                 </div>
 
                 <nav v-if="checkingAuth" class="hidden md:flex items-center gap-6 text-sm">
@@ -71,6 +91,9 @@ onMounted(() => {
                     </RouterLink>
                     <RouterLink to="/products" class="text-gray-700 hover:text-gray-900">
                         {{ t('product.list.title') }}
+                    </RouterLink>
+                    <RouterLink to="/categories" class="text-gray-700 hover:text-gray-900">
+                        {{ t('categories.title') }}
                     </RouterLink>
                     <RouterLink to="/setup" class="text-gray-700 hover:text-gray-900">
                         {{ t('nav.settings') }}
@@ -107,11 +130,17 @@ onMounted(() => {
                     <div class="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
                 </template>
                 <template v-else-if="isAuthenticated">
+                    <div class="text-sm text-gray-500 mb-1">
+                        {{ storeName }}
+                    </div>
                     <RouterLink to="/home" class="text-gray-700" @click="menuOpen = false">
                         {{ t('nav.home') }}
                     </RouterLink>
                     <RouterLink to="/products" class="text-gray-700" @click="menuOpen = false">
                         {{ t('product.list.title') }}
+                    </RouterLink>
+                    <RouterLink to="/categories" class="text-gray-700" @click="menuOpen = false">
+                        {{ t('categories.title') }}
                     </RouterLink>
                     <RouterLink to="/setup" class="text-gray-700" @click="menuOpen = false">
                         {{ t('nav.settings') }}

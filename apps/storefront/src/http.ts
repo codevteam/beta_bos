@@ -3,17 +3,20 @@ import axios, { AxiosError } from 'axios';
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 const authBaseURL = (import.meta.env.VITE_AUTH_BASE_URL || '').replace(/\/$/, '');
 
-export const api = axios.create({
-    baseURL,
-    withCredentials: false,
-});
+let csrfToken: string | null = null;
 
-export const webAuth = axios.create({
-    baseURL: authBaseURL,
-    withCredentials: true,
-    xsrfCookieName: 'XSRF-TOKEN',
-    xsrfHeaderName: 'X-XSRF-TOKEN',
-});
+function captureCsrfFromResponse(response: { headers: { 'set-cookie'?: string[] } }): void {
+    const setCookie = response.headers['set-cookie'];
+    if (Array.isArray(setCookie)) {
+        for (const cookie of setCookie) {
+            const match = cookie.match(/^XSRF-TOKEN=([^;]+)/);
+            if (match) {
+                csrfToken = decodeURIComponent(match[1]);
+                break;
+            }
+        }
+    }
+}
 
 const getStorefrontTenantHost = (): string => {
     if (typeof window !== 'undefined') {
@@ -51,30 +54,41 @@ export function clearStoredApiKey(): void {
     delete webAuth.defaults.headers.common['X-Store-Api-Key'];
 }
 
-function getAppHost(): string {
-    return (import.meta.env.VITE_APP_HOST || 'beta-bos.test').replace(/^https?:\/\//, '').replace(/\/$/, '');
-}
+export const api = axios.create({
+    baseURL,
+    withCredentials: false,
+});
 
-function assertStorefrontHost(): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    const expected = getAppHost();
-    const actual = window.location.hostname;
-    if (actual !== expected && !actual.endsWith('.' + expected)) {
-        const message = `This app must be served from ${ expected } or a subdomain of it`;
-        console.error(message);
-        document.body.innerHTML = `<pre style="padding:2rem;color:#dc2626;font-family:monospace;">${message}</pre>`;
-        throw new Error(message);
-    }
-}
-
-assertStorefrontHost();
+export const webAuth = axios.create({
+    baseURL: authBaseURL,
+    withCredentials: true,
+});
 
 const storefrontTenantHost = getStorefrontTenantHost();
+
+api.interceptors.response.use((response) => {
+    captureCsrfFromResponse(response);
+    return response;
+});
+
+webAuth.interceptors.response.use((response) => {
+    captureCsrfFromResponse(response);
+    return response;
+});
+
+api.interceptors.request.use((config) => {
+    config.headers['X-Tenant-Host'] = storefrontTenantHost;
+    if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method || 'get')) {
+        config.headers['X-XSRF-TOKEN'] = csrfToken;
+    }
+    return config;
+});
+
 webAuth.interceptors.request.use((config) => {
     config.headers['X-Tenant-Host'] = storefrontTenantHost;
+    if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method || 'get')) {
+        config.headers['X-XSRF-TOKEN'] = csrfToken;
+    }
     return config;
 });
 

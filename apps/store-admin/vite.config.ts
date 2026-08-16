@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
     const proxyTarget = env.VITE_PROXY_TARGET || 'http://127.0.0.1:8000';
 
     return {
-        base: '/panel/',
+        base: '/',
         plugins: [vue()],
         resolve: {
             alias: {
@@ -18,8 +18,14 @@ export default defineConfig(({ mode }) => {
             port: 5173,
             allowedHosts: ['.beta-bos.test'],
             proxy: {
-                '/api': { target: proxyTarget },
-                '/sanctum': { target: proxyTarget },
+                '/api': {
+                    target: proxyTarget,
+                    cookieDomainRewrite: (originalDomain, incomingRequest) => incomingRequest.headers.host,
+                },
+                '/sanctum': {
+                    target: proxyTarget,
+                    cookieDomainRewrite: (originalDomain, incomingRequest) => incomingRequest.headers.host,
+                },
             },
         },
     };

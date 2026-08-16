@@ -1,7 +1,9 @@
 <?php
 
 use App\Console\Commands\TestCommand;
+use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthenticateApiKey;
+use App\Http\Middleware\CorsMiddleware;
 use App\Http\Middleware\GenerateRequestId;
 use App\Http\Middleware\LogHttpRequests;
 use App\Http\Middleware\RequireCustomer;
@@ -41,8 +43,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'store.admin' => RequireStoreAdmin::class,
             'customer' => RequireCustomer::class,
             'api.key' => AuthenticateApiKey::class,
+            'auth' => Authenticate::class,
         ]);
 
+        $middleware->appendToGroup('api', CorsMiddleware::class);
         $middleware->appendToGroup('api', GenerateRequestId::class);
         $middleware->appendToGroup('api', EnsureFrontendRequestsAreStateful::class);
         $middleware->appendToGroup('api', EncryptCookies::class);
@@ -104,6 +108,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->view('errors.generic', [
                     'message' => 'نشست شما منقضی شده است',
                 ], 419)->header('X-Request-Id', $requestId);
+            }
+
+            if ($e instanceof AuthenticationException) {
+                return response()->view('errors.generic', [
+                    'message' => 'Unauthenticated.',
+                ], 401)->header('X-Request-Id', $requestId);
             }
 
             if ($e instanceof HttpExceptionInterface) {

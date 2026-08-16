@@ -208,3 +208,24 @@ full browser E2E با Playwright یا Dusk فعلاً ضروری نیست.
 **دلیل:** اضافه کردن Chromium و نگهداری E2E کامل در کنار توسعه‌ی سریع پنل، پیچیدگی
 بیش از حد ایجاد می‌کند. مسیر کم‌ریسک‌تر این است که ابتدا جریان اصلی پنل را با
 contract tests و component/unit tests تثبیت کنیم و سپس در صورت نیاز E2E سبک اضافه کنیم.
+
+### D-027 — `VITE_AUTH_BASE_URL` برای هماهنگی cookie domain
+
+**تصمیم:** در هر دو اپ `store-admin` و `storefront`، `VITE_AUTH_BASE_URL` برابر با
+`http://127.0.0.1:8000` تنظیم شده و تمام درخواست‌های auth (login/logout/csrf) و API
+از یک دامنه عبور می‌کنند.
+
+**دلیل:** وقتی login از طریق Vite proxy و درخواست‌های بعدی مستقیماً به backend
+می‌رفتند، browser cookie session را برای دامنه‌های متفاوت ارسال نمی‌کرد و `/me`
+همیشه 401 می‌گرفت. با یک‌سازی origin، cookie به‌درستی ذخیره و ارسال می‌شود.
+
+### D-028 — CSRF handling سفارشی در frontend
+
+**تصمیم:** به جای استفاده از `xsrfCookieName`/`xsrfHeaderName` داخلی Axios،
+از response interceptor برای استخراج `XSRF-TOKEN` از `Set-Cookie` و request
+interceptor برای ارسال هدر `X-XSRF-TOKEN` در درخواست‌های mutating استفاده می‌شود.
+
+**دلیل:** Axios به‌طور داخلی `document.cookie` را می‌خواند که فقط کوکی‌های دامنه
+فعلی را دارد. وقتی API requests به `127.0.0.1:8000` می‌روند، `document.cookie`
+در `panel.beta-bos.test:5173` شامل `XSRF-TOKEN` آن origin نیست. این روش، مشکل
+را با خواندن مستقیم `Set-Cookie` از response حل می‌کند.

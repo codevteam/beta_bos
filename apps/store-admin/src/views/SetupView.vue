@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { api, setStoredApiKey, clearStoredApiKey, serverErrorMessage, getStoredApiKey } from '../http';
+import { setStoredApiKey, clearStoredApiKey, getStoredApiKey } from '../http';
 
 const router = useRouter();
 
@@ -30,11 +30,10 @@ async function submit(): Promise<void> {
 
     try {
         setStoredApiKey(apiKey.value.trim());
-        await api.get('/api/v1/store/products');
-        await router.push('/products');
-    } catch (error) {
+        await router.push('/home');
+    } catch {
         clearStoredApiKey();
-        formError.value = serverErrorMessage(error);
+        formError.value = 'server.error';
     } finally {
         loading.value = false;
     }

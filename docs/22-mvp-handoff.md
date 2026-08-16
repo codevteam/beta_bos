@@ -2,7 +2,7 @@
 
 > **یادداشت اجرایی:** وضعیت جاری پروژه روی اتصال سه app مستقل به API واقعی و حذف backend UI باقی‌مانده متمرکز است. Phase 1 storefront و Phase 2 پنل مالک مبنا شده‌اند. Phase 3 auth separation، Phase 4 localization contract، Phase 5 validation دوطرفه، Phase 6 media lifecycle، Phase 7 page-errors collection و Phase 8 checkout/order/payment تکمیل شده‌اند. فاز بعدی hardening و آمادگی پایلوت است.
 
-> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۵:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 8 تکمیل شده‌اند. اجرای کامل `artisan test` اکنون **۲۶۷ پاس** است و `pint --test` نیز سبز است. backend UI حذف شده و backend فقط API-only باقی مانده است. API key با هدر `X-Store-Api-Key` برای store-admin و storefront فعال شد.
+> **وضعیت اجرایی معتبر — ۲۰۲۶-۰۸-۱۵:** Catalog، media، isolation، audit، delivery و تست‌های عادی سبزند. CR-008 با proof واقعی بسته شد. سه app frontend مستقل در `apps/` scaffold شده‌اند: `platform-admin`، `store-admin` و `storefront`. Phase 1 و Phase 2 پذیرفته شده‌اند. Phase 3 تا Phase 8 تکمیل شده‌اند. Phase 9 در حال hardening است. Suite کامل: **۲۶۷ تست پاس** (۸۵۰ assertion)، Pint سبز. backend UI حذف شده و backend فقط API-only باقی مانده است. API key با هدر `X-Store-Api-Key` برای store-admin و storefront فعال شد. دسته‌بندی (Category) با UI کامل در store-admin اضافه شد.
 
 **آخرین بازبینی:** ۲۰۲۶-۰۸-۱۳  
 **وضعیت:** CR-004 تا CR-008، CR-014 تا CR-017 و CR-022 بسته‌اند. storefront عمومی read-only پذیرفته شده و گام فعال فعلی hardening و آمادگی پایلوت است.
@@ -41,9 +41,10 @@
 
 **هدف:** مالک بدون API client محصول را مدیریت کند.
 
-- Vue 3 + TypeScript + Vite در `apps/store-admin/` (SPA تحت `/panel/`).
+- Vue 3 + TypeScript + Vite در `apps/store-admin/` (SPA تحت `/`).
 - Sanctum session cookie + CSRF.
-- کامپوننت‌ها: Login/Register، Product list/form، Variant CRUD، Media upload/list/detach/reorder، Publish.
+- کامپوننت‌ها: Login/Register، Setup (api_key)، Product list/form، Variant CRUD، Category CRUD، Media upload/list/detach/reorder، Publish.
+- دسته‌بندی: لیست، ایجاد، ویرایش، حذف، parent select، suggested categories، sort_order، status (active/draft/archived).
 
 ### Phase 3 — Auth Separation (P0) — تکمیل‌شده
 
@@ -134,20 +135,7 @@ route mismatch، auth mismatch، API mismatch و media mismatch جدا ثبت م
 - auth/session regression for three apps
 - no hidden frontend dependency in backend
 
-**ترتیب اجرا:**
-1. observability و health-check
-2. runbook و rollback
-3. backup/restore drill
-4. security hardening
-5. payment sandbox validation
-6. docs sync و final verification
-
-**خروجی مورد انتظار:**
-- تیم بتواند release پایلوت را با runbook روشن انجام دهد.
-- failureهای اصلی قابل ردیابی و بازیابی باشند.
-- هیچ scope جدیدی وارد MVP نشود.
-
-**وضعیت:** Security headers middleware، request logging و observability tests اضافه شد. Runbook، backup/restore و security checklist مستند شدند. Suite کامل: 257 tests / 812 assertions، Pint سبز.
+**وضعیت:** Security headers middleware، request logging و observability tests اضافه شد. Runbook، backup/restore و security checklist مستند شدند. Suite کامل: 267 tests / 850 assertions، Pint سبز.
 
 ## قواعد اجباری برای همهٔ ایجنت‌ها
 

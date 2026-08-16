@@ -127,10 +127,13 @@ Route::prefix('v1')->group(function (): void {
 
         // Catalog — read: any member; content write: owner/manager/content_editor.
         Route::get('/categories', [CategoryController::class, 'index']);
+        Route::get('/categories/suggested', [CategoryController::class, 'suggested']);
         Route::post('/categories', [CategoryController::class, 'store'])
             ->middleware('tenant.role:owner,manager,editor');
         Route::get('/categories/{category}', [CategoryController::class, 'show']);
         Route::patch('/categories/{category}', [CategoryController::class, 'update'])
+            ->middleware('tenant.role:owner,manager,editor');
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
             ->middleware('tenant.role:owner,manager,editor');
 
         Route::get('/products', [ProductController::class, 'index']);

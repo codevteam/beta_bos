@@ -29,11 +29,27 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true },
         props: true,
     },
+    {
+        path: '/categories',
+        component: () => import('../views/CategoriesView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/categories/new',
+        component: () => import('../views/CategoryFormView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/categories/:id',
+        component: () => import('../views/CategoryFormView.vue'),
+        meta: { requiresAuth: true },
+        props: true,
+    },
     { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 
 export const router = createRouter({
-    history: createWebHistory('/panel/'),
+    history: createWebHistory('/'),
     routes,
 });
 

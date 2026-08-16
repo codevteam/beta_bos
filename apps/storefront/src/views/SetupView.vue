@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { api, setStoredApiKey, clearStoredApiKey, serverErrorMessage } from '../http';
+import { setStoredApiKey, clearStoredApiKey, getStoredApiKey } from '../http';
 
 const router = useRouter();
 
 const apiKey = ref('');
 const formError = ref('');
 const loading = ref(false);
+const isSetup = ref(true);
+
+onMounted(() => {
+    const stored = getStoredApiKey();
+    if (stored !== null) {
+        apiKey.value = stored;
+        isSetup.value = false;
+    }
+});
 
 async function submit(): Promise<void> {
     if (!apiKey.value.trim()) {
@@ -21,11 +30,10 @@ async function submit(): Promise<void> {
 
     try {
         setStoredApiKey(apiKey.value.trim());
-        await api.get('/api/v1/public/products');
-        await router.push('/');
-    } catch (error) {
+        await router.push('/home');
+    } catch {
         clearStoredApiKey();
-        formError.value = serverErrorMessage(error);
+        formError.value = 'server.error';
     } finally {
         loading.value = false;
     }
@@ -35,7 +43,7 @@ async function submit(): Promise<void> {
 <template>
     <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
         <h1 class="text-xl font-bold mb-4 text-center">{{ t('app.brand') }}</h1>
-        <p class="text-sm text-gray-600 mb-4 text-center">{{ t('setup.description') }}</p>
+        <p class="text-sm text-gray-600 mb-4 text-center">{{ isSetup ? t('setup.description') : t('setup.change_description') }}</p>
 
         <form @submit.prevent="submit" novalidate>
             <div class="mb-4">
@@ -57,7 +65,7 @@ async function submit(): Promise<void> {
                 :disabled="loading"
                 class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded px-4 py-2 disabled:opacity-50"
             >
-                {{ loading ? t('setup.loading') : t('setup.submit') }}
+                {{ loading ? t('setup.loading') : (isSetup ? t('setup.submit') : t('setup.update')) }}
             </button>
         </form>
     </div>

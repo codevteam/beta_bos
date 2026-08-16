@@ -3,19 +3,20 @@ import axios, { AxiosError } from 'axios';
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 const authBaseURL = (import.meta.env.VITE_AUTH_BASE_URL || '').replace(/\/$/, '');
 
-export const api = axios.create({
-    baseURL,
-    withCredentials: true,
-    xsrfCookieName: 'XSRF-TOKEN',
-    xsrfHeaderName: 'X-XSRF-TOKEN',
-});
+let csrfToken: string | null = null;
 
-export const webAuth = axios.create({
-    baseURL: authBaseURL,
-    withCredentials: true,
-    xsrfCookieName: 'XSRF-TOKEN',
-    xsrfHeaderName: 'X-XSRF-TOKEN',
-});
+function captureCsrfFromResponse(response: { headers: { 'set-cookie'?: string[] } }): void {
+    const setCookie = response.headers['set-cookie'];
+    if (Array.isArray(setCookie)) {
+        for (const cookie of setCookie) {
+            const match = cookie.match(/^XSRF-TOKEN=([^;]+)/);
+            if (match) {
+                csrfToken = decodeURIComponent(match[1]);
+                break;
+            }
+        }
+    }
+}
 
 const STORE_API_KEY_STORAGE_KEY = 'store_api_key';
 
@@ -45,26 +46,43 @@ export function clearStoredApiKey(): void {
     delete webAuth.defaults.headers.common['X-Store-Api-Key'];
 }
 
-function getAppHost(): string {
-    return (import.meta.env.VITE_APP_HOST || 'panel.beta-bos.test').replace(/^https?:\/\//, '').replace(/\/$/, '');
-}
+export const api = axios.create({
+    baseURL,
+    withCredentials: true,
+});
 
-function assertStoreAdminHost(): void {
-    if (typeof window === 'undefined') {
-        return;
+export const webAuth = axios.create({
+    baseURL: authBaseURL,
+    withCredentials: true,
+});
+
+const tenantHost = window.location.hostname;
+
+api.interceptors.response.use((response) => {
+    captureCsrfFromResponse(response);
+    return response;
+});
+
+webAuth.interceptors.response.use((response) => {
+    captureCsrfFromResponse(response);
+    return response;
+});
+
+api.interceptors.request.use((config) => {
+    config.headers['X-Tenant-Host'] = tenantHost;
+    if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method || 'get')) {
+        config.headers['X-XSRF-TOKEN'] = csrfToken;
     }
+    return config;
+});
 
-    const expected = getAppHost();
-    const actual = window.location.hostname;
-    if (actual !== expected && !actual.endsWith('.' + expected)) {
-        const message = `This app must be served from ${ expected }`;
-        console.error(message);
-        document.body.innerHTML = `<pre style="padding:2rem;color:#dc2626;font-family:monospace;">${message}</pre>`;
-        throw new Error(message);
+webAuth.interceptors.request.use((config) => {
+    config.headers['X-Tenant-Host'] = tenantHost;
+    if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method || 'get')) {
+        config.headers['X-XSRF-TOKEN'] = csrfToken;
     }
-}
-
-assertStoreAdminHost();
+    return config;
+});
 
 const storedApiKey = getStoredApiKey();
 if (storedApiKey !== null) {

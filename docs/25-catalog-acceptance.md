@@ -1,10 +1,10 @@
 # معیار پذیرش کاتالوگ و رسانه (P0)
 
-**وضعیت در ۲۰۲۶-۰۸-۱۰ (پس از تکمیل پنل حداقلی مالک، storefront عمومی read-only و مدیریت سفارش backend):** جریان اصلی API در
+**وضعیت در ۲۰۲۶-۰۸-۱۵ (پس از تکمیل پنل حداقلی مالک، storefront عمومی read-only، مدیریت سفارش backend و دسته‌بندی):** جریان اصلی API در
 `CatalogAcceptanceTest` به‌صورت خودکار سبز است (۵ تست، ۳۰ assertion). همهٔ
-aسناریوهای منفی، delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private نیز
-با تست خودکار پوشش داده شده‌اند. Pint سبز است. امروز در `backend/` اجرای کامل
-`artisan test` و `pint --test` تأیید شد و **۱۹۰ تست پاس / ۶۲۱ assertion** است.
+سناریوهای منفی، delivery رسانهٔ public و policy امضاشده/مجازشدهٔ private نیز
+با تست خودکار پوشش داده شده‌اند. Pint سبز است. اجرای کامل `artisan test`
+۲۶۷ تست پاس / ۸۵۰ assertion است.
 **گیت Catalog بسته است**؛ جبران واقعی
 object تازه‌نوشته‌شده با Storage fake و `assertMissing` برای همان کلید اثبات شده است.
 
@@ -27,6 +27,8 @@ object تازه‌نوشته‌شده با Storage fake و `assertMissing` بر�
    را بازیابی کنید.
 7. برای هر write، audit event قابل‌مشاهده در پایگاه‌داده ایجاد شود، بدون secret،
    token یا `storage_key` خصوصی.
+8. دسته‌بندی‌ها را لیست، ایجاد، ویرایش و حذف کنید؛ parent_id، sort_order و status
+   پوشش داده شود.
 
 ## سناریوهای اجباری منفی
 
@@ -46,6 +48,7 @@ object تازه‌نوشته‌شده با Storage fake و `assertMissing` بر�
   خارجی، تکراری یا ناقص 422 می‌دهد.
 - detach رسانهٔ متعلق به Product دیگر یا tenant دیگر 404 می‌دهد؛ پس از detach
   آخرین ارتباط، asset دیگر در پاسخ‌های کاتالوگ ظاهر نمی‌شود.
+- Category با المنت فرعی (child) نمی‌تواند حذف شود مگر ابتدا offspringها حذف یا منتقل شوند.
 
 ## تست‌های مورد انتظار در کد
 
@@ -80,7 +83,8 @@ object تازه‌نوشته‌شده با Storage fake و `assertMissing` بر�
 - `ProductMediaApiTest`: upload، detach، reorder، MIME/size، عدم افشای key،
   reorder با ID تکراری (422)، reorder/detach با رسانهٔ Product دیگر (404),
   delivery public و signed URL برای private.
-- `CatalogApiTest`: slug/SKU مستقل در دو tenant، audit برای update دسته/محصول.
+- `CatalogApiTest`: slug/SKU مستقل در دو tenant، audit برای update دسته/محصول،
+  category CRUD با parent_id، sort_order و status.
 - `ProductVariantApiTest`: SKU مستقل در دو tenant، audit برای update variant.
 
 ### باقی‌ماندهٔ تکمیل‌شده
