@@ -12,19 +12,37 @@ const loggingOut = ref(false);
 const isAuthenticated = ref(false);
 const checkingAuth = ref(true);
 const storeName = ref('');
+const userName = ref('');
 
-async function checkAuth(): Promise<void> {
-    checkingAuth.value = true;
+async function checkStoreInfo(): Promise<void> {
+    try {
+        const response = await api.get('/store/info');
+        storeName.value = response.data.name ?? '';
+    } catch {
+        storeName.value = '';
+    }
+}
+
+async function checkUser(): Promise<void> {
     try {
         const response = await api.get('/me');
         isAuthenticated.value = true;
-        storeName.value = response.data.current_tenant?.name ?? '';
+        userName.value = response.data.name ?? '';
     } catch {
         isAuthenticated.value = false;
-        storeName.value = '';
-    } finally {
-        checkingAuth.value = false;
+        userName.value = '';
     }
+}
+
+async function checkAuth(): Promise<void> {
+    checkingAuth.value = true;
+    await checkStoreInfo();
+    if (getStoredApiKey() !== null) {
+        await checkUser();
+    } else {
+        isAuthenticated.value = false;
+    }
+    checkingAuth.value = false;
 }
 
 async function logout(): Promise<void> {
@@ -35,25 +53,20 @@ async function logout(): Promise<void> {
         loggingOut.value = false;
         isAuthenticated.value = false;
         storeName.value = '';
+        userName.value = '';
         await router.push('/login');
     }
 }
 
 onMounted(() => {
     document.title = t('app.title');
-    if (getStoredApiKey() !== null) {
-        checkAuth();
-    } else {
-        checkingAuth.value = false;
-    }
+    checkAuth();
 });
 
 watch(
     () => route.fullPath,
     async () => {
-        if (getStoredApiKey() !== null) {
-            await checkAuth();
-        }
+        await checkStoreInfo();
     }
 );
 </script>
@@ -98,6 +111,14 @@ watch(
                     <RouterLink to="/setup" class="text-gray-700 hover:text-gray-900">
                         {{ t('nav.settings') }}
                     </RouterLink>
+                    <div class="flex items-center gap-3">
+                        <RouterLink to="/profile" class="flex items-center gap-2 text-gray-700 hover:text-gray-900">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                            </svg>
+                            <span>{{ userName }}</span>
+                        </RouterLink>
+                    </div>
                     <button
                         type="button"
                         class="text-gray-500 hover:text-gray-700"
@@ -144,6 +165,9 @@ watch(
                     </RouterLink>
                     <RouterLink to="/setup" class="text-gray-700" @click="menuOpen = false">
                         {{ t('nav.settings') }}
+                    </RouterLink>
+                    <RouterLink to="/profile" class="text-gray-700" @click="menuOpen = false">
+                        {{ userName }}
                     </RouterLink>
                     <button type="button" class="text-left text-gray-500" :disabled="loggingOut" @click="logout">
                         {{ t('auth.logout') }}

@@ -11,7 +11,7 @@ class MeEndpointTest extends TestCase
 {
     use ActsAsTenantMember, RefreshDatabase;
 
-    public function test_authenticated_user_can_fetch_their_identity_and_memberships(): void
+    public function test_authenticated_user_can_fetch_their_identity(): void
     {
         [$tenant, $user, $membership, $token] = $this->setUpTenantMember();
 
@@ -20,8 +20,7 @@ class MeEndpointTest extends TestCase
             ->assertJsonPath('id', $user->id)
             ->assertJsonPath('email', $user->email)
             ->assertJsonPath('is_platform_admin', false)
-            ->assertJsonPath('memberships.0.role', 'tenant_owner')
-            ->assertJsonPath('memberships.0.tenant_slug', $tenant->slug);
+            ->assertJsonMissing(['current_tenant']);
     }
 
     public function test_me_requires_authentication(): void
@@ -37,6 +36,6 @@ class MeEndpointTest extends TestCase
         $this->getJson('/api/v1/me', $this->authHeader($token))
             ->assertOk()
             ->assertJsonPath('is_platform_admin', true)
-            ->assertJsonPath('memberships', []);
+            ->assertJsonMissing(['current_tenant']);
     }
 }

@@ -45,6 +45,11 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true },
         props: true,
     },
+    {
+        path: '/profile',
+        component: () => import('../views/ProfileView.vue'),
+        meta: { requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 

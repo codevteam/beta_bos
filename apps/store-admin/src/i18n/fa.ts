@@ -213,4 +213,11 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'setup.loading': () => 'در حال اتصال...',
     'fields.api_key': () => 'کلید API',
     'home.placeholder': () => 'به پنل مالک خوش آمدید. از منو برای مدیریت فروشگاه استفاده کنید.',
+    'profile.title': () => 'پروفایل',
+    'profile.user_id': () => 'شناسه کاربر',
+    'profile.email': () => 'ایمیل',
+    'profile.mobile': () => 'موبایل',
+    'profile.platform_admin': () => 'مدیر پلتفرم',
+    'common.yes': () => 'بله',
+    'common.no': () => 'خیر',
 };

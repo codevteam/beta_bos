@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Store\ProductMediaController;
 use App\Http\Controllers\Api\V1\Store\ProductVariantController;
 use App\Http\Controllers\Api\V1\Store\SettingsController;
 use App\Http\Controllers\Api\V1\Storefront\Auth\StorefrontAuthController;
+use App\Http\Controllers\Api\V1\StoreInfoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -80,6 +81,10 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/public/products', [PublicStorefrontController::class, 'products'])->middleware('tenant.resolve');
     Route::get('/public/products/{product:slug}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
     Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware('tenant.resolve');
+
+    // ── Store info (API key + tenant resolved, no auth) ────────────────────
+    Route::get('/store/info', StoreInfoController::class)
+        ->middleware(['api.key', 'tenant.resolve']);
 
     // ── Authenticated user identity (no tenant resolution) ────────────────
     Route::get('/me', MeController::class)->middleware('auth:sanctum');

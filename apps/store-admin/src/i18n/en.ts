@@ -213,4 +213,11 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'setup.loading': () => 'Connecting...',
     'fields.api_key': () => 'API key',
     'home.placeholder': () => 'Welcome to your store admin. Use the menu to manage your store.',
+    'profile.title': () => 'Profile',
+    'profile.user_id': () => 'User ID',
+    'profile.email': () => 'Email',
+    'profile.mobile': () => 'Mobile',
+    'profile.platform_admin': () => 'Platform admin',
+    'common.yes': () => 'Yes',
+    'common.no': () => 'No',
 };
