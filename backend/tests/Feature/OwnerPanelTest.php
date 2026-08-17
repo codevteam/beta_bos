@@ -302,6 +302,7 @@ class OwnerPanelTest extends TestCase
 
         $this->withHeaders(['X-Store-Api-Key' => $plainKey, 'Host' => $domain->host])
             ->post('/api/v1/store/register', [
+                'slug' => 'test-store',
                 'store_name' => 'Test Store',
                 'manager_first_name' => 'Test',
                 'manager_last_name' => 'User',

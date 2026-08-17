@@ -2,7 +2,8 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { setStoredApiKey, clearStoredApiKey, getStoredApiKey } from '../http';
+import { setStoredApiKey, setStoredTenantSlug, clearAppAuth, getStoredApiKey, api } from '../http';
+import type { StoreInfo } from '../types';
 
 const router = useRouter();
 
@@ -10,6 +11,7 @@ const apiKey = ref('');
 const formError = ref('');
 const loading = ref(false);
 const isSetup = ref(true);
+const storeInfo = ref<StoreInfo | null>(null);
 
 onMounted(() => {
     const stored = getStoredApiKey();
@@ -29,10 +31,18 @@ async function submit(): Promise<void> {
     formError.value = '';
 
     try {
-        setStoredApiKey(apiKey.value.trim());
-        await router.push('/home');
+        const key = apiKey.value.trim();
+        setStoredApiKey(key);
+
+        const response = await api.get('/store/info');
+        const data = response.data as StoreInfo;
+        storeInfo.value = data;
+        setStoredTenantSlug(data.slug);
+
+        await router.push('/');
     } catch {
-        clearStoredApiKey();
+        clearAppAuth();
+        storeInfo.value = null;
         formError.value = 'server.error';
     } finally {
         loading.value = false;

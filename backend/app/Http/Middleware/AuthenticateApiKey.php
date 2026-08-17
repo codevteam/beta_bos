@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Authenticates requests using a store API key.
  *
  * The API key must be provided in the X-Store-Api-Key header.
- * If tenant is not already resolved, the key is used to resolve it.
+ * Tenant must already be resolved from the request host.
  */
 class AuthenticateApiKey
 {
@@ -26,8 +26,15 @@ class AuthenticateApiKey
             abort(401);
         }
 
+        if (! $this->context->hasTenant()) {
+            abort(404);
+        }
+
+        $keyPrefix = substr($apiKeyHeader, 0, 16);
+
         $apiKey = ApiKey::query()
-            ->where('key_hash', ApiKey::hashKey($apiKeyHeader))
+            ->where('tenant_id', $this->context->id())
+            ->where('key_prefix', $keyPrefix)
             ->where('is_active', true)
             ->first();
 
@@ -35,9 +42,7 @@ class AuthenticateApiKey
             abort(401);
         }
 
-        if (! $this->context->hasTenant()) {
-            $this->context->set($apiKey->tenant);
-        } elseif ($this->context->id() !== $apiKey->tenant_id) {
+        if ($this->context->id() !== $apiKey->tenant_id) {
             abort(403);
         }
 
@@ -46,10 +51,6 @@ class AuthenticateApiKey
         $request->attributes->set('api_key', $apiKey);
         $request->attributes->set('api_key_scopes', $apiKey->scopes ?? []);
 
-        try {
-            return $next($request);
-        } finally {
-            $this->context->clear();
-        }
+        return $next($request);
     }
 }

@@ -13,7 +13,6 @@ class SetupGatingTest extends TestCase
     {
         $host = 'register-setup.beta-bos.test';
         $registerPayload = [
-            'slug' => 'setup-gating-store',
             'store_name' => 'Setup Gating Store',
             'manager_first_name' => 'Setup',
             'manager_last_name' => 'Gating',
@@ -32,14 +31,13 @@ class SetupGatingTest extends TestCase
                 'tenant' => ['id', 'slug', 'name'],
                 'user' => ['id', 'name', 'email', 'mobile'],
             ])
-            ->assertJsonPath('tenant.slug', 'setup-gating-store');
+            ->assertJsonPath('tenant.slug', 'store-'.$response->json('user.id'));
     }
 
     public function test_store_register_api_key_is_usable_immediately(): void
     {
         $host = 'register-setup-immediate.beta-bos.test';
         $registerPayload = [
-            'slug' => 'immediate-store',
             'store_name' => 'Immediate Store',
             'manager_first_name' => 'Immediate',
             'manager_last_name' => 'Test',

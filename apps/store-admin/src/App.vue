@@ -21,7 +21,7 @@ const MENU_ITEMS: Array<{ path: string; labelKey: string; auth: boolean; exact?:
     { path: '/register', labelKey: 'nav.register', auth: false },
     { path: '/products', labelKey: 'product.list.title', auth: true },
     { path: '/categories', labelKey: 'categories.title', auth: true },
-    { path: '/setup', labelKey: 'nav.settings', auth: false },
+    { path: '/setup', labelKey: 'nav.settings', auth: false , exact: true},
     { path: '/profile', labelKey: 'nav.profile', auth: true },
 ];
 
@@ -31,14 +31,14 @@ const visibleMenuItems = computed(() => {
     }
 
     return MENU_ITEMS.filter((item) => {
-    if (item.auth) {
-        return isAuthenticated.value;
-    }
-    if (item.path === '/login' || item.path === '/register') {
-        return !isAuthenticated.value;
-    }
-    return true;
-});
+        if (item.auth) {
+            return isAuthenticated.value;
+        }
+        if (item.path === '/login' || item.path === '/register') {
+            return !isAuthenticated.value;
+        }
+        return true;
+    });
 });
 
 function hasBootstrap(): boolean {
@@ -74,6 +74,12 @@ async function bootstrap(): Promise<void> {
         const slug = storeInfo.value.slug;
         if (slug) {
             setStoredTenantSlug(slug);
+        }
+
+        const user = await ensureSession();
+        if (user) {
+            isAuthenticated.value = true;
+            currentUser.value = user;
         }
     } catch {
         storeInfo.value = null;
@@ -146,8 +152,8 @@ router.beforeEach(async (to) => {
         return { path: '/setup' };
     }
 
-    if (isSetup && hasBootstrap()) {
-        return '/home';
+    if (isSetup && hasBootstrap() && !isAuthenticated.value) {
+        return '/login';
     }
 
     if (requiresAuth) {

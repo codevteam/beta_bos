@@ -45,6 +45,13 @@ export interface Category {
     status: string;
 }
 
+export interface StoreInfo {
+    id: number;
+    slug: string;
+    name: string;
+    host: string;
+}
+
 export interface Paginated<T> {
     data: T[];
     links: { first: string; last: string; prev: string | null; next: string | null };

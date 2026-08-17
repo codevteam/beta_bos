@@ -2,12 +2,12 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { fetchCsrf, webAuth, validationErrors, serverErrorMessage, setStoredApiKey } from '../http';
+import {fetchCsrf, webAuth, validationErrors, serverErrorMessage, setStoredApiKey, setStoredTenantSlug} from '../http';
 
 const router = useRouter();
 
 const storeName = ref('');
-const slug = ref('');
+// const slug = ref('');
 const managerFirstName = ref('');
 const managerLastName = ref('');
 const email = ref('');
@@ -17,15 +17,16 @@ const errors = ref<Record<string, string>>({});
 const formError = ref('');
 const loading = ref(false);
 const registeredApiKey = ref('');
+const registeredSlug = ref('');
 
 function validateForm(): boolean {
     errors.value = {};
     if (!storeName.value.trim()) {
         errors.value.store_name = 'validation.required';
     }
-    if (!slug.value.trim()) {
+    /*if (!slug.value.trim()) {
         errors.value.slug = 'validation.required';
-    }
+    }*/
     if (!managerFirstName.value.trim()) {
         errors.value.manager_first_name = 'validation.required';
     }
@@ -56,12 +57,13 @@ async function submit(): Promise<void> {
     errors.value = {};
     formError.value = '';
     registeredApiKey.value = '';
+    registeredSlug.value = '';
 
     try {
         await fetchCsrf();
         const response = await webAuth.post('/api/v1/store/register', {
             store_name: storeName.value,
-            slug: slug.value.trim(),
+            // slug: slug.value.trim(),
             manager_first_name: managerFirstName.value,
             manager_last_name: managerLastName.value,
             email: email.value,
@@ -73,6 +75,12 @@ async function submit(): Promise<void> {
         if (apiKey) {
             setStoredApiKey(apiKey);
             registeredApiKey.value = apiKey;
+        }
+
+        const slug = response.data?.tenant?.slug as string | undefined;
+        if (slug) {
+            setStoredTenantSlug(slug);
+            registeredSlug.value = slug;
         }
     } catch (error) {
         const fieldErrors = validationErrors(error);
@@ -105,7 +113,7 @@ async function submit(): Promise<void> {
                 <p v-if="errors.store_name" class="text-red-600 text-sm mt-1">{{ t(errors.store_name) }}</p>
             </div>
 
-            <div class="mb-4">
+<!--            <div class="mb-4">
                 <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">
                     {{ t('fields.slug') }}
                 </label>
@@ -116,7 +124,7 @@ async function submit(): Promise<void> {
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
                 <p v-if="errors.slug" class="text-red-600 text-sm mt-1">{{ t(errors.slug) }}</p>
-            </div>
+            </div>-->
 
             <div class="mb-4">
                 <label for="manager_first_name" class="block text-sm font-medium text-gray-700 mb-1">

@@ -55,7 +55,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // ── Store Admin Auth (Session cookie, CSRF, API key) ──────────────────
-    Route::prefix('store/auth')->middleware('api.key')->group(function (): void {
+    Route::prefix('store/auth')->middleware(['tenant.resolve', 'api.key'])->group(function (): void {
         Route::post('/login', [StoreAuthController::class, 'login'])->middleware(['web']);
         Route::post('/logout', [StoreAuthController::class, 'logout'])->middleware(['web']);
     });
@@ -64,7 +64,7 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/store/register', [StoreAuthController::class, 'register'])->middleware('web');
 
     // ── Storefront/Customer Auth (Session cookie, CSRF, API key) ──────────
-    Route::prefix('storefront/auth')->middleware('api.key')->group(function (): void {
+    Route::prefix('storefront/auth')->middleware(['tenant.resolve', 'api.key'])->group(function (): void {
         Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware(['web']);
         Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware(['web']);
     });
@@ -82,9 +82,9 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/public/products/{product:slug}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
     Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware('tenant.resolve');
 
-    // ── Store info (API key + tenant resolved, no auth) ────────────────────
+    // ── Store info (bootstrap: api key only, no tenant resolve) ────────────────────
     Route::get('/store/info', StoreInfoController::class)
-        ->middleware(['api.key', 'tenant.resolve']);
+        ->middleware(['bootstrap.api.key']);
 
     // ── Authenticated user identity (no tenant resolution) ────────────────
     Route::get('/me', MeController::class)->middleware('auth:sanctum');
@@ -95,11 +95,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/tenants', [TenantController::class, 'store']);
     });
 
-    // ── Store admin (API key + session + membership) ───────────────────────
+    // ── Store admin (tenant resolved + api key + session + membership) ───────────────────────
     Route::prefix('store')->middleware([
+        'tenant.resolve',
         'api.key',
         'auth:sanctum',
-        'tenant.resolve',
         'tenant.member',
     ])->group(function (): void {
 
@@ -179,18 +179,18 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/media/{mediaAsset}', [MediaAssetController::class, 'show'])
         ->middleware('tenant.resolve');
     Route::get('/media/{mediaAsset}/download', [MediaAssetController::class, 'download'])
-        ->middleware(['api.key', 'tenant.resolve']);
+        ->middleware(['tenant.resolve', 'api.key']);
 
-    // ── Customer checkout (API key + tenant resolved) ────────────────────
+    // ── Customer checkout (tenant resolved + API key) ────────────────────
     Route::post('/checkout', [CheckoutController::class, 'store'])
-        ->middleware(['api.key', 'tenant.resolve']);
+        ->middleware(['tenant.resolve', 'api.key']);
 
     Route::post('/payments/callback', [PaymentCallbackController::class, 'callback'])
-        ->middleware(['api.key', 'tenant.resolve'])
+        ->middleware(['tenant.resolve', 'api.key'])
         ->name('api.v1.payments.callback');
 
-    // ── Customer cart (API key + tenant resolved, session or auth) ─────────
-    Route::prefix('cart')->middleware(['api.key', 'tenant.resolve'])->group(function (): void {
+    // ── Customer cart (tenant resolved + API key) ─────────────────────────
+    Route::prefix('cart')->middleware(['tenant.resolve', 'api.key'])->group(function (): void {
         Route::get('/', [CartController::class, 'index']);
         Route::post('/items', [CartController::class, 'addItem']);
         Route::patch('/items/{itemId}', [CartController::class, 'updateItem']);
@@ -198,8 +198,8 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/', [CartController::class, 'clear']);
     });
 
-    // ── Customer orders (API key + tenant resolved, customer auth) ─────────
-    Route::prefix('orders')->middleware(['api.key', 'tenant.resolve', 'auth:sanctum'])->group(function (): void {
+    // ── Customer orders (tenant resolved + API key + customer auth) ─────────
+    Route::prefix('orders')->middleware(['tenant.resolve', 'api.key', 'auth:sanctum'])->group(function (): void {
         Route::get('/', [CustomerOrderController::class, 'index']);
         Route::get('/{order}', [CustomerOrderController::class, 'show']);
     });

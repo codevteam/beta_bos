@@ -27,6 +27,7 @@ const getStorefrontTenantHost = (): string => {
 };
 
 const STORE_API_KEY_STORAGE_KEY = 'store_api_key';
+const TENANT_SLUG_STORAGE_KEY = 'tenant_slug';
 
 export function getStoredApiKey(): string | null {
     if (typeof window === 'undefined') {
@@ -42,6 +43,32 @@ export function setStoredApiKey(key: string): void {
     }
 
     localStorage.setItem(STORE_API_KEY_STORAGE_KEY, key);
+    api.defaults.headers.common['X-Store-Api-Key'] = key;
+    webAuth.defaults.headers.common['X-Store-Api-Key'] = key;
+}
+
+export function getStoredTenantSlug(): string | null {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+
+    return localStorage.getItem(TENANT_SLUG_STORAGE_KEY);
+}
+
+export function setStoredTenantSlug(slug: string): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    localStorage.setItem(TENANT_SLUG_STORAGE_KEY, slug);
+}
+
+export function clearStoredTenantSlug(): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    localStorage.removeItem(TENANT_SLUG_STORAGE_KEY);
 }
 
 export function clearStoredApiKey(): void {
@@ -52,6 +79,11 @@ export function clearStoredApiKey(): void {
     localStorage.removeItem(STORE_API_KEY_STORAGE_KEY);
     delete api.defaults.headers.common['X-Store-Api-Key'];
     delete webAuth.defaults.headers.common['X-Store-Api-Key'];
+}
+
+export async function clearAppAuth(): Promise<void> {
+    clearStoredApiKey();
+    clearStoredTenantSlug();
 }
 
 export const api = axios.create({

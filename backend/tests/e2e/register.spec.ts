@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('user can register a new store', async ({ page }) => {
+test('user can register a new store with CSRF', async ({ page }) => {
   await page.goto('/panel/register');
 
   await page.fill('input[autocomplete="organization"]', 'My Test Store');
@@ -13,4 +13,25 @@ test('user can register a new store', async ({ page }) => {
   await page.click('button[type="submit"]');
 
   await expect(page).toHaveURL('/panel/dashboard');
+});
+
+test('register API rejects request without CSRF token', async ({ request }) => {
+  const host = 'register-csrf-e2e.beta-bos.test';
+  const payload = {
+    store_name: 'CSRF Fail Store',
+    manager_first_name: 'CSRF',
+    manager_last_name: 'Fail',
+    email: `register-csrf-e2e-${Date.now()}@example.test`,
+    password: 'StrongPass1!',
+    password_confirmation: 'StrongPass1!',
+  };
+
+  const response = await request.post(`http://${host}/api/v1/store/register`, {
+    data: payload,
+    headers: {
+      Host: host,
+    },
+  });
+
+  expect(response.status()).toBe(419);
 });

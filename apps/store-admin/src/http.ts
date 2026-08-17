@@ -1,7 +1,18 @@
 import axios, { AxiosError } from 'axios';
 
-const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
-const authBaseURL = (import.meta.env.VITE_AUTH_BASE_URL || '').replace(/\/$/, '');
+const apiBaseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+let authBaseURL = (import.meta.env.VITE_AUTH_BASE_URL || '').replace(/\/$/, '');
+
+// If no explicit auth base URL, derive from API base URL origin.
+// This prevents relative URLs from hitting the Vite dev server instead of the backend.
+if (!authBaseURL) {
+    try {
+        const apiURL = new URL(apiBaseURL, window.location.origin);
+        authBaseURL = apiURL.origin;
+    } catch {
+        authBaseURL = window.location.origin;
+    }
+}
 
 let csrfToken: string | null = null;
 
@@ -19,6 +30,7 @@ function captureCsrfFromResponse(response: { headers: { 'set-cookie'?: string[] 
 }
 
 const STORE_API_KEY_STORAGE_KEY = 'store_api_key';
+const TENANT_SLUG_STORAGE_KEY = 'tenant_slug';
 
 export function getStoredApiKey(): string | null {
     if (typeof window === 'undefined') {
@@ -34,6 +46,36 @@ export function setStoredApiKey(key: string): void {
     }
 
     localStorage.setItem(STORE_API_KEY_STORAGE_KEY, key);
+    api.defaults.headers.common['X-Store-Api-Key'] = key;
+    webAuth.defaults.headers.common['X-Store-Api-Key'] = key;
+}
+
+export function getStoredTenantSlug(): string | null {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+
+    return localStorage.getItem(TENANT_SLUG_STORAGE_KEY);
+}
+
+export function setStoredTenantSlug(slug: string): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    localStorage.setItem(TENANT_SLUG_STORAGE_KEY, slug);
+    api.defaults.headers.common['X-Store-Slug'] = slug;
+    webAuth.defaults.headers.common['X-Store-Slug'] = slug;
+}
+
+export function clearStoredTenantSlug(): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    localStorage.removeItem(TENANT_SLUG_STORAGE_KEY);
+    delete api.defaults.headers.common['X-Store-Slug'];
+    delete webAuth.defaults.headers.common['X-Store-Slug'];
 }
 
 export function clearStoredApiKey(): void {
@@ -46,30 +88,24 @@ export function clearStoredApiKey(): void {
     delete webAuth.defaults.headers.common['X-Store-Api-Key'];
 }
 
+export async function clearAppAuth(): void {
+    clearStoredApiKey();
+    clearStoredTenantSlug();
+}
+
 export const api = axios.create({
-    baseURL,
+    baseURL: apiBaseURL,
     withCredentials: true,
 });
 
 export const webAuth = axios.create({
     baseURL: authBaseURL,
     withCredentials: true,
-});
-
-const tenantHost = window.location.hostname;
-
-api.interceptors.response.use((response) => {
-    captureCsrfFromResponse(response);
-    return response;
-});
-
-webAuth.interceptors.response.use((response) => {
-    captureCsrfFromResponse(response);
-    return response;
+    xsrfCookieName: 'XSRF-TOKEN',
+    xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
 api.interceptors.request.use((config) => {
-    config.headers['X-Tenant-Host'] = tenantHost;
     if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method || 'get')) {
         config.headers['X-XSRF-TOKEN'] = csrfToken;
     }
@@ -77,7 +113,6 @@ api.interceptors.request.use((config) => {
 });
 
 webAuth.interceptors.request.use((config) => {
-    config.headers['X-Tenant-Host'] = tenantHost;
     if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method || 'get')) {
         config.headers['X-XSRF-TOKEN'] = csrfToken;
     }

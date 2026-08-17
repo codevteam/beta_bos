@@ -119,7 +119,7 @@ class AppSeparationAcceptanceTest extends TestCase
 
         $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
             ->actingAs($user)
-            ->get('/api/v1/store/products', ['Host' => $this->tenantHosts[$tenant->id]]);
+            ->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
 
         $response->assertOk()
             ->assertJsonStructure(['products' => [['id', 'name', 'slug', 'status', 'variants', 'media']]]);
@@ -135,7 +135,7 @@ class AppSeparationAcceptanceTest extends TestCase
 
         $response = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
             ->actingAs($userA)
-            ->get('/api/v1/store/products', ['Host' => $this->tenantHosts[$tenantA->id]]);
+            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/products');
 
         $response->assertOk()
             ->assertJsonCount(0, 'products');
@@ -196,7 +196,7 @@ class AppSeparationAcceptanceTest extends TestCase
 
         $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
             ->actingAs($user)
-            ->get('/api/v1/store/products', ['Host' => $domain->host]);
+            ->get('http://'.$domain->host.'/api/v1/store/products');
 
         $response->assertOk(); // Now has membership, should work
     }
@@ -319,7 +319,7 @@ class AppSeparationAcceptanceTest extends TestCase
 
         $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
             ->actingAs($platformAdmin)
-            ->get('/api/v1/store/products', ['Host' => $domain->host]);
+            ->get('http://'.$domain->host.'/api/v1/store/products');
 
         $response->assertForbidden();
     }
@@ -369,11 +369,11 @@ class AppSeparationAcceptanceTest extends TestCase
             'Authorization' => 'Bearer '.$user->createToken('test')->plainTextToken,
             'Accept' => 'application/json',
         ])
-            ->post('/api/v1/store/products', [
+            ->post('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products', [
                 'name' => 'Test Product',
                 'slug' => 'test-product',
                 'status' => 'draft',
-            ], ['Host' => $this->tenantHosts[$tenant->id]]);
+            ]);
 
         $response->assertCreated()
             ->assertJsonPath('name', 'Test Product');
@@ -425,12 +425,15 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_storefront_auth_login_endpoint_requires_tenant_context(): void
     {
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
-        $response = $this->postJson('/api/v1/storefront/auth/login', [
+        $response = $this->postJson('http://'.$domain->host.'/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
-        ]);
+        ], ['Host' => $domain->host]);
 
         $response->assertUnauthorized();
     }
@@ -608,7 +611,11 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_storefront_auth_logout_requires_tenant_context(): void
     {
-        $response = $this->post('/api/v1/storefront/auth/logout');
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        Store::factory()->for($tenant)->create();
+
+        $response = $this->post('http://'.$domain->host.'/api/v1/storefront/auth/logout', [], ['Host' => $domain->host]);
 
         $response->assertUnauthorized();
     }

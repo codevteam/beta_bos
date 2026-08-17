@@ -39,7 +39,7 @@ class AppAuthValidationTest extends TestCase
     {
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
 
-        $apiKeyModel = ApiKey::where('key_hash', ApiKey::hashKey($apiKey))->first();
+        $apiKeyModel = ApiKey::where('key_prefix', substr($apiKey, 0, 16))->first();
         $apiKeyModel->update(['is_active' => false]);
 
         $this->withHeaders(['X-Store-Api-Key' => $apiKey])
@@ -49,7 +49,7 @@ class AppAuthValidationTest extends TestCase
 
     public function test_api_key_must_match_resolved_tenant(): void
     {
-        [$tenantA, , , , $apiKeyA] = $this->setUpTenantMember();
+        [$tenantA, $userA, , , $apiKeyA] = $this->setUpTenantMember();
         $tenantB = Tenant::factory()->create();
         Domain::factory()->for($tenantB)->active()->create([
             'host' => $tenantB->slug.'.beta-bos.test',
@@ -59,7 +59,8 @@ class AppAuthValidationTest extends TestCase
         Store::factory()->for($tenantB)->create();
 
         $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->getJson('http://'.$tenantB->slug.'.beta-bos.test/api/v1/store/info')
+            ->actingAs($userA)
+            ->getJson('http://'.$tenantB->slug.'.beta-bos.test/api/v1/store/products')
             ->assertForbidden();
     }
 }

@@ -1,24 +1,47 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from './i18n';
-import { webAuth, api } from './http';
+import { api, isUnauthorized } from './http';
 
 const router = useRouter();
 const loggingOut = ref(false);
+const isAuthenticated = ref(false);
+const checkingAuth = ref(true);
+const currentUser = ref<{ id: number; name: string; email: string; mobile?: string | null; is_platform_admin: boolean } | null>(null);
+
+async function bootstrap(): Promise<void> {
+    checkingAuth.value = true;
+    isAuthenticated.value = false;
+    currentUser.value = null;
+
+    try {
+        const response = await api.get('/me');
+        isAuthenticated.value = true;
+        currentUser.value = response.data;
+    } catch {
+        isAuthenticated.value = false;
+        currentUser.value = null;
+    } finally {
+        checkingAuth.value = false;
+    }
+}
 
 async function logout(): Promise<void> {
     loggingOut.value = true;
     try {
-        await webAuth.post('/logout');
+        await api.post('/platform/auth/logout');
     } finally {
         loggingOut.value = false;
+        isAuthenticated.value = false;
+        currentUser.value = null;
         await router.push('/login');
     }
 }
 
 onMounted(() => {
     document.title = t('app.title');
+    bootstrap();
 });
 </script>
 
@@ -30,7 +53,11 @@ onMounted(() => {
                     {{ t('app.brand') }}
                 </RouterLink>
 
-                <nav class="flex items-center gap-6 text-sm">
+                <nav v-if="checkingAuth" class="flex items-center gap-6 text-sm">
+                    <div class="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
+                </nav>
+
+                <nav v-else-if="isAuthenticated" class="flex items-center gap-6 text-sm">
                     <RouterLink to="/tenants" class="text-gray-700 hover:text-gray-900">
                         {{ t('tenants.title') }}
                     </RouterLink>

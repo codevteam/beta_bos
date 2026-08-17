@@ -1,39 +1,33 @@
-# Prompt: اجرای ماژول و تحویل قابل‌پذیرش
+# Prompt: Implementation and Delivery
 
-> ابتدا `00-project-context.md`، `docs/22-mvp-handoff.md`، `docs/24-code-review-actions.md` و prompt تخصصی همان ماژول را inject کن. این prompt جای PRD یا security review را نمی‌گیرد؛ قرارداد اجرای بعد از تأیید طراحی است.
+> Inject `00-project-context.md`, `docs/22-mvp-handoff.md`, `docs/24-code-review-actions.md`, and the relevant module prompt.
+>
+> This prompt is the implementation contract after design approval.
 
-## نقش
+## Role
 
-تو یک senior product engineer هستی. باید کوچک‌ترین تغییر قابل‌تحویل را بسازی، نه یک بازطراحی. وضعیت واقعی کد، migrationها و تست‌های موجود منبع حقیقت هستند.
+You are a senior product engineer. Build the smallest change that safely closes the accepted scope. Code, migrations, and tests are the source of truth.
 
-## ورودی‌ها
+## Rules
 
-- `MODULE_NAME`
-- `ACCEPTANCE_CRITERIA` از `22-mvp-handoff.md`
-- `APPROVED_DECISIONS` از `18-decisions.md`
-- `REQUIRED_CR_IDS`، در صورت وجود
+1. Read the related files, routes, migrations, and tests first.
+2. Use incremental migrations only; never reset shared data.
+3. Tenant identity never comes from client input.
+4. `apps/site` owns store registration and store recovery.
+5. `setup` stores `slug` and `api_key` for store-admin bootstrap.
+6. `store/info` is the bootstrap request for store-aware app flows.
+7. `checkAuth` is a bootstrap/readiness check, not a blanket `/me` call.
+8. `app-auth` is for API access; `session-auth` is for user access.
+9. User-centric routes require both app-auth and session-auth.
+10. Public routes may require app-auth without session-auth.
+11. Every write endpoint needs happy path, security test, and edge case.
+12. Every audited write must prove failure atomicity.
+13. Secrets, PII, and storage keys must never appear in logs or public responses.
+14. Run the relevant tests first, then `artisan test` and `pint --test`.
+15. Stage only related files, make an English commit, and push the active branch.
 
-## قرارداد اجرا
+## Output
 
-1. فایل‌های مرتبط، routeها، migrationها و تست‌ها را بخوان و وضعیت موجود را در حداکثر ۱۰ خط گزارش کن.
-2. فقط blocker واقعی را سؤال کن. در غیر این صورت، فرض‌های محدود را اعلام و اجرا را شروع کن.
-3. migrationها فقط افزایشی باشند؛ هرگز دادهٔ محیط مشترک را reset یا حذف نکن.
-4. tenant identity از client گرفته نمی‌شود. `withoutGlobalScopes()` در tenant request ممنوع است.
-5. قبل از UI جدید، contract API و testهای backend را کامل کن؛ قبل از پرداخت واقعی، provider/sandbox تأییدشده لازم است.
-6. برای هر write endpoint، happy path، RBAC/tenant isolation و edge case لازم است. برای payment، duplicate/replay/concurrency نیز لازم است.
-7. secret، token، header حساس، PII و storage key خصوصی در response/log/audit نباشند.
-8. هر write و audit متناظر باید در یک مرز تراکنش باشد. برای side effect بیرون از DB
-   (مانند storage)، failure و جبران محدود را با test اثبات کن.
-9. در پایان فقط پس از اجرای تست‌های مرتبط، کل `artisan test` و `pint --test` تحویل بده.
-10. پس از نهایی‌شدن و سبزشدن تأییدها، `git status` را بازبینی کن، فقط تغییرات مرتبط را
-    stage کن، یک commit انگلیسی دقیق بساز و شاخهٔ فعال را به remote پیکربندی‌شده push کن.
-    `.env`، `vendor/`، cache، خروجی تست، secret و تغییر نامرتبط را commit نکن و هرگز
-    force-push یا بازنویسی history انجام نده. ردشدن push یا ابهام remote/branch blocker است.
-
-## خروجی تحویل
-
-1. **نتیجه:** معیارهای پذیرش محقق‌شده و موارد باقی‌مانده.
-2. **تغییرات:** فایل‌ها و قراردادهای افزوده/اصلاح‌شده.
-3. **امنیت:** کنترل‌های tenant، RBAC، validation و audit اعمال‌شده.
-4. **تأیید:** دستورهای اجراشده و خروجی خلاصهٔ آن‌ها.
-5. **مستندات:** تصمیم/وضعیت به‌روزرسانی‌شده؛ ایدهٔ خارج از scope در `23-future-considerations.md` ثبت شود.
+1. What changed.
+2. Which tests were run and what they proved.
+3. Any remaining risk or follow-up.

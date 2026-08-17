@@ -368,7 +368,6 @@ class ValidationDualTest extends TestCase
 
         $response = $this->withHeaders(['Host' => $domain->host])
             ->postJson('/api/v1/store/register', [
-                'slug' => '',
                 'store_name' => '',
                 'manager_first_name' => '',
                 'manager_last_name' => '',
@@ -380,7 +379,6 @@ class ValidationDualTest extends TestCase
         $response->assertUnprocessable();
         $errors = $response->json('errors');
         $this->assertArrayHasKey('store_name', $errors);
-        $this->assertArrayHasKey('slug', $errors);
         $this->assertArrayHasKey('manager_first_name', $errors);
         $this->assertArrayHasKey('manager_last_name', $errors);
         $this->assertArrayHasKey('email', $errors);

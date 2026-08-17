@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Contracts\TenantRepository;
-use App\Models\TenantMembership;
 use App\Tenancy\HostNormalizer;
 use App\Tenancy\TenantContext;
 use Closure;
@@ -57,20 +56,8 @@ class ResolveTenantFromHost
 
         $tenant = $this->tenants->findActiveByHost($host);
 
-        if ($tenant === null) {
-            $user = $request->user();
-
-            if ($user !== null) {
-                $membership = TenantMembership::query()
-                    ->withoutGlobalScopes()
-                    ->where('user_id', $user->getKey())
-                    ->where('status', 'active')
-                    ->first();
-
-                if ($membership !== null) {
-                    $tenant = $this->tenants->findActive($membership->tenant_id);
-                }
-            }
+        if ($tenant === null && app()->environment('local')) {
+            $tenant = $this->tenants->findActiveByHost('demo.beta-bos.test');
         }
 
         if ($tenant === null) {

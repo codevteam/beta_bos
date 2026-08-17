@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Hash;
 
 class ApiKey extends Model
 {
@@ -46,12 +47,12 @@ class ApiKey extends Model
 
     public static function hashKey(string $key): string
     {
-        return hash('sha256', $key);
+        return Hash::make($key); // hash('sha256', $key);
     }
 
     public function verifyKey(string $key): bool
     {
-        return hash_equals($this->key_hash, self::hashKey($key));
+        return Hash::check($key, $this->key_hash); // hash_equals($this->key_hash, self::hashKey($key));
     }
 
     public function isValid(): bool

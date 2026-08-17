@@ -183,6 +183,38 @@ class StoreLoginFlowTest extends TestCase
         ]);
     }
 
+    public function test_store_register_requires_csrf_token(): void
+    {
+        $host = 'register-csrf.beta-bos.test';
+        $registerPayload = [
+            'store_name' => 'CSRF Test Store',
+            'manager_first_name' => 'CSRF',
+            'manager_last_name' => 'Test',
+            'email' => 'register-csrf@example.test',
+            'password' => 'StrongPass1!',
+            'password_confirmation' => 'StrongPass1!',
+        ];
+
+        $csrfResponse = $this->withHeaders(['Host' => $host])
+            ->get('http://'.$host.'/sanctum/csrf-cookie');
+        $csrfResponse->assertStatus(204);
+
+        $xssToken = '';
+        foreach ($csrfResponse->headers->getCookies() as $cookie) {
+            if ($cookie->getName() === 'XSRF-TOKEN') {
+                $xssToken = $cookie->getValue();
+                break;
+            }
+        }
+
+        $this->assertNotEmpty($xssToken, 'XSRF-TOKEN cookie should be present after CSRF endpoint hit');
+
+        $response = $this->withHeaders(['Host' => $host, 'X-XSRF-TOKEN' => $xssToken])
+            ->post('http://'.$host.'/api/v1/store/register', $registerPayload);
+
+        $response->assertOk();
+    }
+
     public function test_store_admin_can_use_api_key_after_register(): void
     {
         $host = 'register-flow.beta-bos.test';

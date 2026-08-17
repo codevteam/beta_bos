@@ -3,6 +3,7 @@
 use App\Console\Commands\TestCommand;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthenticateApiKey;
+use App\Http\Middleware\BootstrapApiKey;
 use App\Http\Middleware\CorsMiddleware;
 use App\Http\Middleware\GenerateRequestId;
 use App\Http\Middleware\LogHttpRequests;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'tenant.resolve' => ResolveTenantFromHost::class,
+            'bootstrap.api.key' => BootstrapApiKey::class,
             'platform.admin' => RequirePlatformAdmin::class,
             'tenant.member' => RequireTenantMembership::class,
             'tenant.role' => RequireTenantMembership::class,

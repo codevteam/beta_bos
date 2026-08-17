@@ -5,6 +5,13 @@ export interface User {
     mobile?: string | null;
 }
 
+export interface StoreInfo {
+    id: number;
+    slug: string;
+    name: string;
+    host: string;
+}
+
 export type ProductStatus = 'active' | 'draft' | 'archived';
 export type VariantStatus = 'active' | 'draft' | 'archived';
 export type MediaVisibility = 'public' | 'private';

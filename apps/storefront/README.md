@@ -1,88 +1,88 @@
 # Storefront App
 
-**Vue 3 + TypeScript + Vite** — Public read-only storefront for customers.
+`apps/storefront` is the customer-facing read-only commerce SPA.
+
+## Purpose
+
+- Show products, categories, and public media.
+- Support cart, checkout, orders, and customer account flows.
+- Keep customer auth separate from store-admin auth.
+
+## Core Model
+
+- App bootstrap uses `slug + x-store-api-key` when required.
+- Public browsing should remain read-only.
+- Customer auth uses session-based routes, separate from store-admin.
 
 ## Scope
 
-- Home page with featured products & categories
-- Products listing with search & category filter
-- Product detail page (variants, media, price, stock)
-- Categories listing
-- SEO: sitemap.xml, robots.txt (served by backend)
-- RTL Persian UI, mobile-first, Tailwind CSS
+- Home
+- Product listing and detail
+- Category listing
+- Cart
+- Checkout
+- Orders
+- Customer profile
+- Customer login / register
+
+## Out of Scope
+
+- Store management
+- Staff onboarding
+- API key management
+- Platform administration
 
 ## Commands
 
 ```bash
 cd apps/storefront
 npm install
-npm run dev      # dev server on :5175 (proxies /api to backend)
-npm run build    # production build to dist/
-npm run preview  # preview production build
+npm run dev
+npm run build
+npm run preview
 ```
 
-## Structure
+## Architecture Notes
 
-```
-src/
-├── main.ts           # App entry
-├── App.vue           # Root component (header, footer, RouterView)
-├── router/index.ts   # Routes: /, /products, /products/:slug, /categories
-├── http.ts           # Axios clients: api (/api/v1, no auth), webAuth (auth origin) for session auth
-├── format.ts         # formatPrice() locale-aware helper (toman, Intl)
-├── i18n/             # fa/en translation bundles
-├── types.ts          # Product, Category, Variant, Media types
-└── views/
-    ├── HomeView.vue
-    ├── ProductsView.vue
-    ├── ProductDetailView.vue
-    └── CategoriesView.vue
-```
+- Keep this app tenant-aware and read-only by default.
+- Do not expose storage keys or backend secrets.
+- Do not trust `tenant_id` from client input.
+- Any customer auth flow must remain separate from store-admin auth.
 
 ## API Contract
 
-Consumes **public read-only endpoints** (tenant resolved from Host):
-
-| Endpoint | Description |
-|----------|-------------|
-| `GET /api/v1/public/products` | List active products with variants & public media |
-| `GET /api/v1/public/products/{slug}` | Product detail (active only) |
-| `GET /api/v1/public/categories` | Active categories with products |
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/v1/public/products` | Public product listing |
+| `GET /api/v1/public/products/{slug}` | Public product detail |
+| `GET /api/v1/public/categories` | Public category listing |
 | `GET /api/v1/media/{id}` | Public media delivery |
-| `GET /sitemap.xml` | SEO sitemap (backend-served) |
-| `GET /robots.txt` | SEO robots (backend-served) |
+| `POST /api/v1/cart/items` | Add to cart |
+| `POST /api/v1/checkout` | Create order |
+| `GET /api/v1/orders` | Customer orders |
 
-**No auth required.** Tenant identity comes exclusively from the request Host via `tenant.resolve` middleware.
+## Routes
+
+| Path | Purpose |
+|------|---------|
+| `/` | Home |
+| `/products` | Products |
+| `/products/:slug` | Product detail |
+| `/categories` | Categories |
+| `/cart` | Cart |
+| `/checkout` | Checkout |
+| `/orders` | Customer orders |
 
 ## Localization
 
-- No hardcoded Persian strings. All UI text via `t('key')` from `src/i18n/fa.ts` and `en.ts`.
-- Add new keys to both files.
-
-## Boundaries
-
-- **Does not** handle cart, checkout, or payment.
-- **Does not** send `tenant_id` from client.
-- **Does not** execute pricing/inventory logic (backend only).
-- **Does not** expose secrets or API keys.
+- All user-facing text must come from translation keys.
+- No hardcoded Persian text in markup.
 
 ## Testing
 
-Backend acceptance tests: `CatalogAcceptanceTest` (6 tests), `AppSeparationAcceptanceTest` (29 tests), `LocalizationContractTest` (2 tests).
-
-Run from backend:
-```powershell
-php artisan test --filter=CatalogAcceptanceTest
-php artisan test
-vendor\bin\pint --test
-```
-
-## Deployment
-
-Same-origin with Laravel backend. Built assets served from `public/panel` or CDN. Vite dev proxy configured for local development.
+- Backend tests must cover public visibility, tenant isolation, checkout, and customer auth.
 
 ## Extending
 
-- Add new pages under `src/views/` and register in `router/index.ts`.
-- Add translation keys to `src/i18n/fa.ts` and `en.ts`.
-- Keep components small and API-driven.
+- Add pages under `src/views/`.
+- Keep UI API-driven and tenant-aware.

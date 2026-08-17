@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Contracts\TenantRepository;
+use App\Enums\MembershipRole;
 use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +52,24 @@ class ResolveTenantFromHostTest extends TestCase
             ->getJson('http://127.0.0.1:8000/tenant-resolution-test')
             ->assertOk()
             ->assertJson(['tenant_id' => $tenant->id]);
+
+        $this->assertFalse(app(TenantContext::class)->hasTenant());
+    }
+
+    public function test_it_does_not_fallback_to_user_membership_for_unknown_host(): void
+    {
+        $tenant = $this->createTenantWithActiveDomain('store.beta-bos.test');
+        $user = User::factory()->create();
+        TenantMembership::factory()
+            ->for($tenant)
+            ->for($user)
+            ->create(['role' => MembershipRole::TenantOwner->value, 'status' => 'active']);
+
+        $token = $user->createToken('test')->plainTextToken;
+
+        $this->withHeaders(['Authorization' => 'Bearer '.$token])
+            ->getJson('http://unknown.beta-bos.test/tenant-resolution-test')
+            ->assertNotFound();
 
         $this->assertFalse(app(TenantContext::class)->hasTenant());
     }

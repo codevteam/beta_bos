@@ -49,21 +49,21 @@ router.beforeEach(async (to) => {
         return { path: '/', query: { error: 'invalid_host' } };
     }
 
-    const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
+    const requiresAuth = to.matched.some((record) => (record.meta as Record<string, unknown>).requiresAuth);
     const isSetup = to.path === '/setup';
     const isLogin = to.path === '/login';
-    const isHome = to.path === '/home';
-    const isForgotPassword = to.path === '/forgot-password';
-    const isPublic = isSetup;
 
-    if (!getStoredApiKey() && !isPublic) {
+    // 1. Setup gating
+    if (!getStoredApiKey() && !isSetup) {
         return { path: '/setup' };
     }
 
+    // 2. Setup redirect
     if (isSetup && getStoredApiKey()) {
-        return '/home';
+        return '/';
     }
 
+    // 3. Session gating
     if (requiresAuth) {
         try {
             await api.get('/me');
@@ -75,7 +75,8 @@ router.beforeEach(async (to) => {
         }
     }
 
-    if (isLogin || isForgotPassword) {
+    // 4. Login redirect
+    if (isLogin) {
         try {
             await api.get('/me');
             return '/';

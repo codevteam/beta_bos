@@ -65,7 +65,7 @@ router.beforeEach(async (to) => {
         return { path: '/', query: { error: 'invalid_host' } };
     }
 
-    const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
+    const requiresAuth = to.matched.some((record) => (record.meta as Record<string, unknown>).requiresAuth);
     const isSetup = to.path === '/setup';
     const isLogin = to.path === '/login';
     const isRegister = to.path === '/register';
@@ -74,10 +74,17 @@ router.beforeEach(async (to) => {
     const isResetPassword = to.path === '/reset-password';
     const isPublic = isSetup || isRegister || isHome || isLogin || isForgotPassword || isResetPassword;
 
+    // 1. Setup gating: if no api_key, only public/setup routes are accessible
     if (!getStoredApiKey() && !isPublic) {
         return { path: '/setup' };
     }
 
+    // 2. Setup redirect: if already has api_key, don't stay on setup
+    if (isSetup && getStoredApiKey()) {
+        return '/home';
+    }
+
+    // 3. Session gating: for session-required routes, verify /me
     if (requiresAuth) {
         try {
             await api.get('/me');
@@ -89,6 +96,7 @@ router.beforeEach(async (to) => {
         }
     }
 
+    // 4. Login redirect: if already authenticated, away from auth pages
     if (isLogin || isForgotPassword || isResetPassword) {
         try {
             await api.get('/me');

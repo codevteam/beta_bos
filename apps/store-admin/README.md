@@ -1,118 +1,101 @@
 # Store Admin App
 
-**Vue 3 + TypeScript + Vite** — Owner panel for managing catalog (products, variants, media, categories).
+`apps/store-admin` is the authenticated management SPA for a single store.
+
+## Purpose
+
+- Manage catalog, media, API keys, orders, settings, and members.
+- Support staff self-register and invitation/approval onboarding.
+- Use store app bootstrap before user session routes.
+
+## Core Model
+
+- App bootstrap uses `slug + x-store-api-key`.
+- User auth uses Sanctum session cookie + CSRF.
+- User-centric routes require both app bootstrap and user session.
+- `store/info` is the first bootstrap call after local setup.
+
+## Staff Access
+
+- Staff registration belongs here, not in the site app.
+- New staff starts as staff/pending until approved by owner or manager.
+- Invitation-based onboarding must be supported alongside self-register.
 
 ## Scope
 
-- Login / Register (Sanctum session cookie + CSRF)
-- Product CRUD (create, edit, list, publish/draft/archive)
-- Variant management (SKU, price, compare-at price, stock, status)
-- Media upload, list, detach, reorder (drag-and-drop up/down)
-- API Key management (create, list, revoke with scopes)
-- Category selection
-- RTL Persian UI, mobile-responsive, Tailwind CSS
+- Login / logout
+- Staff register / invitation acceptance
+- Products, categories, variants
+- Media upload, list, reorder, detach
+- API keys
+- Orders
+- Store settings
+- Profile
+
+## Out of Scope
+
+- Store creation
+- Public marketing pages
+- Customer storefront shopping
 
 ## Commands
 
 ```bash
 cd apps/store-admin
 npm install
-npm run dev      # dev server on :5173 (proxies /api, /sanctum, /login to backend)
-npm run build    # production build to dist/
-npm run preview  # preview production build
+npm run dev
+npm run build
+npm run preview
 ```
 
-## Structure
+## Architecture Notes
 
-```
-src/
-├── main.ts           # App entry
-├── App.vue           # Root component (header nav, RouterView)
-├── router/index.ts   # Routes: /login, /register, /products, /products/new, /products/:id, /api-keys
-├── http.ts           # Axios clients: api (/api/v1), webAuth (auth origin) for session auth
-├── i18n/             # fa/en translation bundles
-├── types.ts          # Product, Category, Variant, Media types
-└── views/
-    ├── LoginView.vue
-    ├── RegisterView.vue
-    ├── ProductsView.vue
-    ├── ProductFormView.vue
-    └── ApiKeysView.vue
-```
-
-## Auth
-
-- **Session-based** (Sanctum cookie + CSRF). Uses `/sanctum/csrf-cookie`, `/login`, `/register`, `/logout` on web middleware.
-- `api` client: `baseURL: /api/v1`, `withCredentials: true`, reads `XSRF-TOKEN` cookie.
-- `webAuth` client: baseURL from `VITE_AUTH_BASE_URL` (empty = same-origin), same credentials, used for login/register/logout.
-- Auth guard on `/products*`, `/api-keys` redirects to `/login` if unauthenticated.
+- Do not send `tenant_id` from the client.
+- Prefer API-driven route guards based on bootstrap and session state.
+- Store creation and recovery belong in `apps/site`.
+- Do not rely on `X-Tenant-Host` unless the backend contract explicitly requires it.
 
 ## API Contract
 
-Consumes **store admin endpoints** (tenant resolved from Host, requires active membership):
-
-| Endpoint | Auth | Description |
-|----------|------|-------------|
-| `GET /api/v1/store/categories` | tenant.member | List categories |
-| `POST /api/v1/store/categories` | owner,manager,editor | Create category |
-| `GET /api/v1/store/products` | tenant.member | List products |
-| `POST /api/v1/store/products` | owner,manager,editor | Create product |
-| `PATCH /api/v1/store/products/{id}` | owner,manager,editor | Update product |
-| `POST /api/v1/store/products/{id}/variants` | owner,manager,editor | Create variant |
-| `PATCH /api/v1/store/products/{id}/variants/{vid}` | owner,manager,editor | Update variant |
-| `DELETE /api/v1/store/products/{id}/variants/{vid}` | owner,manager,editor | Delete variant |
-| `GET /api/v1/store/products/{id}/media` | tenant.member | List media |
-| `POST /api/v1/store/products/{id}/media` | owner,manager,editor | Upload media |
-| `DELETE /api/v1/store/products/{id}/media/{mid}` | owner,manager,editor | Detach media |
-| `PATCH /api/v1/store/products/{id}/media/reorder` | owner,manager,editor | Reorder media |
+| Endpoint | Auth | Purpose |
+|----------|------|---------|
+| `GET /api/v1/store/info` | api key | Bootstrap store context |
+| `GET /api/v1/store/products` | app + session | List products |
+| `POST /api/v1/store/products` | owner/manager/editor | Create product |
+| `GET /api/v1/store/categories` | app + session | List categories |
+| `POST /api/v1/store/categories` | owner/manager/editor | Create category |
+| `GET /api/v1/store/members` | app + session | List members |
+| `POST /api/v1/store/members` | owner | Invite or create member |
 | `GET /api/v1/store/api-keys` | owner | List API keys |
-| `POST /api/v1/store/api-keys` | owner | Create API key (returns plain key once) |
-| `DELETE /api/v1/store/api-keys/{id}` | owner | Revoke API key |
-
-**Tenant identity** comes exclusively from request Host via `tenant.resolve`. Never send `tenant_id` from client.
+| `POST /api/v1/store/api-keys` | owner | Create API key |
+| `GET /api/v1/store/orders` | app + session | List orders |
 
 ## Routes
 
-| Path | Component | Auth |
-|------|-----------|------|
-| `/` | Redirect → `/products` | — |
-| `/login` | LoginView | public |
-| `/register` | RegisterView | public |
-| `/products` | ProductsView | required |
-| `/products/new` | ProductFormView | required |
-| `/products/:id` | ProductFormView | required |
-| `/api-keys` | ApiKeysView | required |
+| Path | Purpose |
+|------|---------|
+| `/home` | Auth-aware dashboard shell |
+| `/setup` | Store bootstrap with slug + api_key |
+| `/login` | Staff login |
+| `/register` | Staff self-register |
+| `/forgot-password` | Password reset request |
+| `/reset-password` | Password reset |
+| `/products` | Product list |
+| `/categories` | Category list |
+| `/profile` | Current user profile |
 
 ## Localization
 
-- No hardcoded Persian strings. All UI text via `t('key')` from `src/i18n/fa.ts` and `en.ts`.
-- Add new keys to both files.
-
-## Boundaries
-
-- **Does not** handle orders (view-only in backend tests, not in UI yet).
-- **Does not** send `tenant_id` from client.
-- **Does not** execute pricing/inventory logic (backend only).
-- **Does not** expose `storage_key`, tokens, or secrets in UI.
+- All user-facing text must come from translation keys.
+- Avoid hardcoded Persian text in markup.
 
 ## Testing
 
-Backend acceptance tests: `OwnerPanelTest` (17 tests), `AppSeparationAcceptanceTest` (29 tests), `LocalizationContractTest` (2 tests).
-
-Run from backend:
-```powershell
-php artisan test --filter=OwnerPanelTest
-php artisan test
-vendor\bin\pint --test
-```
-
-## Deployment
-
-Same-origin with Laravel backend under `/panel/`. Built assets served from `public/panel` or CDN. Vite dev proxy configured for local development (`base: '/panel/'`).
+- Backend feature tests must cover bootstrap order, session gating, validation, and tenant isolation.
+- Keep frontend route guards aligned with backend auth flow.
 
 ## Extending
 
-- Add new pages under `src/views/` and register in `router/index.ts`.
-- Add translation keys to `src/i18n/fa.ts` and `en.ts`.
-- Keep components small and API-driven.
-- All mutations go through `/api/v1/store/*` endpoints.
+- Add pages under `src/views/`.
+- Keep menu visibility tied to auth/bootstrap state.
+- Add translation keys in both language bundles.

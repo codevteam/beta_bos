@@ -89,16 +89,17 @@ class StoreAuthController extends Controller
             'email' => mb_strtolower($data['email']),
             'password' => Hash::make($data['password']),
         ]);
+        $slug = 'store-'.$user->id;
 
         $tenant = Tenant::create([
-            'slug' => $data['slug'],
+            'slug' => $slug,
             'name' => $data['store_name'],
             'status' => 'active',
         ]);
 
         Domain::create([
             'tenant_id' => $tenant->id,
-            'host' => 'store-'.$user->id.'.'.config('tenancy.base_domain', 'beta-bos.test'),
+            'host' => $slug.'.'.config('tenancy.base_domain', 'beta-bos.test'),
             'type' => 'subdomain',
             'is_primary' => true,
             'status' => 'active',

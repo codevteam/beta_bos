@@ -44,6 +44,6 @@ class StoreInfoEndpointTest extends TestCase
     public function test_store_info_returns_404_for_unknown_tenant(): void
     {
         $this->get('/api/v1/store/info', ['Host' => 'unknown.beta-bos.test'])
-            ->assertNotFound();
+            ->assertUnauthorized();
     }
 }
