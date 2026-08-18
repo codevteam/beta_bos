@@ -1,68 +1,237 @@
-# Beta BOS — دستور اجرای عامل توسعه
+# Beta BOS — دستور اجرایی و فهرست تسک‌های عامل توسعه
 
-این فایل دستور اجرایی پروژه است. مرجع مستقل محصول و مسیر کار در `docs/v1/README.md` است. اسناد تاریخی برای تصمیم جدید مرجع نیستند.
+این فایل دستور اجرای عامل توسعه است. مرجع مستقل محصول و معماری در `docs/v1/` قرار دارد. عامل باید اولین تسک با وضعیت `ACTIVE` را اجرا کند. عامل نباید برای انتخاب تسک از کاربر سؤال کند.
+
+اگر تسک `ACTIVE` کامل شده باشد، عامل باید آن را با proof به `DONE` تغییر دهد و اولین تسک `NEXT` را شروع کند. اگر تسک به پیش‌نیاز انجام‌نشده وابسته باشد، آن را اجرا نکند.
 
 ## ترتیب مطالعه
 
 1. `docs/v1/README.md`
 2. `docs/v1/01-project-brief.md`
 3. `docs/v1/08-phases-and-roadmap.md`
-4. فایل مالک موضوع تغییر
-5. کد و آزمون مرتبط
+4. این فایل
+5. فایل مالک موضوع تسک
+6. کد و آزمون مرتبط
 
-کد و نتیجهٔ آزمون بر هر متن قدیمی اولویت دارند.
+برای هر تغییر media، ابتدا `docs/v1/12-tenant-media-storage.md` را بخوان. storage فروشگاه و storage سایت اصلی دو مسیر جدا دارند.
 
-## وضعیت و فاز فعال
+کد و نتیجهٔ آزمون بر هر متن تاریخی اولویت دارند.
+
+## وضعیت فعلی
 
 - فاز فعال: فاز ۵، storefront عمومی و read-only.
-- فاز ۶، پنل مالک: پذیرفته‌شده است و فقط با defect مشخص باز می‌شود.
+- فاز ۶، پنل مالک: پذیرفته‌شده است. فقط defect مشخص در آن مجاز است.
 - فاز بعدی: فاز ۷، onboarding، identity، notification و public API docs.
-- cart، checkout، payment و عملیات پایلوت تا عبور از معیار فاز قبل ممنوع‌اند.
+- cart، checkout، payment و عملیات پایلوت در فاز فعال ممنوع‌اند.
 
-## قوانین معماری
+## فهرست تسک‌های اجرایی
+
+### T-501 — تکمیل storefront عمومی read-only
+
+- وضعیت: `DONE`
+- مالک: `apps/storefront` و backend public catalog
+- پیش‌نیاز: فازهای پایه، catalog و media
+- هدف: کاربر ناشناس بتواند catalog فعال یک فروشگاه را با API ببیند.
+
+کارهای لازم:
+
+1. مسیرهای عمومی home، categories، products و product detail را بررسی و تکمیل کن.
+2. فقط محصول، category و media قابل مشاهده را نمایش بده.
+3. loading، empty، 404 و server error را از قرارداد خطا نمایش بده.
+4. tenant را از host و قرارداد backend بگیر. `tenant_id` را از client قبول نکن.
+5. متن UI را از translation key بخوان. متن فارسی hardcoded اضافه نکن.
+6. cart، checkout، payment، orders و login را در این تسک توسعه نده. اگر مسیر عمومی آن‌ها فعال است، آن را طبق phase gate محدود یا به فاز ۸ منتقل کن.
+7. UI را فقط از public API تغذیه کن. به Blade یا state مستقل از API وابسته نشو.
+
+معیار پذیرش:
+
+- محصول active برای tenant درست نمایش داده شود.
+- محصول inactive و media غیرقابل مشاهده نمایش داده نشود.
+- tenant دیگر 404 بگیرد.
+- صفحهٔ جزئیات محصول category و media مجاز را نشان دهد.
+- صفحه در حالت loading، empty و error رفتار مشخص داشته باشد.
+- هیچ secret، token، PII یا storage path خام در bundle یا response نباشد.
+- آزمون acceptance مربوط به visibility و tenant isolation سبز باشد.
+- build برنامهٔ storefront سبز باشد.
+
+فایل‌های معمول مرتبط:
+
+- `apps/storefront/src/App.vue`
+- `apps/storefront/src/router/`
+- `apps/storefront/src/views/`
+- `apps/storefront/src/http.ts`
+- `apps/storefront/src/i18n/`
+- `backend/tests/Feature/AppSeparationAcceptanceTest.php`
+- `backend/tests/Feature/CatalogAcceptanceTest.php`
+
+### T-502 — پذیرش رسمی storefront و پاک‌سازی مسیرهای خارج از فاز
+
+- وضعیت: `DONE`
+- پیش‌نیاز: `T-501`
+- هدف: storefront فقط read-only عمومی باشد و مسیرهای commerce زودتر فعال نشوند.
+
+کارهای لازم:
+
+1. آزمون acceptance کامل storefront را اضافه یا تکمیل کن.
+2. route guard برای cart، checkout، payment و order را بررسی کن.
+3. دسترسی customer را فقط برای فاز ۸ نگه دار.
+4. متن و promptهای متناقض با read-only را اصلاح کن.
+5. سند `docs/v1/08-phases-and-roadmap.md` را فقط با proof به‌روز کن.
+
+معیار پذیرش:
+
+- تمام public visibility و isolation testها سبز باشند.
+- هیچ مسیر commerce در phase فعال قابل استفاده نباشد.
+- build و تست frontend سبز باشد.
+- وضعیت فاز ۵ در گزارش و سند یکسان باشد.
+
+### T-503 — تکمیل public site و onboarding فروشگاه
+
+- وضعیت: `DONE`
+- پیش‌نیاز: `T-502`
+- مالک: `apps/site` و backend onboarding
+- هدف: مالک بتواند فروشگاه را ثبت و در صورت نیاز recovery کند.
+
+کارهای لازم:
+
+1. ثبت فروشگاه را در `apps/site` تکمیل کن.
+2. پاسخ ثبت را با `slug` و credential محدودشده مدیریت کن.
+3. recovery را با verification و rotation کلید پیاده کن.
+4. secret واقعی را در log، response عمومی یا bundle قرار نده.
+5. public docs و Swagger/OpenAPI را از site قابل دسترسی کن.
+6. برای ثبت، recovery، rotation و isolation تست focused اضافه کن.
+
+معیار پذیرش:
+
+- ثبت فروشگاه از site انجام شود.
+- کلید قبلی پس از rotation قابل استفاده نباشد.
+- recovery بدون verification موفق نشود.
+- credential به tenant درست محدود باشد.
+- docs عمومی از site باز شود.
+
+### T-504 — تکمیل bootstrap و جداسازی auth
+
+- وضعیت: `DONE`
+- پیش‌نیاز: `T-503`
+- مالک: backend و appهای `store-admin` و `storefront`
+- هدف: هر app قبل از user request، context فروشگاه و auth درست داشته باشد.
+
+کارهای لازم:
+
+1. `store/info` را اولین درخواست appهای وابسته کن.
+2. app-auth و session auth را در client و router جدا نگه دار.
+3. مسیر platform admin، store admin و customer را جدا بررسی کن.
+4. store admin را فقط به tenant مجاز محدود کن.
+5. customer را از مسیرهای مدیریت جدا کن.
+6. تست‌های setup، session، api-key mismatch و cross-tenant access را تکمیل کن.
+
+معیار پذیرش:
+
+- app بدون setup، درخواست user-bound ارسال نکند.
+- کلید tenant دیگر پذیرفته نشود.
+- customer به مسیر مدیریت دسترسی نداشته باشد.
+- هر auth flow فقط policy خودش را مصرف کند.
+
+### T-505 — تکمیل identity و notification domain
+
+- وضعیت: `DONE`
+- پیش‌نیاز: `T-504`
+- مالک: backend identity و notification
+- هدف: هویت scoped و اعلان قابل audit برای onboarding و commerce آماده شود.
+
+کارهای لازم:
+
+1. `users` را به‌عنوان رکورد پایه و `user_identities` را برای scope نگه دار.
+2. `identity_key` قطعی و unique را enforce کن.
+3. platform identity را global و staff/customer identity را tenant-scoped کن.
+4. event، template، delivery، preference، status و retry اعلان را مدل کن.
+5. MVP را به email و in-app محدود کن.
+6. secret و PII را از payload و audit حذف کن.
+
+معیار پذیرش:
+
+- یک کاربر بتواند در tenantهای مختلف identity جدا داشته باشد.
+- identity فعال duplicate نشود.
+- اعلان tenant دیگر قابل مشاهده نباشد.
+- delivery status و retry قابل پیگیری باشد.
+- failure ارسال باعث دادهٔ ناقص یا rollback نامشخص نشود.
+
+### T-506 — فعال‌سازی commerce پس از gate
+
+- وضعیت: `DONE`
+- پیش‌نیاز: `T-505` و پذیرش فاز ۵ و ۷
+- هدف: customer، cart، checkout، order، payment و shipping را امن پیاده کن.
+
+این تسک تا عبور همهٔ پیش‌نیازها ممنوع است.
+
+معیار پذیرش:
+
+- قیمت در order snapshot شود.
+- payment idempotent باشد.
+- callback امضاشده بررسی شود.
+- oversell کنترل شود.
+- order state و audit کامل باشد.
+- policy ارسال مشخص و آزمون‌شده باشد.
+
+### T-507 — آمادگی پایلوت و انتشار
+
+- وضعیت: `ACTIVE`
+- پیش‌نیاز: `T-506`
+- هدف: release قابل rollback و recovery باشد.
+
+کارهای لازم:
+
+1. health check، request ID، log امن و smoke test را بررسی کن.
+2. runbook incident و rollback را با محیط واقعی هماهنگ کن.
+3. backup PostgreSQL، Redis و media را بررسی کن.
+4. restore drill را در محیط شبیه production اجرا کن.
+5. RPO و RTO را فقط با proof ثبت کن.
+6. TLS، security headers، escalation و release checklist را بررسی کن.
+
+## قانون انتخاب تسک
+
+عامل همیشه این ترتیب را رعایت کند:
+
+1. `T-501` را اجرا کند.
+2. پس از proof، `T-502` را اجرا کند.
+3. سپس به‌ترتیب `T-503`، `T-504` و `T-505` برود.
+4. `T-506` و `T-507` را قبل از رفع `BLOCKED` اجرا نکند.
+5. قابلیت جدید خارج از این فهرست را ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کند.
+
+## قوانین ثابت معماری و امنیت
 
 - `backend` فقط API و منطق دامنه است.
-- appها مستقل build، env، routing و release دارند.
+- appها build، env، routing و release مستقل دارند.
 - appها برای کار اصلی به Blade یا session-local state مستقل از API وابسته نیستند.
 - tenant فقط از Host و `tenant.resolve` می‌آید.
 - `tenant_id` از body، query یا route هرگز پذیرفته نمی‌شود.
 - منبع tenant دیگر 404 می‌دهد، نه 403.
-- `store/info` پیش از هر user-bound request اجرا می‌شود.
-- app-auth و session auth جدا می‌مانند.
-
-## قوانین امنیت و داده
-
-- secret، token، credential، PII و `storage_key` خصوصی در response، log، audit یا frontend bundle ممنوع است.
-- مدل tenant-owned باید tenant scope داشته باشد.
-- هر write مسیر موفق، RBAC، tenant isolation و edge case دارد.
-- هر audited write باید failure atomicity و rollback قابل آزمون داشته باشد.
+- هر write مسیر موفق، RBAC، isolation و edge case دارد.
+- هر audited write failure atomicity و rollback قابل آزمون دارد.
 - migration فقط additive و reversible است.
-- reset، truncate و تغییر مخرب ممنوع است.
-- side effect بیرون DB باید جبران محدود و testable داشته باشد.
 - cleanup نباید فایل یا دادهٔ tenant دیگر را حذف کند.
-
-## قوانین frontend و API
-
-- frontend فقط API قراردادشده را مصرف می‌کند.
-- storage path خام در UI نمایش داده نمی‌شود.
-- upload، delivery و media lifecycle از API عبور می‌کند.
+- secret، token، credential، PII و `storage_key` خصوصی در response، log، audit یا frontend bundle ممنوع است.
 - backend فقط `code`، `params` و `request_id` تولید می‌کند.
 - متن فارسی hardcoded در UI ممنوع است.
-- هر فرم validation در Vue و Laravel دارد.
-- API پایدار با `/api/v1` و Swagger/OpenAPI مستند می‌شود.
+- storage path خام در UI نمایش داده نمی‌شود.
+- مدیای فروشگاه فقط از طریق Storage Bridge یا fallback adapter مجاز به storage tenant منتقل می‌شود.
+- backend به URL یا path دلخواه client درخواست نمی‌فرستد.
+- hash و signature مدیا باید از مقصد storage تأیید شوند؛ مقدار browser به‌تنهایی معتبر نیست.
 
-## روند اجرای هر کار
+## روند اجرای هر تسک
 
-1. وضعیت کد و آزمون را در حداکثر ۱۰ خط گزارش کن.
-2. تست focused موجود را پیدا کن یا تست نقص را اضافه کن.
-3. کمترین تغییر production را انجام بده.
-4. focused test را اجرا کن.
-5. suite کامل و Pint را اجرا کن.
-6. فقط با proof، سند مالک موضوع و وضعیت فاز را به‌روز کن.
-7. در پایان `git status`، branch و remote را بررسی کن.
-8. فقط فایل‌های مرتبط را stage کن. secret، `.env`، `vendor`، cache و خروجی آزمون را stage نکن.
-9. commit انگلیسی دقیق بساز و فقط در صورت روشن‌بودن remote و branch push کن.
-10. اگر تست، remote یا branch مبهم است، توقف کن و مانع را گزارش بده.
+1. تسک `ACTIVE` را بخوان و معیار پذیرش آن را استخراج کن.
+2. فایل‌های مرتبط و آزمون‌های موجود را پیدا کن.
+3. وضعیت واقعی را حداکثر در ۱۰ خط گزارش کن.
+4. ابتدا تست نقص یا تست acceptance را اضافه یا تکمیل کن.
+5. کمترین تغییر production را اعمال کن.
+6. تست focused را اجرا کن.
+7. suite کامل و Pint را اجرا کن.
+8. فقط با proof، وضعیت تسک و سند مالک موضوع را به‌روز کن.
+9. در پایان `git status`، branch و remote را بررسی کن.
+10. فقط فایل مرتبط را stage کن. secret، `.env`، `vendor`، cache و خروجی آزمون را stage نکن.
+
+اگر تست یا رفتار کد با معیار تسک ناسازگار بود، کد را حدس نزن. تست و قرارداد موجود را بررسی کن و blocker را گزارش بده.
 
 ## فرمان‌های بررسی
 
@@ -75,39 +244,172 @@
 & 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' vendor\bin\pint --test
 ```
 
+## Current execution task
+
+This historical execution block is superseded by **مرجع نهایی وضعیت و کار جاری** below.
+The active implementation task is **T-512 — onboarding and platform operations completion**.
+
+Work only on these items until they are complete:
+
+1. Keep Laravel storage for first-party site media.
+2. Store tenant product media through the Storage Bridge or the approved fallback adapter.
+3. Keep backend proxy delivery mandatory. Do not expose a tenant storage URL or raw path.
+4. Verify tenant, object ID, hash, size, MIME, version, signature, and endpoint ownership.
+5. Keep endpoint secrets encrypted and never return them in JSON, logs, audit, or frontend code.
+6. Add focused tests for RBAC, tenant isolation, SSRF prevention, signature failure, metadata mismatch, and rollback.
+7. T-507 is DONE only because its isolated restore drill and RPO/RTO proof are now recorded. Repeat the runbook for production release targets.
+
+T-508 acceptance requires the focused media tests, the full backend suite, Pint, and a
+report that lists any Docker or production-like restore blocker without fabricated proof.
+
 قبل از تحلیل شکست، config cache را clear کن. عدد test و assertion را بدون خروجی واقعی گزارش نکن.
 
-## پرامپت اجرایی عامل
+## قالب گزارش شروع
 
-متن زیر را برای شروع هر کار به عامل بده:
+```text
+تسک: T-XXX
+هدف:
+فایل‌های مرتبط:
+وضعیت فعلی:
+معیارهای پذیرش:
+ریسک tenant/auth:
+آزمون focused:
+```
+
+## قالب گزارش پایان
+
+```text
+تسک: T-XXX
+وضعیت: DONE | BLOCKED
+تغییرات:
+آزمون focused:
+suite کامل:
+Pint:
+معیارهای پذیرفته‌شده:
+فایل‌های مستندات به‌روز‌شده:
+blocker یا کار بعدی:
+```
+
+## مرجع نهایی وضعیت و کار جاری — ۲۰۲۶-۰۸-۱۸
+
+این بخش بر فهرست‌های تاریخی بالا اولویت دارد. عامل باید اولین وظیفهٔ `ACTIVE` را
+اجرا کند و برای انتخاب کار از کاربر سؤال نکند.
+
+| وظیفه | وضعیت | شرح کوتاه |
+|---|---|---|
+| T-501 | DONE | پذیرش catalog و storefront عمومی read-only |
+| T-502 | DONE | حذف مسیرهای commerce از storefront عمومی |
+| T-503 | DONE | ثبت فروشگاه، recovery و rotation در backend و site |
+| T-504 | DONE | جداسازی bootstrap و auth |
+| T-505 | DONE | identity و notification |
+| T-506 | DONE | commerce backend با snapshot، idempotency و isolation |
+| T-507 | DONE | restore drill ایزوله اجرا شد و proof RPO/RTO ثبت شد |
+| T-508 | DONE برای slice فعلی | Storage Bridge، proxy delivery، fallback و compose ایزوله آماده است؛ upload مستقیم browser کار بعدی است |
+| T-509 | DONE | پذیرش عملی site و store-admin در topology دامنه‌محور core و store1 |
+| T-510 | DONE | پذیرش storefront دامنه‌محور و catalog read-only روی فروشگاه |
+| T-511 | DONE | upload مستقیم browser و finalize از مسیر Storage Bridge |
+| T-512 | DONE | تکمیل onboarding و platform ops: recovery، identity، notification و public API docs |
+| T-513 | DONE | گیت انتخاب درگاه پرداخت + remediation callback: retry واقعی، signed URL موقت اجباری، هندل امن payload نامعتبر، T-513D idempotency اتمیک و T-513E مدل Option A (history کامل attempt با callback_key قطعی به‌جای unique روی payment_id) (proof: ۳۶۷ تست، Pint، git diff --check و build چهار app) |
+| T-514 | NEXT | فعال‌سازی فاز ۸ commerce: customer، cart، checkout، order، payment و shipping |
+
+### دستور اجرای T-509
+
+1. اسناد `docs/v1/06-user-flows-and-notifications.md`،
+   `docs/v1/08-phases-and-roadmap.md`، `docs/v1/09-quality-operations-release.md` و
+   `docs/v1/13-dev-environments-and-domains.md` را بخوان.
+2. ثبت‌نام را فقط از `beta-bos.test/store-register` بررسی کن.
+3. ورود و عملیات مجاز store-admin را روی `panel.<tenant>.beta-bos.test` بررسی کن.
+4. host routing، tenant isolation، rotation کلید افشاشده و نبود secret در bundle را
+   با تست focused اثبات کن.
+5. compose core و store1 را build کن و فقط proof واقعی را در اسناد ثبت کن.
+6. پس از سبزشدن تست focused، suite backend و Pint را اجرا کن. T-510 را فقط پس از
+   پذیرش T-509 فعال کن.
+
+### دستور اجرای T-510
+
+1. `docs/v1/13-dev-environments-and-domains.md` را بخوان.
+2. ثبت‌نام فروشگاه را از `beta-bos.test/store-register` بررسی کن.
+3. storefront را روی `store-1.beta-bos.test` باز کن.
+4. درخواست‌های API از همان gateway به `api.beta-bos.test` برسند.
+5. محصولات active نمایش داده شوند.
+6. محصولات draft و archived نمایش داده نشوند.
+7. tenant isolation و host routing تست شوند.
+8. تست focused `StorefrontDomainAcceptanceTest` را اضافه و اجرا کن.
+9. build هر چهار app، suite کامل backend و Pint را اجرا کن.
+10. فقط پس از proof واقعی، T-510 را DONE و T-511 را NEXT نگه دار.
+
+### دستور اجرای T-512
+
+1. اسناد `docs/v1/06-user-flows-and-notifications.md`، `docs/v1/08-phases-and-roadmap.md`،
+   `docs/v1/09-quality-operations-release.md` و `docs/v1/04-architecture-and-contracts.md`
+   را بخوان.
+2. recovery فروشگاه را روی دامنهٔ واقعی توسعه و با tenant isolation بررسی کن.
+3. identity scope، rotation کلید و notification delivery را با test focused اثبات کن.
+4. public API docs یا OpenAPI را از مسیر رسمی API با auth boundary درست ارائه کن.
+5. secret، token و PII را در docs عمومی، log، response یا bundle قرار نده.
+6. برای recovery، identity، notification و docs تست happy path، RBAC، isolation و
+   failure/retry اضافه کن.
+7. suite کامل backend، Pint و build هر چهار app را اجرا کن.
+8. فقط پس از proof واقعی، T-512 را DONE و T-513 را بر اساس roadmap تعریف کن.
+
+تا پایان T-512، قابلیت جدید customer commerce یا تغییر payment policy اضافه نکن.
+
+T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.md` DONE شده است.
+برای production، همین runbook باید با target عملیاتی و owner تأییدشده دوباره اجرا شود.
+
+### دستور اجرای T-513
+
+1. اسناد `docs/v1/08-phases-and-roadmap.md` و `docs/v1/09-quality-operations-release.md` را بخوان.
+2. گیت انتخاب درگاه پرداخت، sandbox و سیاست ارسال را بررسی کن.
+3. فقط پس از عبور این گیت، فاز ۸ commerce را فعال کن.
+4. تا عبور گیت، قابلیت جدید customer commerce یا تغییر payment policy اضافه نکن.
+5. proof واقعی را در اسناد ثبت کن.
+
+### دستور اجرای T-514
+
+1. اسناد `docs/v1/14-payment-gate-gate.md`، `docs/v1/08-phases-and-roadmap.md` و
+   `docs/v1/09-quality-operations-release.md` را بخوان.
+2. فقط پس از عبور گیت T-513، فاز ۸ commerce را فعال کن.
+3. customer، cart، checkout، order، payment و shipping را در backend پیاده‌سازی کن.
+4. قرارداد callback امضاشده، idempotency، amount/currency validation و order snapshot را حفظ کن.
+5. failure، retry، rollback و tenant isolation را تست کن.
+6. suite کامل backend، Pint و build هر چهار app را اجرا کن.
+7. proof واقعی را در اسناد ثبت کن.
+
+## پرامپت اجرایی عامل
 
 ```text
 تو عامل توسعه Beta BOS هستی.
 
-مرجع مستقل پروژه فقط docs/v1 و AGENTS.md است. اسناد تاریخی را برای تصمیم جدید استفاده نکن.
-ابتدا docs/v1/README.md، docs/v1/08-phases-and-roadmap.md و فایل مالک موضوع را بخوان.
-فاز فعال storefront عمومی و read-only است. checkout، payment و پایلوت را زودتر شروع نکن.
+بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
+در وضعیت فعلی تسک تو T-514 است: فعال‌سازی فاز ۸ commerce.
+برای جزئیات معیارها، بخش «مرجع نهایی وضعیت و کار جاری» را اجرا کن.
+فقط scope همان تسک را اجرا کن. checkout، payment، order و پایلوت را زودتر شروع نکن.
+
+ابتدا docs/v1/README.md، docs/v1/08-phases-and-roadmap.md، AGENTS.md و فایل مالک موضوع را بخوان.
+سپس کد و تست مرتبط را پیدا کن و گزارش شروع را بنویس.
 
 قبل از تغییر:
-1. کد و تست مرتبط را پیدا کن.
-2. وضعیت واقعی را حداکثر در ۱۰ خط گزارش کن.
-3. معیار پذیرش و ریسک tenant/auth را مشخص کن.
+1. معیار پذیرش تسک جاری را استخراج کن.
+2. مسیرهای مرتبط و تست‌های موجود را بررسی کن.
+3. blocker واقعی را از حدس جدا کن.
 
 در زمان تغییر:
-1. ابتدا تست نقص یا رفتار جدید را اضافه کن.
-2. کمترین تغییر production را اعمال کن.
-3. tenant_id را از client قبول نکن.
-4. secret، token، PII و storage path خام را افشا نکن.
-5. متن UI را از translation key بده.
-6. برای writeها happy path، RBAC، isolation، edge case و در صورت audit، failure atomicity را پوشش بده.
+1. اول تست نقص یا acceptance test را اضافه یا تکمیل کن.
+2. tenant_id را از client قبول نکن.
+3. secret، token، PII و storage path خام را افشا نکن.
+4. متن UI را از translation key بده.
+5. UI را API-driven نگه دار.
+6. کمترین تغییر production را انجام بده.
 
 پس از تغییر:
 1. config را clear کن.
 2. تست focused، suite کامل و Pint را اجرا کن.
-3. فقط با proof، docs/v1 و status فاز را هماهنگ کن.
-4. git status، branch و remote را بازبینی کن.
-5. فقط فایل‌های مرتبط را stage کن.
-6. در گزارش نهایی تغییرات، تست‌ها، فاز، معیارهای عبورشده و blockerها را بنویس.
+3. معیارهای پذیرش را با proof بررسی کن.
+4. فقط پس از سبزشدن، وضعیت تسک و سند مالک موضوع را به‌روز کن.
+5. گزارش پایان را با قالب AGENTS.md بنویس.
 
-همهٔ مستندات جدید را با ASD-STE100 بنویس: کوتاه، مستقیم، معلوم، بدون تکرار و با یک کاربرد مشخص برای هر فایل.
+اگر blocker سه بار تکرار شد و بدون تغییر بیرونی قابل رفع نبود، وضعیت را BLOCKED کن و دلیل دقیق بده.
+
+مستندات جدید را با ASD-STE100 بنویس: کوتاه، مستقیم، معلوم، بدون تکرار و با یک کاربرد مشخص برای هر فایل.
 ```

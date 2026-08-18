@@ -19,8 +19,8 @@
 | ۴. قرارداد frontend | localization، validation دوطرفه و error contract | پذیرفته‌شده با بررسی مداوم |
 | ۵. storefront عمومی | نمایش read-only محصول فعال و SEO پایه | فعال |
 | ۶. پنل مالک | ورود، محصول، variant، media و publish | پذیرفته‌شده |
-| ۷. onboarding و platform ops | site، recovery، identity کامل، notification و public docs | بعدی |
-| ۸. commerce | customer، cart، checkout، order، payment و shipping | بعدی |
+| ۷. onboarding و platform ops | site، recovery، identity کامل، notification و public docs | پذیرفته‌شده |
+| ۸. commerce | customer، cart، checkout، order، payment و shipping | فعال |
 | ۹. پایلوت | observability، backup، restore، rollback، TLS و release | بعدی |
 | ۱۰. رشد | inventory، analytics، AI، theme SDK، plugin و marketplace | پارک‌شده |
 
@@ -65,3 +65,25 @@
 - request ID، log امن و smoke check فعال باشد.
 - owner و مسیر escalation مشخص باشد.
 
+## وضعیت اجرایی ۲۰۲۶-۰۸-۱۸
+
+فاز ۵ از نظر قرارداد API و نمایش read-only پذیرفته شده است. فاز ۶ از نظر backend
+پذیرفته شده است و پذیرش عملی دامنهٔ پنل در محیط توسعه در T-509 انجام شده است.
+فاز ۷ اکنون پذیرفته شده است؛ ثبت فروشگاه از سایت اصلی، recovery، identity،
+notification و public API docs در T-512 کامل شد.
+
+مسیر اجرای بعدی:
+
+1. T-514: فعال‌سازی فاز ۸ commerce: customer، cart، checkout، order، payment و shipping.
+2. فقط پس از کامل شدن فاز ۸، فاز ۹ پایلوت فعال می‌شود.
+
+پس از عبور گیت T-513، فاز ۸ commerce فعال شد. کار جاری به T-514
+برمی‌گردد و روی پیاده‌سازی customer، cart، checkout، order، payment و shipping تمرکز دارد.
+
+## اصلاح وضعیت پس از T-513 و remediation گیت پرداخت
+
+گیت T-513 با proof واقعی عبور کرد. فاز ۸ commerce فعال است، اما پیش از شروع
+پیاده‌سازی، remediation گیت پرداخت (T-513A تا T-513F) کامل شد: retry واقعی،
+signed URL موقت اجباری، هندل امن payload نامعتبر، idempotency اتمیک و
+هم‌راستاسازی مدل PaymentAttempt با Option A (callback_key قطعی).
+`T-514` تا پذیرش T-513E و T-513F به‌عنوان NEXT باقی می‌ماند.

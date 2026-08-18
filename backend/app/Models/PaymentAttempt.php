@@ -9,6 +9,7 @@ class PaymentAttempt extends Model
 {
     protected $fillable = [
         'payment_id',
+        'callback_key',
         'status',
         'provider_ref',
         'provider_status',
