@@ -313,7 +313,8 @@ blocker یا کار بعدی:
 | T-514A-H | DONE | customer browser auth: حذف API key از storefront، Sanctum session + CSRF، checkout با auth:sanctum + customer؛ proof: ۳۸۶ تست سبز، build چهار app، بدون secret در bundle |
 | T-514B | DONE | checkout احرازشده: حذف guest checkout، rejection 401، idempotency و stock safety حفظ شد |
 | T-514C | DONE | storefront UI اتصال: register، login، cart، checkout به Sanctum session، redirect 401 به login، proof: ۳۸۶ تست، build چهار app |
-| T-514D | NEXT | shipping و تکمیل فاز ۸ |
+| T-514D | DONE | shipping policy snapshot، storefront shipping UX، order serializer shipping_method: proof ۳۸۹ تست، build چهار app، ۰ secret در bundle |
+| T-507 | NEXT | pilot readiness: health check, runbook, backup/restore, TLS, release checklist |
 
 ### دستور اجرای T-509
 

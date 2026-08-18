@@ -20,7 +20,7 @@
 | ۵. storefront عمومی | نمایش read-only محصول فعال و SEO پایه | فعال |
 | ۶. پنل مالک | ورود، محصول، variant، media و publish | پذیرفته‌شده |
 | ۷. onboarding و platform ops | site، recovery، identity کامل، notification و public docs | پذیرفته‌شده |
-| ۸. commerce | customer، cart، checkout، order، payment و shipping | فعال |
+| ۸. commerce | customer، cart، checkout، order، payment و shipping | پذیرفته‌شده |
 | ۹. پایلوت | observability، backup، restore، rollback، TLS و release | بعدی |
 | ۱۰. رشد | inventory، analytics، AI، theme SDK، plugin و marketplace | پارک‌شده |
 
@@ -74,8 +74,8 @@ notification و public API docs در T-512 کامل شد.
 
 مسیر اجرای بعدی:
 
-1. T-514: فعال‌سازی فاز ۸ commerce: customer، cart، checkout، order، payment و shipping.
-2. فقط پس از کامل شدن فاز ۸، فاز ۹ پایلوت فعال می‌شود.
+1. ~~T-514: فعال‌سازی فاز ۸ commerce~~ — DONE.
+2. فاز ۹: پایلوت readiness — health check, runbook, backup/restore, TLS, release checklist.
 
 پس از عبور گیت T-513، فاز ۸ commerce فعال شد. کار جاری به T-514
 برمی‌گردد و روی پیاده‌سازی customer، cart، checkout، order، payment و shipping تمرکز دارد.
@@ -147,4 +147,22 @@ T-514C با proof واقعی کامل شد. رفتار تأییدشده:
 
 Proof: commit `8b04fd5`، ۳۸۶ تست (۱۵۳۵ assertion)، build چهار app.
 
-کار بعدی: `T-514D` — shipping و تکمیل فاز ۸.
+کار بعدی: فاز ۹ — پایلوت readiness.
+
+## وضعیت T-514D — shipping و تکمیل فاز ۸ (۲۰۲۶-۰۸-۱۸)
+
+T-514D با proof واقعی کامل شد. رفتار تأییدشده:
+
+- `ShippingService` flat rate 20000 و method `flat_rate` را برمی‌گرداند.
+- CheckoutController `shipping_fee`، `shipping_method` و `shipping_address` را روی order snapshot می‌کند.
+- total_amount = items_total + shipping_fee.
+- checkout آدرس ارسال ناقص را با ۴۲۲ رد می‌کند.
+- `SerializesOrders` فیلد `shipping_method` را به API response اضافه می‌کند.
+- `CheckoutView` subtotal، shipping و total را نمایش می‌دهد.
+- `OrderDetailView` shipping fee، method و address را نمایش می‌دهد.
+- متن UI فقط از translation key می‌آید (en و fa).
+- هیچ API key یا secret در bundle storefront وجود ندارد.
+
+Proof: ۳۸۹ تست (۱۵۵۵ assertion)، build چهار app، ۰ secret در bundle.
+
+وضعیت فاز ۸: **پذیرفته‌شده**.
