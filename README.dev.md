@@ -30,3 +30,19 @@ Stop without deleting volumes:
 docker compose -p beta-bos-store1 -f docker-compose.store1.yml down
 docker compose -p beta-bos-core -f docker-compose.core.yml down
 ```
+
+## PostgreSQL Access (Navicat / DBeaver)
+
+The PostgreSQL container exposes port **5432** on the host for local tools.
+
+| Field | Value |
+|---|---|
+| Host | `127.0.0.1` |
+| Port | `5432` |
+| Database | `beta_bos` |
+| Username | `beta_bos` |
+| Password | `change-me-local-only` |
+
+> **Note:** Use `127.0.0.1` (not `localhost`) for Windows tools like Navicat.
+> The hostname `postgres` only works from other containers on the Docker network.
+> Laravel inside the `api` container uses `DB_HOST=postgres` with no host port mapping.

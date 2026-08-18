@@ -1,5 +1,0 @@
-<component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="serve" type="PhpLocalRunConfigurationType" factoryName="PHP Console" path="$PROJECT_DIR$/backend/artisan" scriptParameters="serve --port=8000">
-    <method v="2" />
-  </configuration>
-</component>
