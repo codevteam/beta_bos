@@ -19,10 +19,10 @@
 
 ## وضعیت فعلی
 
-- فاز فعال: فاز ۵، storefront عمومی و read-only.
-- فاز ۶، پنل مالک: پذیرفته‌شده است. فقط defect مشخص در آن مجاز است.
-- فاز بعدی: فاز ۷، onboarding، identity، notification و public API docs.
-- cart، checkout، payment و عملیات پایلوت در فاز فعال ممنوع‌اند.
+- فاز ۸ commerce: **پذیرفته‌شده** (T-514D DONE).
+- فاز ۹ پایلوت: فعال بعدی (T-515 NEXT).
+- T-507 restore drill: DONE با proof.
+- قابلیت جدید commerce ممنوع است؛ فقط hardening و readiness مجاز است.
 
 ## فهرست تسک‌های اجرایی
 
@@ -247,20 +247,10 @@
 ## Current execution task
 
 This historical execution block is superseded by **مرجع نهایی وضعیت و کار جاری** below.
-The active implementation task is **T-512 — onboarding and platform operations completion**.
+The active implementation task is **T-515 — pilot production readiness and release hardening**.
 
-Work only on these items until they are complete:
-
-1. Keep Laravel storage for first-party site media.
-2. Store tenant product media through the Storage Bridge or the approved fallback adapter.
-3. Keep backend proxy delivery mandatory. Do not expose a tenant storage URL or raw path.
-4. Verify tenant, object ID, hash, size, MIME, version, signature, and endpoint ownership.
-5. Keep endpoint secrets encrypted and never return them in JSON, logs, audit, or frontend code.
-6. Add focused tests for RBAC, tenant isolation, SSRF prevention, signature failure, metadata mismatch, and rollback.
-7. T-507 is DONE only because its isolated restore drill and RPO/RTO proof are now recorded. Repeat the runbook for production release targets.
-
-T-508 acceptance requires the focused media tests, the full backend suite, Pint, and a
-report that lists any Docker or production-like restore blocker without fabricated proof.
+Phase 8 commerce is ACCEPTED. T-507 restore drill is DONE.
+Work only on release hardening, observability, and pilot readiness.
 
 قبل از تحلیل شکست، config cache را clear کن. عدد test و assertion را بدون خروجی واقعی گزارش نکن.
 
@@ -314,7 +304,7 @@ blocker یا کار بعدی:
 | T-514B | DONE | checkout احرازشده: حذف guest checkout، rejection 401، idempotency و stock safety حفظ شد |
 | T-514C | DONE | storefront UI اتصال: register، login، cart، checkout به Sanctum session، redirect 401 به login، proof: ۳۸۶ تست، build چهار app |
 | T-514D | DONE | shipping policy snapshot، storefront shipping UX، order serializer shipping_method: proof ۳۸۹ تست، build چهار app، ۰ secret در bundle |
-| T-507 | NEXT | pilot readiness: health check, runbook, backup/restore, TLS, release checklist |
+| T-515 | NEXT | pilot production readiness and release hardening |
 
 ### دستور اجرای T-509
 
@@ -380,15 +370,30 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 6. suite کامل backend، Pint و build هر چهار app را اجرا کن.
 7. proof واقعی را در اسناد ثبت کن.
 
+**وضعیت: DONE** — فاز ۸ commerce پذیرفته شد (T-514A-H، T-514B، T-514C، T-514D).
+
+### دستور اجرای T-515
+
+1. اسناد `docs/v1/09-quality-operations-release.md`، `docs/v1/11-restore-drill-runbook.md` و
+   `docs/v1/13-dev-environments-and-domains.md` را بخوان.
+2. health check، request ID، error contract و security headers را بررسی کن.
+3. tenant isolation و auth boundaries را با تست focused اثبات کن.
+4. bundle storefront را برای secret و API key اسکن کن.
+5. backup/restore scripts و runbook را بررسی کن.
+6. pilot release checklist را در `docs/v1` اضافه یا به‌روز کن.
+7. suite کامل backend، Pint و build هر چهار app را اجرا کن.
+8. proof واقعی را در اسناد ثبت کن.
+
 ## پرامپت اجرایی عامل
 
 ```text
 تو عامل توسعه Beta BOS هستی.
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
-در وضعیت فعلی تسک تو T-514 است: فعال‌سازی فاز ۸ commerce.
+در وضعیت فعلی تسک تو T-515 است: آمادگی پایلوت و انتشار.
+فاز ۸ commerce پذیرفته شده است. T-507 restore drill DONE است.
 برای جزئیات معیارها، بخش «مرجع نهایی وضعیت و کار جاری» را اجرا کن.
-فقط scope همان تسک را اجرا کن. checkout، payment، order و پایلوت را زودتر شروع نکن.
+فقط scope همان تسک را اجرا کن. قابلیت جدید commerce اضافه نکن.
 
 ابتدا docs/v1/README.md، docs/v1/08-phases-and-roadmap.md، AGENTS.md و فایل مالک موضوع را بخوان.
 سپس کد و تست مرتبط را پیدا کن و گزارش شروع را بنویس.

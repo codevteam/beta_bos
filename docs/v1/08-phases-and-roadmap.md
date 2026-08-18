@@ -75,7 +75,7 @@ notification و public API docs در T-512 کامل شد.
 مسیر اجرای بعدی:
 
 1. ~~T-514: فعال‌سازی فاز ۸ commerce~~ — DONE.
-2. فاز ۹: پایلوت readiness — health check, runbook, backup/restore, TLS, release checklist.
+2. T-515: آمادگی پایلوت و release hardening — NEXT.
 
 پس از عبور گیت T-513، فاز ۸ commerce فعال شد. کار جاری به T-514
 برمی‌گردد و روی پیاده‌سازی customer، cart، checkout، order، payment و shipping تمرکز دارد.
