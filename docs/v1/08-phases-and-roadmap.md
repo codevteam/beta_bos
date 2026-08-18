@@ -132,4 +132,19 @@ T-514A-H و T-514B با proof واقعی کامل شدند. رفتار تأیی�
 Proof: ۳۸۶ تست سبز (۱۵۱۷ assertion)، build چهار app، بدون secret یا API key
 در bundle storefront.
 
-کار بعدی: `T-514C` — اتصال storefront UI به checkout و payment.
+## وضعیت T-514C — اتصال storefront UI به checkout و payment (۲۰۲۶-۰۸-۱۸)
+
+T-514C با proof واقعی کامل شد. رفتار تأییدشده:
+
+- CheckoutView، CartView، OrdersView و OrderDetailView به Sanctum session متصل شدند.
+- checkout از `api.post('/checkout', ...)` استفاده می‌کند که از Sanctum CSRF بهره می‌برد.
+- خطا ۴۰۱ به صفحه login redirect می‌شود.
+- سفارش و وضعیت پرداخت از API route‌های tenant-scoped نمایش داده می‌شوند.
+- checkout از FakePaymentService از طریق backend استفاده می‌کند.
+- هیچ API key در bundle storefront ذخیره یا ارسال نمی‌شود.
+- هر چهار app با موفقیت build می‌شوند.
+- ۳۸۶ تست سبز، بدون secret در frontend bundle.
+
+Proof: commit `8b04fd5`، ۳۸۶ تست (۱۵۳۵ assertion)، build چهار app.
+
+کار بعدی: `T-514D` — shipping و تکمیل فاز ۸.
