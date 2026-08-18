@@ -583,4 +583,74 @@ class CheckoutOrderPaymentTest extends TestCase
             'status' => OrderStatus::PendingPayment->value,
         ]);
     }
+
+    public function test_checkout_rejects_incomplete_shipping_address(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+
+        $payload = [
+            'items' => [['variant_id' => $variant->id, 'quantity' => 1]],
+            'customer_name' => 'علی احمدی',
+            'customer_email' => 'ali@example.test',
+            'shipping_address' => [
+                'line1' => '', // Missing line1
+                'city' => '', // Missing city
+                'postal_code' => '', // Missing postal code
+                'country' => '', // Missing country
+            ],
+        ];
+
+        $this->authenticatedCheckout($payload, $tenant, [
+            'Idempotency-Key' => 'checkout-incomplete-address',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'shipping_address.line1',
+                'shipping_address.city',
+                'shipping_address.postal_code',
+                'shipping_address.country',
+            ]);
+
+        $variant->refresh();
+        $this->assertEquals(10, $variant->stock_quantity);
+    }
+
+    public function test_shipping_fee_is_snapshot_on_order(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+
+        $payload = $this->validCheckoutPayload($variant->id, 2);
+
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
+            'Idempotency-Key' => 'checkout-shipping-snapshot',
+        ])->assertCreated();
+
+        $order = Order::withoutGlobalScopes()->find($checkout->json('order.id'));
+
+        $this->assertEquals(20000, $order->shipping_fee);
+        $this->assertEquals('flat_rate', $order->shipping_method);
+        $this->assertEquals($order->total_amount, 1_250_000 * 2 + 20000);
+        $this->assertArrayHasKey('line1', $order->shipping_address);
+        $this->assertArrayHasKey('city', $order->shipping_address);
+        $this->assertArrayHasKey('postal_code', $order->shipping_address);
+        $this->assertArrayHasKey('country', $order->shipping_address);
+    }
+
+    public function test_order_total_equals_items_plus_shipping(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 500_000);
+
+        $payload = $this->validCheckoutPayload($variant->id, 3);
+
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
+            'Idempotency-Key' => 'checkout-total-calc',
+        ])->assertCreated();
+
+        $order = Order::withoutGlobalScopes()->find($checkout->json('order.id'));
+        $itemsTotal = $order->items->sum('total_amount');
+
+        $this->assertEquals($itemsTotal + $order->shipping_fee, $order->total_amount);
+        $this->assertEquals(1_500_000, $itemsTotal);
+        $this->assertEquals(20000, $order->shipping_fee);
+        $this->assertEquals(1_520_000, $order->total_amount);
+    }
 }
