@@ -11,5 +11,7 @@ interface PaymentServiceInterface
 
     public function verify(string $providerPaymentId): PaymentStatus;
 
+    public function verifySignature(string $payload, string $signature): bool;
+
     public function handleCallback(string $payload, string $signature): void;
 }

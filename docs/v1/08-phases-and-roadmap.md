@@ -86,4 +86,4 @@ notification و public API docs در T-512 کامل شد.
 پیاده‌سازی، remediation گیت پرداخت (T-513A تا T-513F) کامل شد: retry واقعی،
 signed URL موقت اجباری، هندل امن payload نامعتبر، idempotency اتمیک و
 هم‌راستاسازی مدل PaymentAttempt با Option A (callback_key قطعی).
-`T-514` تا پذیرش T-513E و T-513F به‌عنوان NEXT باقی می‌ماند.
+`T-514` تا پذیرش T-513E تا T-513I به‌عنوان NEXT باقی می‌ماند.

@@ -186,7 +186,7 @@ Route::prefix('v1')->group(function (): void {
         ->middleware(['tenant.resolve', 'api.key']);
 
     Route::post('/payments/callback', [PaymentCallbackController::class, 'callback'])
-        ->middleware(['tenant.resolve', 'api.key'])
+        ->middleware(['signed', 'tenant.resolve', 'api.key'])
         ->name('api.v1.payments.callback');
 
     // ── Customer cart (tenant resolved + API key) ─────────────────────────

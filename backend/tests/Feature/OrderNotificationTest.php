@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Contracts\NotificationServiceInterface;
+use App\Contracts\PaymentServiceInterface;
 use App\Enums\NotificationStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
+use App\Jobs\ProcessPaymentCallback;
 use App\Jobs\SendTransactionalNotification;
 use App\Models\Category;
 use App\Models\OutboundNotification;
@@ -71,13 +73,11 @@ class OrderNotificationTest extends TestCase
         ])->assertCreated();
     }
 
-    private function callCallback(Tenant $tenant, string $payload, string $signature): TestResponse
+    private function callCallback(string $url, string $payload, string $signature, ?string $apiKey = null): TestResponse
     {
-        $url = 'http://'.$this->tenantHosts[$tenant->id].'/api/v1/payments/callback';
-
         return $this->call('POST', $url, [], [], [], [
             'HTTP_X_SIGNATURE' => $signature,
-            'HTTP_X_STORE_API_KEY' => $this->apiKeys[$tenant->id],
+            'HTTP_X_STORE_API_KEY' => $apiKey ?? '',
             'CONTENT_TYPE' => 'application/json',
         ], $payload);
     }
@@ -90,10 +90,17 @@ class OrderNotificationTest extends TestCase
         $checkout = $this->checkout($tenant, $variant->id, 'notif-payment');
 
         $this->callCallback(
-            $tenant,
+            $checkout->json('payment.callback_url'),
             $checkout->json('payment.callback_payload'),
             $checkout->json('payment.callback_signature'),
+            $this->apiKeys[$tenant->id],
         )->assertOk();
+
+        // The payment callback is queued; run it as the worker would.
+        (new ProcessPaymentCallback(
+            $checkout->json('payment.callback_payload'),
+            $checkout->json('payment.callback_signature'),
+        ))->handle(app(PaymentServiceInterface::class));
 
         $this->assertDatabaseHas('outbound_notifications', [
             'tenant_id' => $tenant->id,
@@ -115,10 +122,17 @@ class OrderNotificationTest extends TestCase
         $checkout = $this->checkout($tenant, $variant->id, 'notif-sent');
 
         $this->callCallback(
-            $tenant,
+            $checkout->json('payment.callback_url'),
             $checkout->json('payment.callback_payload'),
             $checkout->json('payment.callback_signature'),
+            $this->apiKeys[$tenant->id],
         )->assertOk();
+
+        // The payment callback is queued; run it as the worker would.
+        (new ProcessPaymentCallback(
+            $checkout->json('payment.callback_payload'),
+            $checkout->json('payment.callback_signature'),
+        ))->handle(app(PaymentServiceInterface::class));
 
         $notification = OutboundNotification::withoutGlobalScopes()
             ->where('order_id', $checkout->json('order.id'))
@@ -150,9 +164,10 @@ class OrderNotificationTest extends TestCase
         $checkout = $this->checkout($tenant, $variant->id, 'notif-fail');
 
         $this->callCallback(
-            $tenant,
+            $checkout->json('payment.callback_url'),
             $checkout->json('payment.callback_payload'),
             $checkout->json('payment.callback_signature'),
+            $this->apiKeys[$tenant->id],
         )->assertOk();
 
         $this->assertDatabaseHas('orders', [
@@ -205,8 +220,13 @@ class OrderNotificationTest extends TestCase
         $payload = $checkout->json('payment.callback_payload');
         $signature = $checkout->json('payment.callback_signature');
 
-        $this->callCallback($tenant, $payload, $signature)->assertOk();
-        $this->callCallback($tenant, $payload, $signature)->assertOk();
+        $this->callCallback($checkout->json('payment.callback_url'), $payload, $signature, $this->apiKeys[$tenant->id])->assertOk();
+        $this->callCallback($checkout->json('payment.callback_url'), $payload, $signature, $this->apiKeys[$tenant->id])->assertOk();
+
+        // Run each queued callback as the worker would: the first succeeds,
+        // the replayed one must not record a duplicate notification.
+        (new ProcessPaymentCallback($payload, $signature))->handle(app(PaymentServiceInterface::class));
+        (new ProcessPaymentCallback($payload, $signature))->handle(app(PaymentServiceInterface::class));
 
         $this->assertSame(1, OutboundNotification::withoutGlobalScopes()
             ->where('order_id', $checkout->json('order.id'))

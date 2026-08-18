@@ -10,6 +10,8 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Store;
+use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Helpers\ActsAsTenantMember;
@@ -205,7 +207,6 @@ class CheckoutOrderPaymentTest extends TestCase
     {
         [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
         $host = $this->tenantHosts[$tenant->id];
-        $callbackUrl = 'http://'.$host.'/api/v1/payments/callback';
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
@@ -215,6 +216,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $this->assertDatabaseHas('orders', ['status' => OrderStatus::PendingPayment->value]);
 
+        $callbackUrl = $checkout->json('payment.callback_url');
         $callbackPayload = $checkout->json('payment.callback_payload');
         $callbackSignature = $checkout->json('payment.callback_signature');
 
@@ -238,7 +240,6 @@ class CheckoutOrderPaymentTest extends TestCase
     {
         [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
         $host = $this->tenantHosts[$tenant->id];
-        $callbackUrl = 'http://'.$host.'/api/v1/payments/callback';
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
@@ -246,6 +247,7 @@ class CheckoutOrderPaymentTest extends TestCase
             'Idempotency-Key' => 'checkout-replay',
         ])->assertCreated();
 
+        $callbackUrl = $checkout->json('payment.callback_url');
         $callbackPayload = $checkout->json('payment.callback_payload');
         $callbackSignature = $checkout->json('payment.callback_signature');
 
@@ -267,7 +269,6 @@ class CheckoutOrderPaymentTest extends TestCase
     {
         [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
         $host = $this->tenantHosts[$tenant->id];
-        $callbackUrl = 'http://'.$host.'/api/v1/payments/callback';
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
@@ -275,6 +276,7 @@ class CheckoutOrderPaymentTest extends TestCase
             'Idempotency-Key' => 'checkout-tamper',
         ])->assertCreated();
 
+        $callbackUrl = $checkout->json('payment.callback_url');
         $data = json_decode($checkout->json('payment.callback_payload'), true);
         $data['amount'] = 99_999_999;
         $tamperedPayload = json_encode($data);
@@ -298,7 +300,6 @@ class CheckoutOrderPaymentTest extends TestCase
     {
         [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
         $host = $this->tenantHosts[$tenant->id];
-        $callbackUrl = 'http://'.$host.'/api/v1/payments/callback';
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
@@ -306,6 +307,7 @@ class CheckoutOrderPaymentTest extends TestCase
             'Idempotency-Key' => 'checkout-bad-sig',
         ])->assertCreated();
 
+        $callbackUrl = $checkout->json('payment.callback_url');
         $callbackPayload = $checkout->json('payment.callback_payload');
 
         $this->callCallback($callbackUrl, $callbackPayload, 'invalid-signature', $this->apiKeys[$tenant->id])
@@ -322,7 +324,6 @@ class CheckoutOrderPaymentTest extends TestCase
     {
         [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
         $host = $this->tenantHosts[$tenant->id];
-        $callbackUrl = 'http://'.$host.'/api/v1/payments/callback';
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
@@ -330,6 +331,7 @@ class CheckoutOrderPaymentTest extends TestCase
             'Idempotency-Key' => 'checkout-retry',
         ])->assertCreated();
 
+        $callbackUrl = $checkout->json('payment.callback_url');
         $callbackPayload = $checkout->json('payment.callback_payload');
         $callbackSignature = $checkout->json('payment.callback_signature');
 
@@ -349,5 +351,183 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $order = Order::withoutGlobalScopes()->find($orderId);
         $this->assertNotNull($order->paid_at);
+    }
+
+    public function test_order_price_snapshot_does_not_change_when_variant_price_changes(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+
+        $payload = $this->validCheckoutPayload($variant->id, 1);
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+            'Idempotency-Key' => 'checkout-price-snapshot',
+        ])->assertCreated();
+
+        $variant->update(['price' => 2_500_000]);
+
+        $order = Order::withoutGlobalScopes()->find($checkout->json('order.id'));
+        $this->assertSame(1_250_000, $order->total_amount - 20000);
+        $this->assertSame(1_250_000, $order->items->first()->price);
+    }
+
+    public function test_concurrent_checkout_requests_do_not_oversell(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 1, price: 1_000_000);
+
+        $payload = $this->validCheckoutPayload($variant->id, 1);
+
+        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+            'Idempotency-Key' => 'checkout-concurrent-1',
+        ])->assertCreated();
+
+        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+            'Idempotency-Key' => 'checkout-concurrent-2',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('items');
+
+        $variant->refresh();
+        $this->assertSame(0, $variant->stock_quantity);
+    }
+
+    public function test_payment_callback_rejects_cross_tenant_request(): void
+    {
+        [$tenantA, $variantA] = $this->createProductWithStock(stock: 10, price: 1_250_000, sku: 'SKU-A');
+        $tenantB = Tenant::factory()->create(['slug' => 'callback-tenant-b']);
+        Store::factory()->for($tenantB)->create();
+        [$tenantB, , , $tokenB] = $this->setUpTenantMember(tenant: $tenantB);
+
+        $payload = $this->validCheckoutPayload($variantA->id, 1);
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenantA->id], [
+            'Idempotency-Key' => 'checkout-cross-callback',
+        ])->assertCreated();
+
+        $callbackUrl = $checkout->json('payment.callback_url');
+        $callbackPayload = $checkout->json('payment.callback_payload');
+        $callbackSignature = $checkout->json('payment.callback_signature');
+
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, $this->apiKeys[$tenantB->id])
+            ->assertStatus(401);
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $checkout->json('order.id'),
+            'status' => OrderStatus::PendingPayment->value,
+        ]);
+    }
+
+    public function test_payment_callback_requires_api_key(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+        $host = $this->tenantHosts[$tenant->id];
+
+        $payload = $this->validCheckoutPayload($variant->id, 1);
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+            'Idempotency-Key' => 'checkout-no-key',
+        ])->assertCreated();
+
+        $callbackUrl = $checkout->json('payment.callback_url');
+        $callbackPayload = $checkout->json('payment.callback_payload');
+        $callbackSignature = $checkout->json('payment.callback_signature');
+
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, '')
+            ->assertStatus(401);
+    }
+
+    public function test_payment_callback_rejects_expired_signed_url(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+        $host = $this->tenantHosts[$tenant->id];
+
+        $payload = $this->validCheckoutPayload($variant->id, 1);
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+            'Idempotency-Key' => 'checkout-expired-url',
+        ])->assertCreated();
+
+        $callbackUrl = $checkout->json('payment.callback_url');
+        $expires = now()->subMinutes(31)->timestamp;
+
+        if (str_contains($callbackUrl, '?expires=')) {
+            $callbackUrl = preg_replace('/expires=\d+/', 'expires='.$expires, $callbackUrl);
+        }
+
+        $callbackPayload = $checkout->json('payment.callback_payload');
+        $callbackSignature = $checkout->json('payment.callback_signature');
+
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, $this->apiKeys[$tenant->id])
+            ->assertStatus(403);
+    }
+
+    public function test_payment_callback_rejects_tampered_signed_url(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+        $host = $this->tenantHosts[$tenant->id];
+
+        $payload = $this->validCheckoutPayload($variant->id, 1);
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+            'Idempotency-Key' => 'checkout-tampered-url',
+        ])->assertCreated();
+
+        $callbackUrl = $checkout->json('payment.callback_url');
+        $callbackUrl = preg_replace('/signature=[^&]+/', 'signature=tampered', $callbackUrl);
+
+        $callbackPayload = $checkout->json('payment.callback_payload');
+        $callbackSignature = $checkout->json('payment.callback_signature');
+
+        $this->callCallback($callbackUrl, $callbackPayload, $callbackSignature, $this->apiKeys[$tenant->id])
+            ->assertStatus(403);
+    }
+
+    public function test_payment_callback_rejects_malformed_json_payload(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+        $host = $this->tenantHosts[$tenant->id];
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variant->id, 1), null, $host, [
+            'Idempotency-Key' => 'checkout-malformed',
+        ])->assertCreated();
+
+        $callbackUrl = $checkout->json('payment.callback_url');
+
+        $this->callCallback($callbackUrl, 'not-json', 'invalid', $this->apiKeys[$tenant->id])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR')
+            ->assertJsonPath('params.payload', 'invalid_json');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $checkout->json('order.id'),
+            'status' => OrderStatus::PendingPayment->value,
+        ]);
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $checkout->json('order.id'),
+            'status' => PaymentStatus::Pending->value,
+        ]);
+    }
+
+    public function test_payment_callback_rejects_missing_amount_field(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+        $host = $this->tenantHosts[$tenant->id];
+
+        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variant->id, 1), null, $host, [
+            'Idempotency-Key' => 'checkout-missing-amount',
+        ])->assertCreated();
+
+        $callbackUrl = $checkout->json('payment.callback_url');
+        $data = json_decode($checkout->json('payment.callback_payload'), true);
+        unset($data['amount']);
+        $payload = json_encode($data);
+        $signature = hash_hmac('sha256', $payload, config('app.key'));
+
+        $this->callCallback($callbackUrl, $payload, $signature, $this->apiKeys[$tenant->id])
+            ->assertStatus(422);
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $checkout->json('order.id'),
+            'status' => OrderStatus::PendingPayment->value,
+        ]);
     }
 }

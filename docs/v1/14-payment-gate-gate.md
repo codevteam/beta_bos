@@ -1,5 +1,16 @@
 # payment-gate-gate.md
 
+## commit state (T-513G)
+
+- کل مسیر callback پرداخت در دو commit متوالی خودکفاست: `Align payment attempt
+  idempotency model` و `Finalize payment callback remediation`.
+- شامل: قرارداد `PaymentInitiationResult`، رفتار callback URL در `CheckoutController`،
+  `ProcessPaymentCallback`، middleware `signed` روی مسیر callback، error rendering در
+  `bootstrap/app.php`، production callback، تست‌های callback، migrationهای موردنیاز
+  (order_state_history، shipping_method، payment_attempts) و اسناد T-513.
+- فایل‌های نامرتبط (media، onboarding، storage bridge و...) در commit نیستند و در
+  working tree دست‌نخورده می‌مانند.
+
 ## objective
 
 قبل از فعال‌سازی فاز ۸ commerce، درگاه پرداخت، sandbox، قرارداد callback و سیاست ارسال
@@ -99,8 +110,22 @@ payload خام، secret، token، PII یا stack trace در پاسخ نیست.
 - callback تکراری (replay یا double-delivery) هیچ رکورد جدیدی نمی‌سازد و order فقط یک بار paid می‌شود.
 - دقیقاً یک settle موفق و یک اعلان `payment.succeeded` وجود دارد؛ ردیف‌های failure
   مجزا با `failure_reason` ثبت می‌شوند.
-- migration جدید (`2026_08_18_000002_align_payment_attempt_idempotency`) additive و
-  reversible است؛ با rollback، unique index قبلی روی `payment_id` برمی‌گردد.
+- migration جدید (`2026_08_18_000002_align_payment_attempt_idempotency`) additive است
+  و rollback آن با پیش‌شرط امن انجام می‌شود (T-513H).
+
+## migration policy (T-513H)
+
+- `2026_08_18_000002_align_payment_attempt_idempotency`:
+  - up(): حذف unique روی `payment_id`، افزودن `callback_key` (nullable، ۶۴ کاراکتر)
+    با unique index. ردیف‌های موجود NULL دارند و با index تداخل ندارند.
+  - down(): اگر حداقل یک payment بیش از یک attempt داشته باشد، rollback با خطای
+    واضح aborts می‌شود (پیش‌شرط: تاریخچهٔ Option A). هیچ ردیفی حذف، merge یا
+    truncate نمی‌شود؛ schema، داده و رکورد migration دست‌نخورده می‌ماند.
+  - down(): اگر همهٔ paymentها حداکثر یک attempt دارند، `callback_key` حذف و
+    unique روی `payment_id` بازگردانده می‌شود؛ داده حفظ می‌شود.
+  - بعد از rollback موفق، re-apply مجاز است و دوباره حالت Option A برقرار می‌شود.
+- سیاست: rollback تاریخچهٔ پرداخت را هرگز حذف یا فشرده نمی‌کند؛ در صورت وجود
+  history، به‌جای rollback، `callback_key` حفظ می‌شود.
 - retry گذرا، fail-fast دائمی، HMAC، signed URL، API-key و tenant isolation حفظ می‌شوند.
 - `tenant_id` هرگز از client پذیرفته نمی‌شود؛ lookup payment با scope tenant است.
 
@@ -127,15 +152,13 @@ payload خام، secret، token، PII یا stack trace در پاسخ نیست.
 
 ## proof
 
-- تست focused (T-513 تا T-513E): `CheckoutOrderPaymentTest` (۱۸)، `PaymentCallbackContractTest` (۱۱)،
-  `PaymentCallbackRetryTest` (۵)، `OrderNotificationTest` (۵)، `PaymentCallbackIdempotencyTest` (۷)
-  = ۴۶ تست سبز (۳۴۲ assertion).
-- تست idempotency شامل: duplicate متوالی، duplicate هم‌زمان (هر دو ترتیب پردازش)،
-  رد شدن duplicate delivery توسط unique index روی `callback_key`، ثبت history
-  failure/retry، rollback بعد از constraint failure، consistency بعد از retry و
-  rejection بین‌tenant.
-- suite کامل: ۳۶۷ passed (۱۴۱۱ assertions).
+- تست focused (T-513 تا T-513H): `CheckoutOrderPaymentTest` (۱۸)، `PaymentCallbackContractTest` (۱۱)،
+  `PaymentCallbackRetryTest` (۵)، `OrderNotificationTest` (۵)، `PaymentCallbackIdempotencyTest` (۷)،
+  `PaymentAttemptMigrationTest` (۶) = ۵۲ تست سبز (۴۰۳ assertion).
+- تست migration شامل: apply، چند attempt برای یک payment، unique بودن `callback_key`،
+  abort rollback هنگام وجود history، rollback امن بدون history و re-apply.
+- suite کامل: ۳۷۳ passed (۱۴۶۷ assertions).
 - Pint: passed (۲۶۲ فایل).
 - `git diff --check`: بدون خطا.
-- rollback migration در SQLite ایزوله تست و تأیید شد.
+- تأیید clean checkout از worktree ایزوله: migrate + تست‌های focused سبز.
 - build هر چهار app (platform-admin، site، store-admin، storefront): سبز.

@@ -309,7 +309,7 @@ blocker یا کار بعدی:
 | T-510 | DONE | پذیرش storefront دامنه‌محور و catalog read-only روی فروشگاه |
 | T-511 | DONE | upload مستقیم browser و finalize از مسیر Storage Bridge |
 | T-512 | DONE | تکمیل onboarding و platform ops: recovery، identity، notification و public API docs |
-| T-513 | DONE | گیت انتخاب درگاه پرداخت + remediation callback: retry واقعی، signed URL موقت اجباری، هندل امن payload نامعتبر، T-513D idempotency اتمیک و T-513E مدل Option A (history کامل attempt با callback_key قطعی به‌جای unique روی payment_id) (proof: ۳۶۷ تست، Pint، git diff --check و build چهار app) |
+| T-513 | DONE | گیت انتخاب درگاه پرداخت + remediation callback: retry واقعی، signed URL موقت اجباری، هندل امن payload نامعتبر، T-513D idempotency اتمیک، T-513E مدل Option A (history کامل attempt با callback_key قطعی)، T-513G commit خودکفای مسیر callback و T-513H migration policy امن (rollback با پیش‌شرط، بدون حذف history) (proof: ۳۷۳ تست، Pint، build چهار app و تأیید clean checkout) |
 | T-514 | NEXT | فعال‌سازی فاز ۸ commerce: customer، cart، checkout، order، payment و shipping |
 
 ### دستور اجرای T-509

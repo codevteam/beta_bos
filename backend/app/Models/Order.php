@@ -21,6 +21,7 @@ class Order extends Model
         'total_amount',
         'currency',
         'shipping_fee',
+        'shipping_method',
         'idempotency_key',
         'customer_name',
         'customer_email',
@@ -68,5 +69,17 @@ class Order extends Model
         }
 
         $this->status = $target;
+    }
+
+    public function recordStateHistory(string $event, ?OrderStatus $from, ?array $meta = null): void
+    {
+        OrderStateHistory::create([
+            'tenant_id' => $this->tenant_id,
+            'order_id' => $this->id,
+            'from_status' => $from?->value,
+            'to_status' => $this->status->value,
+            'event' => $event,
+            'meta' => $meta,
+        ]);
     }
 }

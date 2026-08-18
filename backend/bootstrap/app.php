@@ -23,6 +23,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -61,6 +62,18 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (Throwable $e, $request) {
+            // The signed middleware rejects expired or modified payment
+            // callback URLs with a generic 403; render it with the API error
+            // contract so clients get code, params and request_id.
+            if ($e instanceof HttpException && $e->getStatusCode() === 403 && $request->routeIs('api.v1.payments.callback')) {
+                return response()->json([
+                    'code' => 'SIGNATURE_INVALID',
+                    'message' => 'Invalid or expired callback URL signature.',
+                    'request_id' => $request->headers->get('X-Request-Id'),
+                    'params' => ['signature' => 'invalid_or_expired'],
+                ], 403)->header('X-Request-Id', $request->headers->get('X-Request-Id'));
+            }
+
             if ($request->expectsJson()) {
                 $requestId = $request->headers->get('X-Request-Id');
 

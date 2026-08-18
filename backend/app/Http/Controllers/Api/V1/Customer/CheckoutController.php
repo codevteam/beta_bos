@@ -16,6 +16,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -151,6 +152,7 @@ class CheckoutController extends Controller
                 'total_amount' => $totalAmount,
                 'currency' => config('app.currency', 'IRR'),
                 'shipping_fee' => $shippingFee,
+                'shipping_method' => $this->shipping->getMethod(),
                 'idempotency_key' => $idempotencyKey,
                 'customer_name' => $data['customer_name'],
                 'customer_email' => $data['customer_email'],
@@ -171,11 +173,27 @@ class CheckoutController extends Controller
             $this->cartService->clearCart($cart);
         }
 
+        $host = $request->getHost();
+        $originalAppUrl = config('app.url');
+        if ($host !== '' && parse_url($originalAppUrl, PHP_URL_HOST) !== $host) {
+            config(['app.url' => 'http://'.$host]);
+        }
+
+        try {
+            $callbackUrl = URL::temporarySignedRoute(
+                'api.v1.payments.callback',
+                now()->addMinutes(30),
+                [],
+            );
+        } finally {
+            config(['app.url' => $originalAppUrl]);
+        }
+
         return response()->json([
             'order' => $this->serializeOrder($order),
             'payment' => [
                 'provider_payment_id' => $initiation->providerPaymentId,
-                'callback_url' => $initiation->callbackUrl,
+                'callback_url' => $callbackUrl,
                 'callback_payload' => $initiation->callbackPayload,
                 'callback_signature' => $initiation->callbackSignature,
             ],
