@@ -87,3 +87,29 @@ notification و public API docs در T-512 کامل شد.
 signed URL موقت اجباری، هندل امن payload نامعتبر، idempotency اتمیک و
 هم‌راستاسازی مدل PaymentAttempt با Option A (callback_key قطعی).
 `T-514` تا پذیرش T-513E تا T-513I به‌عنوان NEXT باقی می‌ماند.
+
+## وضعیت T-514A — فعال‌سازی customer auth و cart (۲۰۲۶-۰۸-۱۸)
+
+T-514A با proof واقعی کامل شد. رفتار تأییدشده:
+
+- ثبت‌نام customer فقط روی host فروشگاه (tenant.resolve) انجام می‌شود؛
+  `tenant_id` از body، query یا route پذیرفته نمی‌شود و membership به tenant
+  host محدود است.
+- ثبت‌نام idempotent است (ایمیل تکراری → ۲۰۰ با همان user) و برای کاربر
+  platform-admin رد می‌شود (۴۰۳).
+- ورود customer روی host tenant خودش انجام می‌شود و روی host tenant دیگر
+  شکست می‌خورد؛ هویت هرگز از مرز tenant عبور نمی‌کند.
+- مسیرهای customer (`storefront/auth/*` و `cart/*`) از مسیرهای store-admin جدا
+  هستند؛ customer با role=customer نمی‌تواند به `store/*` یا `platform/*` دسترسی
+  داشته باشد (middleware `store.admin` و `platform.admin`).
+- عملیات cart فقط برای customer احرازشده (`auth:sanctum` + `customer`) فعال
+  است؛ guest و کاربر بدون membership در tenant رد می‌شوند (۴۰۱/۴۰۳).
+- cart با `user_id` به tenant resolved محدود است؛ variant tenant دیگر و variant
+  غیرفعال رد می‌شوند (۴۰۴) و قیمت/موجودی از variant فعال snapshot می‌شود.
+- role جدید `MembershipRole::Customer` و identity قطعی
+  (`user_identities.identity_key = sha256(customer:tenant:email)`) ثبت می‌شود.
+
+Proof: ۱۹ تست focused (CustomerAuthTest ۱۱ + CartApiTest ۸) سبز، suite کامل ۳۸۴
+تست (۱۵۱۱ assertion)، Pint، build هر چهار app و `git diff --check` بدون خطا.
+
+کار بعدی: `T-514B` — checkout و order فعال برای customer احرازشده.

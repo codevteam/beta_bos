@@ -140,17 +140,9 @@ class CartController extends Controller
 
     private function resolveCart(Request $request): Cart
     {
-        $user = $request->user();
-        $sessionId = $request->header('X-Session-Id');
-
-        if ($user !== null) {
-            return $this->cartService->resolveCart($user->id, null);
-        }
-
-        if ($sessionId !== null) {
-            return $this->cartService->resolveCart(null, $sessionId);
-        }
-
-        return $this->cartService->resolveCart(null, 'guest-'.uniqid());
+        // Cart operations require customer authentication (route middleware
+        // `auth:sanctum` + `customer`), so the cart is always user-scoped and
+        // never bound to an anonymous session.
+        return $this->cartService->resolveCart($request->user()->id, null);
     }
 }

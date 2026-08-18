@@ -65,6 +65,7 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Storefront/Customer Auth (Session cookie, CSRF, API key) ──────────
     Route::prefix('storefront/auth')->middleware(['tenant.resolve', 'api.key'])->group(function (): void {
+        Route::post('/register', [StorefrontAuthController::class, 'register'])->middleware(['web']);
         Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware(['web']);
         Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware(['web']);
     });
@@ -101,6 +102,7 @@ Route::prefix('v1')->group(function (): void {
         'api.key',
         'auth:sanctum',
         'tenant.member',
+        'store.admin',
     ])->group(function (): void {
 
         // API Keys — owner only
@@ -189,8 +191,8 @@ Route::prefix('v1')->group(function (): void {
         ->middleware(['signed', 'tenant.resolve', 'api.key'])
         ->name('api.v1.payments.callback');
 
-    // ── Customer cart (tenant resolved + API key) ─────────────────────────
-    Route::prefix('cart')->middleware(['tenant.resolve', 'api.key'])->group(function (): void {
+    // ── Customer cart (tenant resolved + API key + customer auth) ─────────
+    Route::prefix('cart')->middleware(['tenant.resolve', 'api.key', 'auth:sanctum', 'customer'])->group(function (): void {
         Route::get('/', [CartController::class, 'index']);
         Route::post('/items', [CartController::class, 'addItem']);
         Route::patch('/items/{itemId}', [CartController::class, 'updateItem']);
