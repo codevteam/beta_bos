@@ -78,12 +78,14 @@ class OrderNotificationTest extends TestCase
             'role' => MembershipRole::Customer->value,
             'status' => 'active',
         ]);
+
         return $customer;
     }
 
     private function checkout(Tenant $tenant, int $variantId, string $key): TestResponse
     {
         $customer = $this->createCustomer($tenant);
+
         return $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId), null, $this->tenantHosts[$tenant->id], [
             'Idempotency-Key' => $key,
         ])->assertCreated();

@@ -40,6 +40,7 @@
 14. [گیت پرداخت و سیاست پرداخت](14-payment-gate-gate.md)
 15. [Checklist انتشار پایلوت](15-pilot-release-checklist.md)
 16. [برنامه QA پایلوت](16-pilot-qa-plan.md)
+17. [برنامهٔ محیط production](17-production-environment-plan.md)
 
 ## قانون مالکیت محتوا
 
@@ -61,5 +62,6 @@
 | پرداخت، sandbox و callback | `14-payment-gate-gate.md` |
 | checklist انتشار پایلوت | `15-pilot-release-checklist.md` |
 | QA پایلوت | `16-pilot-qa-plan.md` |
+| محیط production و plan | `17-production-environment-plan.md` |
 
 یک قاعده نباید در چند فایل مالک داشته باشد. فایل‌های دیگر فقط به آن ارجاع می‌دهند.

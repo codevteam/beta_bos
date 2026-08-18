@@ -80,6 +80,7 @@ class PaymentCallbackRetryTest extends TestCase
             'role' => MembershipRole::Customer->value,
             'status' => 'active',
         ]);
+
         return $customer;
     }
 
@@ -95,8 +96,9 @@ class PaymentCallbackRetryTest extends TestCase
         if ($tenantId === null) {
             $tenantId = array_key_last($this->tenantHosts);
         }
-        $tenant = \App\Models\Tenant::findOrFail($tenantId);
+        $tenant = Tenant::findOrFail($tenantId);
         $customer = $this->createCustomer($tenant);
+
         return $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId), null, $host, [
             'Idempotency-Key' => $key,
         ])->assertCreated();

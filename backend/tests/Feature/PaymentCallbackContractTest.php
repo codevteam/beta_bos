@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipRole;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
@@ -10,9 +11,8 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentAttempt;
 use App\Models\Product;
-use App\Models\Tenant;
-use App\Enums\MembershipRole;
 use App\Models\ProductVariant;
+use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,6 +74,7 @@ class PaymentCallbackContractTest extends TestCase
             'role' => MembershipRole::Customer->value,
             'status' => 'active',
         ]);
+
         return $customer;
     }
 
@@ -90,8 +91,9 @@ class PaymentCallbackContractTest extends TestCase
         if ($tenantId === null) {
             $tenantId = array_key_last($this->tenantHosts);
         }
-        $tenant = \App\Models\Tenant::findOrFail($tenantId);
+        $tenant = Tenant::findOrFail($tenantId);
         $customer = $this->createCustomer($tenant);
+
         return $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId), null, $host, [
             'Idempotency-Key' => $key,
         ])->assertCreated();

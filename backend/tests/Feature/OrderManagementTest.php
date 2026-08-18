@@ -73,12 +73,14 @@ class OrderManagementTest extends TestCase
             'role' => MembershipRole::Customer->value,
             'status' => 'active',
         ]);
+
         return $customer;
     }
 
     private function placeCheckout(Tenant $tenant, int $variantId, int $quantity = 1, string $key = 'order-key-001'): TestResponse
     {
         $customer = $this->createCustomer($tenant);
+
         return $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId, $quantity), null, $this->tenantHosts[$tenant->id], [
             'Idempotency-Key' => $key,
         ])->assertCreated();

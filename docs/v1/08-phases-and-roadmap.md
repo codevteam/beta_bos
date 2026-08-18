@@ -27,7 +27,7 @@
 ## مسیر فعلی
 
 1. ~~T-516 مسیر کامل پایلوت را از ثبت فروشگاه تا سفارش اجرا می‌کند.~~ — DONE با proof.
-2. T-517 محیط production را طراحی می‌کند. — ACTIVE.
+2. ~~T-517 محیط production را طراحی می‌کند.~~ — DONE با proof.
 3. T-518 مسیر deploy را آماده می‌کند.
 4. T-519 monitoring و incident readiness را تکمیل می‌کند.
 5. T-523 restore drill را روی target عملیاتی اجرا می‌کند.
@@ -77,7 +77,7 @@ notification و public API docs در T-512 کامل شد.
 1. ~~T-514: فعال‌سازی فاز ۸ commerce~~ — DONE.
 2. ~~T-515: آمادگی پایلوت و release hardening~~ — DONE.
 3. ~~T-516: End-to-end pilot QA~~ — DONE.
-4. T-517: Production environment plan — NEXT.
+4. ~~T-517: Production environment plan~~ — DONE.
 5. T-518 تا T-523 مسیر deploy، monitoring، UX، security و production drill را کامل می‌کنند.
 
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
@@ -181,12 +181,33 @@ T-515 با proof واقعی کامل شد. رفتار تأییدشده:
 
 Proof: ۳۸۹ تست، Pint، build چهار app و secret scan.
 
+## وضعیت T-517 — برنامهٔ محیط production (۲۰۲۶-۰۸-۱۸)
+
+T-517 با proof واقعی کامل شد. رفتار تأییدشده:
+
+- `docs/v1/17-production-environment-plan.md` ایجاد شد.
+- دامنه‌های production مشخص شدند (site، API، admin، storefront، store-admin، media bridge).
+- تپولوژی runtime مشخص شد (gateway، API، PostgreSQL، Redis، queue، scheduler، frontend apps، bridge).
+- متغیرهای محیطی و مالکیت secret مشخص شدند.
+- مرزهای شبکه (عمومی، نیمه‌خصوصی، خصوصی) تعریف شدند.
+- ذخیره‌سازی مدیا (site و tenant) و backup storage مشخص شدند.
+- TLS و DNS plan مشخص شد.
+- صف و scheduler plan مشخص شد.
+- نظارت و alert plan مشخص شد.
+- backup و restore plan مشخص شد.
+- release و rollback plan مشخص شد.
+- blockers باز production فهرست شدند.
+- Pint vendor restoration انجام شد (php zip extension فعال شد).
+- Pint 266 فایل بدون خطا بررسی شد.
+
+Proof: `docs/v1/17-production-environment-plan.md`، Pint سبز.
+
 ## مسیر فاز ۹
 
 فاز ۹ فعال است. ترتیب اجرای بعدی:
 
 1. ~~T-516 — End-to-end pilot QA~~ — DONE.
-2. T-517 — Production environment plan.
+2. ~~T-517 — Production environment plan~~ — DONE.
 3. T-518 — Deployment pipeline.
 4. T-519 — Monitoring and incident readiness.
 5. T-520 — UX polish.

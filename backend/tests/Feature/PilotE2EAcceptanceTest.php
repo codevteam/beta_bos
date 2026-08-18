@@ -42,14 +42,21 @@ class PilotE2EAcceptanceTest extends TestCase
     private const BASE_DOMAIN = 'beta-bos.test';
 
     private Tenant $tenant;
+
     private User $owner;
+
     private string $apiKey;
+
     private string $ownerBearerToken;
+
     private string $storeHost;
+
     private string $panelHost;
 
     private User $customer;
+
     private Product $product;
+
     private ProductVariant $variant;
 
     // ── Helpers ───────────────────────────────────────────────────────
@@ -573,7 +580,8 @@ class PilotE2EAcceptanceTest extends TestCase
             'user_id' => $userB->id,
             'role' => MembershipRole::TenantOwner->value,
             'status' => 'active',
-        ]);        $tokenB = $userB->createToken('test')->plainTextToken;
+        ]);
+        $tokenB = $userB->createToken('test')->plainTextToken;
 
         $this->flushAuthSession();
 
