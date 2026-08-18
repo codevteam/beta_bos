@@ -17,20 +17,20 @@
 | ۲. catalog و media | محصول، variant، visibility و media امن | پذیرفته‌شده |
 | ۳. جداسازی app و auth | backend API-only و سه مسیر auth | پذیرفته‌شده با hardening |
 | ۴. قرارداد frontend | localization، validation دوطرفه و error contract | پذیرفته‌شده با بررسی مداوم |
-| ۵. storefront عمومی | نمایش read-only محصول فعال و SEO پایه | فعال |
+| ۵. storefront عمومی | نمایش read-only محصول فعال و SEO پایه | پذیرفته‌شده |
 | ۶. پنل مالک | ورود، محصول، variant، media و publish | پذیرفته‌شده |
 | ۷. onboarding و platform ops | site، recovery، identity کامل، notification و public docs | پذیرفته‌شده |
 | ۸. commerce | customer، cart، checkout، order، payment و shipping | پذیرفته‌شده |
-| ۹. پایلوت | observability، backup، restore، rollback، TLS و release | بعدی |
+| ۹. پایلوت | QA کامل، observability، backup، restore، rollback، TLS و release | فعال |
 | ۱۰. رشد | inventory، analytics، AI، theme SDK، plugin و marketplace | پارک‌شده |
 
 ## مسیر فعلی
 
-1. storefront عمومی را با catalog API و visibility کامل کن.
-2. پذیرش storefront را با tenant isolation و آزمون‌های read-only ثبت کن.
-3. onboarding، identity، notification و public API docs را harden کن.
-4. فقط پس از انتخاب درگاه، sandbox و سیاست ارسال، commerce را شروع کن.
-5. restore drill، rollback و release readiness را برای پایلوت اثبات کن.
+1. T-516 مسیر کامل پایلوت را از ثبت فروشگاه تا سفارش اجرا می‌کند.
+2. T-517 محیط production را طراحی می‌کند.
+3. T-518 مسیر deploy را آماده می‌کند.
+4. T-519 monitoring و incident readiness را تکمیل می‌کند.
+5. T-523 restore drill را روی target عملیاتی اجرا می‌کند.
 
 ## معیار عبور فاز ۵
 
@@ -76,10 +76,11 @@ notification و public API docs در T-512 کامل شد.
 
 1. ~~T-514: فعال‌سازی فاز ۸ commerce~~ — DONE.
 2. ~~T-515: آمادگی پایلوت و release hardening~~ — DONE.
-3. هیچ تسک ACTIVE وجود ندارد.
-4. قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود.
+3. T-516: End-to-end pilot QA — ACTIVE.
+4. T-517: Production environment plan — NEXT.
+5. T-518 تا T-523 مسیر deploy، monitoring، UX، security و production drill را کامل می‌کنند.
 
-وضعیت فعلی: تمام تسک‌های تعریف‌شده DONE هستند. Phase 8 commerce پذیرفته شده است.
+وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
 
 ## اصلاح وضعیت پس از T-513 و remediation گیت پرداخت
 
@@ -167,3 +168,30 @@ T-514D با proof واقعی کامل شد. رفتار تأییدشده:
 Proof: ۳۸۹ تست (۱۵۵۵ assertion)، build چهار app، ۰ secret در bundle.
 
 وضعیت فاز ۸: **پذیرفته‌شده**.
+
+## وضعیت T-515 — آمادگی پایلوت و release hardening (۲۰۲۶-۰۸-۱۸)
+
+T-515 با proof واقعی کامل شد. رفتار تأییدشده:
+
+- health endpoint، request ID، error contract و security headers بررسی شدند.
+- مرزهای auth برای platform، store و customer تست شدند.
+- bundleهای frontend برای secret و API key اسکن شدند.
+- `docs/v1/15-pilot-release-checklist.md` ایجاد شد.
+- blockerهای production در checklist باقی ماندند.
+
+Proof: ۳۸۹ تست، Pint، build چهار app و secret scan.
+
+## مسیر فاز ۹
+
+فاز ۹ فعال است. ترتیب اجرای بعدی:
+
+1. T-516 — End-to-end pilot QA.
+2. T-517 — Production environment plan.
+3. T-518 — Deployment pipeline.
+4. T-519 — Monitoring and incident readiness.
+5. T-520 — UX polish.
+6. T-521 — Security review.
+7. T-522 — Pilot tenant setup.
+8. T-523 — Production restore drill.
+
+قابلیت جدید خارج از این مسیر ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود.

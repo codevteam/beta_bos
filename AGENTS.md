@@ -20,9 +20,10 @@
 ## وضعیت فعلی
 
 - فاز ۸ commerce: **پذیرفته‌شده** (T-514D DONE).
+- فاز ۹ پایلوت: **فعال**.
 - T-507 restore drill: DONE با proof.
 - T-515 pilot readiness: DONE با proof.
-- تمام تسک‌های تعریف‌شده DONE هستند.
+- تسک فعال: T-516.
 - قابلیت جدید commerce ممنوع است.
 
 ## فهرست تسک‌های اجرایی
@@ -249,8 +250,8 @@
 
 این بخش تاریخی است و توسط **مرجع نهایی وضعیت و کار جاری** جایگزین شده است.
 
-تمام تسک‌های تعریف‌شده DONE هستند. Phase 8 commerce پذیرفته شده است.
-هیچ تسک ACTIVE وجود ندارد.
+Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
+تسک فعال: T-516 — End-to-end pilot QA.
 
 قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
 به فهرست نهایی تسک‌ها اضافه شود.
@@ -287,9 +288,9 @@ blocker یا کار بعدی:
 
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
-وضعیت فعلی: تمام تسک‌های تعریف‌شده DONE هستند. هیچ تسک ACTIVE وجود ندارد.
-قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
-به فهرست نهایی تسک‌ها اضافه شود.
+وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
+عامل باید T-516 را اجرا کند. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+`docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
 |---|---|---|
@@ -311,6 +312,14 @@ blocker یا کار بعدی:
 | T-514C | DONE | storefront UI اتصال: register، login، cart، checkout به Sanctum session، redirect 401 به login، proof: ۳۸۶ تست، build چهار app |
 | T-514D | DONE | shipping policy snapshot، storefront shipping UX، order serializer shipping_method: proof ۳۸۹ تست، build چهار app، ۰ secret در bundle |
 | T-515 | DONE | pilot production readiness and release hardening: ۳۸۹ تست سبز، build چهار app، pilot release checklist ایجاد شد |
+| T-516 | ACTIVE | End-to-end pilot QA: اجرای دستی و تست‌شده مسیر کامل از ثبت فروشگاه تا سفارش |
+| T-517 | NEXT | Production environment plan: سرور، دامنه، TLS، secret store، queue، scheduler، log و backup |
+| T-518 | NEXT | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge |
+| T-519 | NEXT | Monitoring and incident readiness: alert، log، queue failure، payment callback و backup failure |
+| T-520 | NEXT | UX polish برای site، store-admin و storefront قبل از پایلوت |
+| T-521 | NEXT | Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge |
+| T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
+| T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 
 ### دستور اجرای T-509
 
@@ -390,15 +399,33 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 7. suite کامل backend، Pint و build هر چهار app را اجرا کن.
 8. proof واقعی را در اسناد ثبت کن.
 
+**وضعیت: DONE** — checklist پایلوت ایجاد شد. blockerهای production در
+`docs/v1/15-pilot-release-checklist.md` باقی می‌مانند.
+
+### دستور اجرای T-516
+
+1. اسناد `docs/v1/16-pilot-qa-plan.md`، `docs/v1/15-pilot-release-checklist.md` و
+   `docs/v1/13-dev-environments-and-domains.md` را بخوان.
+2. مسیر کامل پایلوت را در محیط توسعه دامنه‌محور اجرا یا با تست acceptance اثبات کن.
+3. مسیر باید از ثبت فروشگاه شروع شود و تا سفارش customer ادامه یابد.
+4. شامل این گام‌ها باشد: ثبت فروشگاه، ورود مالک، ساخت محصول، media upload، نمایش storefront،
+   ثبت customer، cart، checkout، پرداخت sandbox و مشاهده سفارش.
+5. هر نقص را با severity، مسیر بازتولید و فایل مرتبط ثبت کن.
+6. defect کوچک را در همین تسک اصلاح کن. defect بزرگ را در `docs/v1/10-future-and-decisions.md`
+   یا task بعدی ثبت کن.
+7. هیچ قابلیت جدید commerce اضافه نکن.
+8. suite و build لازم را فقط با خروجی واقعی گزارش کن.
+
 ## پرامپت اجرایی عامل
 
 ```text
 تو عامل توسعه Beta BOS هستی.
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
-وضعیت فعلی: تمام تسک‌های تعریف‌شده DONE هستند. Phase 8 commerce پذیرفته شده است.
+وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
+تسک فعلی T-516 است: End-to-end pilot QA.
 T-507 restore drill و T-515 pilot readiness DONE هستند.
-اگر تسک جدیدی نیاز است، ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کن.
+اگر کار خارج از T-516 لازم است، ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کن.
 
 ابتدا docs/v1/README.md، docs/v1/08-phases-and-roadmap.md، AGENTS.md و فایل مالک موضوع را بخوان.
 سپس کد و تست مرتبط را پیدا کن و گزارش شروع را بنویس.

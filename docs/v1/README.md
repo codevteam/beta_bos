@@ -37,6 +37,9 @@
 11. [Restore Drill Runbook](11-restore-drill-runbook.md)
 12. [معماری رسانهٔ tenant](12-tenant-media-storage.md)
 13. [محیط توسعه و دامنه‌ها](13-dev-environments-and-domains.md)
+14. [گیت پرداخت و سیاست پرداخت](14-payment-gate-gate.md)
+15. [Checklist انتشار پایلوت](15-pilot-release-checklist.md)
+16. [برنامه QA پایلوت](16-pilot-qa-plan.md)
 
 ## قانون مالکیت محتوا
 
@@ -54,5 +57,9 @@
 | restore drill | `11-restore-drill-runbook.md` |
 | ایده‌های خارج از مسیر و تصمیم‌های آینده | `10-future-and-decisions.md` |
 | storage و delivery مدیای فروشگاه | `12-tenant-media-storage.md` |
+| محیط توسعه و دامنه‌ها | `13-dev-environments-and-domains.md` |
+| پرداخت، sandbox و callback | `14-payment-gate-gate.md` |
+| checklist انتشار پایلوت | `15-pilot-release-checklist.md` |
+| QA پایلوت | `16-pilot-qa-plan.md` |
 
 یک قاعده نباید در چند فایل مالک داشته باشد. فایل‌های دیگر فقط به آن ارجاع می‌دهند.
