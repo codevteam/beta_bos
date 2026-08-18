@@ -1,0 +1,96 @@
+name: Beta BOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Validate deployment configuration
+        run: node scripts/validate-deployment-config.mjs
+      - name: Validate release validator
+        run: node --check scripts/validate-release-artifacts.mjs
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare test environment
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan config:clear
+      - name: Focused acceptance tests
+        working-directory: backend
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/database.sqlite
+        run: php artisan test --filter='(HealthEndpointTest|AppSeparationAcceptanceTest|DirectBridgeUploadTest|PilotE2EAcceptanceTest)'
+      - name: Full backend test suite
+        working-directory: backend
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/database.sqlite
+        run: php artisan test
+      - name: Pint
+        working-directory: backend
+        run: vendor/bin/pint --test
+
+  frontend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [site, store-admin, storefront, platform-admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build ${{ matrix.app }}
+        run: npm run build --workspace apps/${{ matrix.app }}
+        env:
+          VITE_API_BASE_URL: /api/v1
+      - name: Scan frontend bundle
+        shell: bash
+        run: |
+          ! grep -R -E 'APP_KEY|DB_PASSWORD|MEDIA_BRIDGE_SECRET|127\.0\.0\.1(:[0-9]+)?|BEGIN .*PRIVATE KEY' apps/${{ matrix.app }}/dist
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/secret-scan.mjs

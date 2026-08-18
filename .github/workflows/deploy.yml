@@ -1,0 +1,177 @@
+name: Beta BOS Release and Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment. Production always runs after staging.'
+        required: true
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  PHP_VERSION: '8.4'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node scripts/validate-deployment-config.mjs
+
+  backend-artifact:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+      - name: Install production dependencies
+        working-directory: backend
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --no-scripts
+      - name: Build backend artifact
+        shell: bash
+        run: |
+          mkdir -p release/backend
+          cp -a backend/. release/backend/
+          rm -f release/backend/.env release/backend/.env.*
+          rm -rf release/backend/storage/logs release/backend/tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-release
+          path: release
+          if-no-files-found: error
+
+  frontend-artifacts:
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [site, store-admin, storefront, platform-admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Set public host
+        shell: bash
+        run: |
+          case '${{ matrix.app }}' in
+            site) echo 'VITE_APP_HOST=beta-bos.com' >> "$GITHUB_ENV" ;;
+            store-admin) echo 'VITE_APP_HOST=panel.store-1.beta-bos.com' >> "$GITHUB_ENV" ;;
+            storefront) echo 'VITE_APP_HOST=store-1.beta-bos.com' >> "$GITHUB_ENV" ;;
+            platform-admin) echo 'VITE_APP_HOST=admin.beta-bos.com' >> "$GITHUB_ENV" ;;
+          esac
+      - name: Build frontend
+        run: npm run build --workspace apps/${{ matrix.app }}
+        env:
+          VITE_API_BASE_URL: /api/v1
+      - name: Scan frontend artifact
+        shell: bash
+        run: |
+          ! grep -R -E 'APP_KEY|DB_PASSWORD|MEDIA_BRIDGE_SECRET|127\.0\.0\.1(:[0-9]+)?|BEGIN .*PRIVATE KEY' apps/${{ matrix.app }}/dist
+          mkdir -p release/${{ matrix.app }}
+          cp -a apps/${{ matrix.app }}/dist release/${{ matrix.app }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-${{ matrix.app }}-release
+          path: release
+          if-no-files-found: error
+
+  media-bridge-artifact:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build media bridge image
+        run: |
+          mkdir -p release/media-bridge
+          docker build --tag beta-bos/media-bridge:${GITHUB_SHA} apps/store-media-bridge
+          docker save beta-bos/media-bridge:${GITHUB_SHA} --output release/media-bridge/image.tar
+          cp apps/store-media-bridge/Dockerfile release/media-bridge/Dockerfile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: media-bridge-release
+          path: release
+          if-no-files-found: error
+
+  release-artifact:
+    needs: [backend-artifact, frontend-artifacts, media-bridge-artifact]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-release'
+          path: release
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Validate release contents
+        run: node scripts/validate-release-artifacts.mjs release
+      - name: Create immutable release bundle
+        run: tar --exclude='release-bundle.tar.gz' -czf release-bundle.tar.gz release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ github.sha }}
+          path: release-bundle.tar.gz
+          if-no-files-found: error
+
+  deploy-staging:
+    needs: release-artifact
+    if: inputs.environment == 'staging' || inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bundle-${{ github.sha }}
+          path: release
+      - name: Deploy staging in dependency order
+        run: echo 'Order: API artifact -> php artisan migrate --force -> media bridge -> frontend artifacts -> workers -> health and smoke checks'
+      - name: Run staging deployment adapter
+        env:
+          DEPLOY_ENV: staging
+          RELEASE_BUNDLE: release/release-bundle.tar.gz
+          DEPLOY_ADAPTER: ${{ vars.STAGING_DEPLOY_ADAPTER }}
+          DEPLOY_TARGET: ${{ vars.STAGING_DEPLOY_TARGET }}
+          MEDIA_BRIDGE_TENANT: ${{ vars.STAGING_MEDIA_BRIDGE_TENANT }}
+          MEDIA_BRIDGE_SECRET: ${{ secrets.MEDIA_BRIDGE_SECRET }}
+        run: bash scripts/deploy-release.sh
+
+  deploy-production:
+    needs: deploy-staging
+    if: inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bundle-${{ github.sha }}
+          path: release
+      - name: Deploy production after staging approval
+        env:
+          DEPLOY_ENV: production
+          RELEASE_BUNDLE: release/release-bundle.tar.gz
+          DEPLOY_ADAPTER: ${{ vars.PRODUCTION_DEPLOY_ADAPTER }}
+          DEPLOY_TARGET: ${{ vars.PRODUCTION_DEPLOY_TARGET }}
+          MEDIA_BRIDGE_TENANT: ${{ vars.PRODUCTION_MEDIA_BRIDGE_TENANT }}
+          MEDIA_BRIDGE_SECRET: ${{ secrets.MEDIA_BRIDGE_SECRET }}
+        run: bash scripts/deploy-release.sh

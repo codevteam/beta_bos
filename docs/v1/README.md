@@ -41,6 +41,7 @@
 15. [Checklist انتشار پایلوت](15-pilot-release-checklist.md)
 16. [برنامه QA پایلوت](16-pilot-qa-plan.md)
 17. [برنامهٔ محیط production](17-production-environment-plan.md)
+18. [خط انتشار](18-deployment-pipeline.md)
 
 ## قانون مالکیت محتوا
 
@@ -63,5 +64,6 @@
 | checklist انتشار پایلوت | `15-pilot-release-checklist.md` |
 | QA پایلوت | `16-pilot-qa-plan.md` |
 | محیط production و plan | `17-production-environment-plan.md` |
+| pipeline، deploy و rollback | `18-deployment-pipeline.md` |
 
 یک قاعده نباید در چند فایل مالک داشته باشد. فایل‌های دیگر فقط به آن ارجاع می‌دهند.
