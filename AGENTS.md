@@ -176,7 +176,7 @@
 
 ### T-507 — آمادگی پایلوت و انتشار
 
-- وضعیت: `ACTIVE`
+- وضعیت: `DONE`
 - پیش‌نیاز: `T-506`
 - هدف: release قابل rollback و recovery باشد.
 
@@ -247,11 +247,13 @@
 
 ## Current execution task
 
-This historical execution block is superseded by **مرجع نهایی وضعیت و کار جاری** below.
-The active implementation task is **T-515 — pilot production readiness and release hardening**.
+این بخش تاریخی است و توسط **مرجع نهایی وضعیت و کار جاری** جایگزین شده است.
 
-Phase 8 commerce is ACCEPTED. T-507 restore drill is DONE.
-Work only on release hardening, observability, and pilot readiness.
+تمام تسک‌های تعریف‌شده DONE هستند. Phase 8 commerce پذیرفته شده است.
+هیچ تسک ACTIVE وجود ندارد.
+
+قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
+به فهرست نهایی تسک‌ها اضافه شود.
 
 قبل از تحلیل شکست، config cache را clear کن. عدد test و assertion را بدون خروجی واقعی گزارش نکن.
 
@@ -283,8 +285,11 @@ blocker یا کار بعدی:
 
 ## مرجع نهایی وضعیت و کار جاری — ۲۰۲۶-۰۸-۱۸
 
-این بخش بر فهرست‌های تاریخی بالا اولویت دارد. عامل باید اولین وظیفهٔ `ACTIVE` را
-اجرا کند و برای انتخاب کار از کاربر سؤال نکند.
+این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
+
+وضعیت فعلی: تمام تسک‌های تعریف‌شده DONE هستند. هیچ تسک ACTIVE وجود ندارد.
+قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
+به فهرست نهایی تسک‌ها اضافه شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
 |---|---|---|

@@ -76,18 +76,18 @@ notification و public API docs در T-512 کامل شد.
 
 1. ~~T-514: فعال‌سازی فاز ۸ commerce~~ — DONE.
 2. ~~T-515: آمادگی پایلوت و release hardening~~ — DONE.
-3. تسک جدید: نیاز به تعریف در `docs/v1/10-future-and-decisions.md`.
+3. هیچ تسک ACTIVE وجود ندارد.
+4. قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود.
 
-پس از عبور گیت T-513، فاز ۸ commerce فعال شد. کار جاری به T-514
-برمی‌گردد و روی پیاده‌سازی customer، cart، checkout، order، payment و shipping تمرکز دارد.
+وضعیت فعلی: تمام تسک‌های تعریف‌شده DONE هستند. Phase 8 commerce پذیرفته شده است.
 
 ## اصلاح وضعیت پس از T-513 و remediation گیت پرداخت
 
-گیت T-513 با proof واقعی عبور کرد. فاز ۸ commerce فعال است، اما پیش از شروع
-پیاده‌سازی، remediation گیت پرداخت (T-513A تا T-513F) کامل شد: retry واقعی،
-signed URL موقت اجباری، هندل امن payload نامعتبر، idempotency اتمیک و
-هم‌راستاسازی مدل PaymentAttempt با Option A (callback_key قطعی).
-`T-514` تا پذیرش T-513E تا T-513I به‌عنوان NEXT باقی می‌ماند.
+گیت T-513 با proof واقعی عبور کرد. remediation گیت پرداخت (T-513A تا T-513F)
+کامل شد: retry واقعی، signed URL موقت اجباری، هندل امن payload نامعتبر،
+idempotency اتمیک و هم‌راستاسازی مدل PaymentAttempt با Option A.
+
+T-514 و T-515 اکنون DONE هستند. فاز ۸ commerce پذیرفته شده است.
 
 ## وضعیت T-514A — فعال‌سازی customer auth و cart (۲۰۲۶-۰۸-۱۸)
 
