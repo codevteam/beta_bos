@@ -51,7 +51,7 @@ return new class extends Migration
         );
 
         if ($paymentWithHistory !== null) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Cannot roll back 2026_08_18_000002: at least one payment has multiple '.
                 'payment attempts (Option A history). Restoring unique(payment_id) is '.
                 'impossible without deleting history. Preserve the data and keep '.
