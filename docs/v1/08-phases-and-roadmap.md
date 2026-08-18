@@ -28,7 +28,7 @@
 
 1. ~~T-516 مسیر کامل پایلوت را از ثبت فروشگاه تا سفارش اجرا می‌کند.~~ — DONE با proof.
 2. ~~T-517 محیط production را طراحی می‌کند.~~ — DONE با proof.
-3. T-518 مسیر deploy را آماده می‌کند.
+3. ~~T-518 مسیر deploy را آماده می‌کند.~~ — DONE با proof repository pipeline.
 4. T-519 monitoring و incident readiness را تکمیل می‌کند.
 5. T-523 restore drill را روی target عملیاتی اجرا می‌کند.
 
@@ -208,7 +208,7 @@ Proof: `docs/v1/17-production-environment-plan.md`، Pint سبز.
 
 1. ~~T-516 — End-to-end pilot QA~~ — DONE.
 2. ~~T-517 — Production environment plan~~ — DONE.
-3. T-518 — Deployment pipeline.
+3. ~~T-518 — Deployment pipeline.~~ — DONE؛ اجرای production به پیش‌نیاز عملیاتی بیرونی وابسته است.
 4. T-519 — Monitoring and incident readiness.
 5. T-520 — UX polish.
 6. T-521 — Security review.

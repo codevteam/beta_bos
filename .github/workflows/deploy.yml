@@ -20,18 +20,20 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: node scripts/validate-deployment-config.mjs
+      - name: Validate workflow syntax
+        run: docker run --rm -v "${{ github.workspace }}:/repo:ro" -w /repo rhysd/actionlint@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
 
   backend-artifact:
     needs: validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f # 2.35.5
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: mbstring, pdo_sqlite
@@ -47,7 +49,7 @@ jobs:
           cp -a backend/. release/backend/
           rm -f release/backend/.env release/backend/.env.*
           rm -rf release/backend/storage/logs release/backend/tests
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: backend-release
           path: release
@@ -61,8 +63,8 @@ jobs:
       matrix:
         app: [site, store-admin, storefront, platform-admin]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -80,13 +82,17 @@ jobs:
         run: npm run build --workspace apps/${{ matrix.app }}
         env:
           VITE_API_BASE_URL: /api/v1
+          VITE_AUTH_BASE_URL: https://api.beta-bos.com
       - name: Scan frontend artifact
         shell: bash
         run: |
-          ! grep -R -E 'APP_KEY|DB_PASSWORD|MEDIA_BRIDGE_SECRET|127\.0\.0\.1(:[0-9]+)?|BEGIN .*PRIVATE KEY' apps/${{ matrix.app }}/dist
+          if grep -R -l -E 'APP_KEY|DB_PASSWORD|MEDIA_BRIDGE_SECRET|127\.0\.0\.1(:[0-9]+)?|localhost(:[0-9]+|/(api|sanctum|health|v[0-9]+))|BEGIN .*PRIVATE KEY' "apps/${{ matrix.app }}/dist" >/dev/null; then
+            echo 'Forbidden secret or local endpoint found in frontend artifact.' >&2
+            exit 1
+          fi
           mkdir -p release/${{ matrix.app }}
-          cp -a apps/${{ matrix.app }}/dist release/${{ matrix.app }}/
-      - uses: actions/upload-artifact@v4
+          cp -a "apps/${{ matrix.app }}/dist" "release/${{ matrix.app }}/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: frontend-${{ matrix.app }}-release
           path: release
@@ -96,14 +102,14 @@ jobs:
     needs: validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Build media bridge image
         run: |
           mkdir -p release/media-bridge
-          docker build --tag beta-bos/media-bridge:${GITHUB_SHA} apps/store-media-bridge
-          docker save beta-bos/media-bridge:${GITHUB_SHA} --output release/media-bridge/image.tar
-          cp apps/store-media-bridge/Dockerfile release/media-bridge/Dockerfile
-      - uses: actions/upload-artifact@v4
+          docker build --tag "beta-bos/media-bridge:${GITHUB_SHA}" "apps/store-media-bridge"
+          docker save "beta-bos/media-bridge:${GITHUB_SHA}" --output "release/media-bridge/image.tar"
+          cp "apps/store-media-bridge/Dockerfile" "release/media-bridge/Dockerfile"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: media-bridge-release
           path: release
@@ -113,20 +119,20 @@ jobs:
     needs: [backend-artifact, frontend-artifacts, media-bridge-artifact]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: '*-release'
           path: release
           merge-multiple: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Validate release contents
         run: node scripts/validate-release-artifacts.mjs release
       - name: Create immutable release bundle
         run: tar --exclude='release-bundle.tar.gz' -czf release-bundle.tar.gz release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-bundle-${{ github.sha }}
           path: release-bundle.tar.gz
@@ -138,13 +144,14 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-bundle-${{ github.sha }}
           path: release
       - name: Deploy staging in dependency order
-        run: echo 'Order: API artifact -> php artisan migrate --force -> media bridge -> frontend artifacts -> workers -> health and smoke checks'
+        run: >-
+          echo 'Order: API artifact -> php artisan migrate --force -> media bridge -> frontend artifacts -> workers -> health and smoke checks'
       - name: Run staging deployment adapter
         env:
           DEPLOY_ENV: staging
@@ -161,8 +168,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-bundle-${{ github.sha }}
           path: release

@@ -25,7 +25,8 @@
 - T-515 pilot readiness: DONE با proof.
 - T-516 pilot QA: DONE با proof.
 - T-517 production plan: DONE با proof.
-- تسک فعال: T-518.
+- T-518 deployment pipeline: **DONE** با proof repository-owned.
+- تسک فعال: T-519.
 - قابلیت جدید commerce ممنوع است.
 
 ## فهرست تسک‌های اجرایی
@@ -253,7 +254,7 @@
 این بخش تاریخی است و توسط **مرجع نهایی وضعیت و کار جاری** جایگزین شده است.
 
 Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-T-516 DONE با proof. T-517 DONE با proof. تسک فعال: T-518.
+T-516 DONE با proof. T-517 DONE با proof. T-518 DONE با proof repository pipeline. تسک فعال: T-519.
 
 قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
 به فهرست نهایی تسک‌ها اضافه شود.
@@ -291,7 +292,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-عامل باید T-518 را اجرا کند. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+عامل باید T-519 را اجرا کند. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -316,7 +317,7 @@ blocker یا کار بعدی:
 | T-515 | DONE | pilot production readiness and release hardening: ۳۸۹ تست سبز، build چهار app، pilot release checklist ایجاد شد |
 | T-516 | DONE | End-to-end pilot QA: 397 تست (2022 assertion) سبز، 8 E2E pilot (467 assertion) سبز، build چهار app، 0 secret در bundle |
 | T-517 | DONE | Production environment plan: 17-production-environment-plan.md ایجاد شد، Pint سبز، plan کامل با proof |
-| T-518 | ACTIVE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge |
+| T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | NEXT | Monitoring and incident readiness: alert، log، queue failure، payment callback و backup failure |
 | T-520 | NEXT | UX polish برای site، store-admin و storefront قبل از پایلوت |
 | T-521 | NEXT | Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge |
@@ -440,11 +441,11 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-518 است: Deployment pipeline.
+تسک فعلی T-519 است: Monitoring and incident readiness.
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.
-اگر کار خارج از T-518 لازم است، ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کن.
+اگر کار خارج از T-519 لازم است، ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کن.
 
 ابتدا docs/v1/README.md، docs/v1/08-phases-and-roadmap.md، AGENTS.md و فایل مالک موضوع را بخوان.
 سپس کد و تست مرتبط را پیدا کن و گزارش شروع را بنویس.

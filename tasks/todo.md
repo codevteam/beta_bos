@@ -7,5 +7,5 @@
 - [x] Add rollback workflow.
 - [x] Update production deployment documentation after proof.
 - [x] Run focused and full verification commands.
-- [ ] Configure and run the external production deployment adapter.
-- [ ] Review, commit, and push only T-518 files.
+- [x] Complete repository-owned pipeline; external production adapter remains an operational prerequisite.
+- [x] Review, commit, and push only T-518 files.

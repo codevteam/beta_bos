@@ -73,22 +73,27 @@ Workflow `rollback.yml` یک version immutable می‌گیرد. adapter باید
 
 در ۲۰۲۶-۰۸-۱۹ این فرمان‌ها اجرا شدند:
 
-- `node --test scripts/deployment-config.test.mjs`: ۳ passed، ۱ skipped روی Windows
-  چون قرارداد shell فقط روی Linux runner اجرا می‌شود.
+- `node --test scripts/deployment-config.test.mjs`: روی Windows پنج تست passed و دو
+  تست skipped شد؛ همان تست در Linux کانتینر Node هفت تست passed و صفر skipped داشت.
 - `node scripts/validate-deployment-config.mjs`: موفق.
-- `node scripts/secret-scan.mjs`: موفق، ۸۰۵ tracked file.
-- focused backend: ۴۷ تست و ۵۸۵ assertion، موفق.
+- `node scripts/validate-release-artifacts.mjs`: با artifact موقت کامل backend، چهار
+  frontend و media bridge موفق؛ فایل موقت در `finally` حذف شد.
+- actionlint 1.7.7: تمام workflowها معتبر.
+- actionهای third-party با commit SHA یا digest بررسی‌شده pin شده‌اند.
+- `node scripts/secret-scan.mjs`: موفق، ۸۱۶ tracked file.
+- frontend bundle scan: چهار bundle بدون secret، credential یا endpoint محلی.
 - full backend: ۳۹۷ تست و ۲۰۲۲ assertion، موفق.
 - Pint: `{"tool":"pint","result":"passed"}`.
 - build چهار app: هر چهار build موفق.
 - `php artisan config:clear`: موفق.
+- `git diff --check`: موفق.
 
-## blocker
+## پیش‌نیاز عملیاتی بیرونی
 
-repository target واقعی، deploy adapter، registry، DNS/TLS و secret store
-production ندارد. workflow در نبود adapter با خطای روشن متوقف می‌شود و موفقیت
-ساختگی تولید نمی‌کند. کوچک‌ترین اقدام بیرونی، ایجاد adapter اجرایی در runner
-محافظت‌شده و تنظیم Variable/Secretهای بالا در GitHub Environment است.
+این task پیاده‌سازی repository pipeline را کامل می‌کند و به‌دلیل نبود محیط بیرونی
+blocked نیست. اجرای واقعی production هنوز به deploy adapter، registry، DNS/TLS و
+secret store نیاز دارد. کوچک‌ترین اقدام بیرونی، ایجاد adapter اجرایی در runner
+محافظت‌شده و تنظیم Variable/Secretهای جدول بالا در GitHub Environment است.
 
 ## مالکیت محتوا
 

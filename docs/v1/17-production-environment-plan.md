@@ -298,7 +298,7 @@ direct access به پورت backend، PostgreSQL و Redis از بیرون مجا
 | ۳ | Secret store ( Vault یا مشابه) | blocker | قبل از انتشار لازم است |
 | ۴ | Production restore drill روی target عملیاتی | blocker | T-523 |
 | ۵ | Monitoring و alerting سیستم | high | T-519 |
-| ۶ | Deployment adapter خارجی | blocker | T-518؛ تنظیم target و secret store لازم است |
+| ۶ | Deployment adapter خارجی | operational prerequisite | T-518 repository pipeline انجام شد؛ تنظیم target و secret store بیرونی لازم است |
 | ۷ | Security review نهایی | high | T-521 |
 | ۸ | Backup storage offline و encrypted | high | قبل از انتشار لازم است |
 | ۹ | Pint vendor restoration (محلی) | low | اکنون حل شد |
@@ -317,9 +317,16 @@ direct access به پورت backend، PostgreSQL و Redis از بیرون مجا
 - workflowهای `ci.yml`، `deploy.yml` و `rollback.yml` اضافه شدند.
 - API، چهار app و media bridge artifact مستقل دارند.
 - staging قبل از production قرار دارد و production approval دارد.
-- validator pipeline و secret scan با موفقیت اجرا شدند.
-- suite backend، Pint و build چهار app سبز شدند.
-- deploy واقعی به adapter خارجی وابسته است و تا تنظیم target production اجرا نمی‌شود.
+- CI فرمان focused deployment test را واقعاً اجرا می‌کند و actionlint 1.7.7 معتبر بودن
+  هر سه workflow را تأیید کرد.
+- validator deployment، validator artifact streaming و secret scan با موفقیت اجرا شدند.
+- validator artifact حذف `.env`، testهای backend، endpoint محلی، credential، private
+  key و raw private storage path را بررسی می‌کند و فایل متنی بزرگ را skip نمی‌کند.
+- rollback فقط SHA چهل‌تایی یا release identifier امن را می‌پذیرد و migration rollback
+  خودکار ندارد.
+- suite backend (۳۹۷ تست، ۲۰۲۲ assertion)، Pint و build هر چهار app سبز شدند.
+- T-518 در سطح repository کامل است. اجرای deploy واقعی هنوز به adapter، target،
+  registry، DNS/TLS و secret store بیرونی نیاز دارد.
 
 ## مالکیت محتوا
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { createReadStream, existsSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 const root = process.argv[2] ?? 'release';
 const requiredFiles = [
@@ -18,47 +18,65 @@ for (const file of requiredFiles) {
     assert.ok(existsSync(join(root, file)), `missing release artifact: ${file}`);
 }
 
-const forbiddenNames = new Set(['.env', '.env.production', '.env.local']);
+const forbiddenNames = (name) => name.startsWith('.env');
 const forbiddenContent = [
-    /-----BEGIN [A-Z ]+PRIVATE KEY-----/,
-    /MEDIA_BRIDGE_SECRET\s*[:=]/,
-    /APP_KEY\s*[:=]\s*(?!<from-secret-store>)/,
-    /DB_PASSWORD\s*[:=]/,
+    { pattern: /-----BEGIN [A-Z ]+PRIVATE KEY-----/, label: 'private key' },
+    { pattern: /MEDIA_BRIDGE_SECRET[ \t]*[:=]/, label: 'media bridge secret' },
+    { pattern: /APP_KEY[ \t]*[:=][ \t]*(?!<from-secret-store>)/, label: 'application key' },
+    { pattern: /DB_PASSWORD[ \t]*[:=]/, label: 'database password' },
+    {
+        pattern: /(?:127\.0\.0\.1(?::\d+)?|localhost(?::\d+|\/(?:api|sanctum|health|v\d+)))/i,
+        label: 'local endpoint',
+    },
+    {
+        pattern: /\bstorage[\\/]app[\\/]private[\\/][^\s"'`]+/i,
+        label: 'raw private storage path',
+    },
+    {
+        pattern: /(?:\/var\/lib\/beta-bos-media|\/srv\/beta-bos\/private|\/data\/media)(?:\/|$)/i,
+        label: 'raw private storage path',
+    },
 ];
 
-const walk = (directory) => {
-    const entries = readdirSync(directory, { withFileTypes: true });
-    for (const entry of entries) {
-        const path = join(directory, entry.name);
-        if (entry.isDirectory()) walk(path);
-        else {
-            assert.ok(!forbiddenNames.has(entry.name), `secret environment file in artifact: ${path}`);
-            if (statSync(path).size > 5_000_000) continue;
-            const content = readFileSync(path, 'utf8');
-            for (const pattern of forbiddenContent) {
-                assert.ok(!pattern.test(content), `forbidden secret or private credential in artifact: ${path}`);
-            }
+const streamChunkSize = 64 * 1024;
+const scanCarrySize = 4096;
+
+const scanFile = async (filePath) => {
+    const stream = createReadStream(filePath, { highWaterMark: streamChunkSize });
+    let carry = '';
+
+    for await (const chunk of stream) {
+        // Latin-1 preserves every byte while keeping memory bounded. The
+        // checks are ASCII markers, so this scans text and binary artifacts
+        // without loading an entire file or trusting its extension.
+        const window = carry + chunk.toString('latin1');
+
+        for (const { pattern, label } of forbiddenContent) {
+            assert.ok(!pattern.test(window), `${label} found in ${filePath}`);
+        }
+
+        carry = window.slice(-scanCarrySize);
+    }
+};
+
+const walk = async (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const filePath = join(directory, entry.name);
+        const relativePath = relative(root, filePath).replaceAll('\\', '/');
+
+        assert.ok(!forbiddenNames(entry.name), `environment file included: ${relativePath}`);
+        assert.ok(
+            !relativePath.startsWith('backend/tests/') && relativePath !== 'backend/tests',
+            `backend test file included: ${relativePath}`,
+        );
+
+        if (entry.isDirectory()) {
+            await walk(filePath);
+        } else if (entry.isFile()) {
+            await scanFile(filePath);
         }
     }
 };
 
-walk(root);
-
-for (const app of ['site', 'store-admin', 'storefront', 'platform-admin']) {
-    const dist = join(root, app, 'dist');
-    const files = readdirSync(dist, { withFileTypes: true });
-    const scanDist = (directory) => {
-        for (const entry of readdirSync(directory, { withFileTypes: true })) {
-            const path = join(directory, entry.name);
-            if (entry.isDirectory()) scanDist(path);
-            else if (statSync(path).size <= 5_000_000) {
-                const content = readFileSync(path, 'utf8');
-                assert.ok(!/APP_KEY|DB_PASSWORD|MEDIA_BRIDGE_SECRET|127\.0\.0\.1(?::\d+)?|BEGIN .*PRIVATE KEY/i.test(content), `private value or local endpoint in frontend artifact: ${path}`);
-            }
-        }
-    };
-    assert.ok(files.length > 0, `empty frontend artifact: ${app}`);
-    scanDist(dist);
-}
-
+await walk(root);
 console.log(`Release artifact validation passed: ${root}`);
