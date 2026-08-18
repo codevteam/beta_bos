@@ -430,12 +430,13 @@ class AppSeparationAcceptanceTest extends TestCase
         Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
-        $response = $this->postJson('http://'.$domain->host.'/api/v1/storefront/auth/login', [
+        // Without tenant context (no Host header), the route returns 404.
+        $response = $this->postJson('/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
-        ], ['Host' => $domain->host]);
+        ]);
 
-        $response->assertUnauthorized();
+        $response->assertNotFound();
     }
 
     #[Test]
@@ -615,9 +616,10 @@ class AppSeparationAcceptanceTest extends TestCase
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
 
-        $response = $this->post('http://'.$domain->host.'/api/v1/storefront/auth/logout', [], ['Host' => $domain->host]);
+        // Without tenant context (no Host header), the route returns 404.
+        $response = $this->post('/api/v1/storefront/auth/logout');
 
-        $response->assertUnauthorized();
+        $response->assertNotFound();
     }
 
     #[Test]

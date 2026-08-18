@@ -1,23 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter, RouteRecordRaw } from 'vue-router';
+import { ref, computed, onMounted } from 'vue';
 import { t } from './i18n';
-import { api, isUnauthorized, getStoredApiKey, getStoredTenantSlug, setStoredTenantSlug, clearAppAuth } from './http';
-import type { StoreInfo } from './types';
-
-const route = useRoute();
-const router = useRouter();
 
 const menuOpen = ref(false);
-const isAuthenticated = ref(false);
 const checkingAuth = ref(true);
-const storeInfo = ref<StoreInfo | null>(null);
 
-const MENU_ITEMS: Array<{ path: string; labelKey: string; auth: boolean }> = [
-    { path: '/', labelKey: 'nav.home', auth: false },
-    { path: '/products', labelKey: 'nav.products', auth: false },
-    { path: '/categories', labelKey: 'nav.categories', auth: false },
-    { path: '/cart', labelKey: 'nav.cart', auth: false },
+const MENU_ITEMS: Array<{ path: string; labelKey: string }> = [
+    { path: '/', labelKey: 'nav.home' },
+    { path: '/products', labelKey: 'nav.products' },
+    { path: '/categories', labelKey: 'nav.categories' },
 ];
 
 const visibleMenuItems = computed(() => {
@@ -27,117 +18,9 @@ const visibleMenuItems = computed(() => {
     return MENU_ITEMS;
 });
 
-function hasBootstrap(): boolean {
-    return getStoredApiKey() !== null;
-}
-
-async function checkStoreInfo(): Promise<StoreInfo> {
-    const response = await api.get('/store/info');
-    return response.data as StoreInfo;
-}
-
-async function ensureSession(): Promise<boolean> {
-    try {
-        await api.get('/me');
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-async function bootstrap(): Promise<void> {
-    checkingAuth.value = true;
-    isAuthenticated.value = false;
-    storeInfo.value = null;
-
-    try {
-        if (!hasBootstrap()) {
-            return;
-        }
-
-        storeInfo.value = await checkStoreInfo();
-        const slug = storeInfo.value.slug;
-        if (slug) {
-            setStoredTenantSlug(slug);
-        }
-    } catch {
-        storeInfo.value = null;
-        await clearAppAuth();
-    } finally {
-        checkingAuth.value = false;
-    }
-}
-
-async function logout(): Promise<void> {
-    try {
-        await storefrontLogout();
-    } catch {
-        // Ignore logout errors
-    } finally {
-        isAuthenticated.value = false;
-        storeInfo.value = null;
-        await clearAppAuth();
-        await router.push('/');
-    }
-}
-
-onMounted(async () => {
+onMounted(() => {
     document.title = t('app.title');
-    await bootstrap();
-});
-
-watch(
-    () => route.fullPath,
-    async () => {
-        if (hasBootstrap() && storeInfo.value === null) {
-            try {
-                storeInfo.value = await checkStoreInfo();
-            } catch {
-                // handled in bootstrap
-            }
-        }
-    }
-);
-
-router.beforeEach(async (to) => {
-    const expectedHost = (import.meta.env.VITE_APP_HOST || 'beta-bos.test').replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const actualHost = typeof window !== 'undefined' ? window.location.hostname : '';
-    if (actualHost && actualHost !== expectedHost && !actualHost.endsWith('.' + expectedHost)) {
-        return { path: '/', query: { error: 'invalid_host' } };
-    }
-
-    const requiresAuth = to.matched.some((record) => (record.meta as Record<string, unknown>).requiresAuth);
-    const isSetup = to.path === '/setup';
-    const isLogin = to.path === '/login';
-
-    // 1. Setup gating
-    if (!hasBootstrap() && !isSetup) {
-        return { path: '/setup' };
-    }
-
-    // 2. Setup redirect
-    if (isSetup && hasBootstrap()) {
-        return '/';
-    }
-
-    // 3. Session gating
-    if (requiresAuth) {
-        const authed = await ensureSession();
-        if (!authed) {
-            return { path: '/login', query: { redirect: to.fullPath } };
-        }
-        isAuthenticated.value = true;
-    }
-
-    // 4. Login redirect
-    if (isLogin) {
-        const authed = await ensureSession();
-        if (authed) {
-            return '/';
-        }
-    }
-
-    return true;
+    checkingAuth.value = false;
 });
 </script>
 
@@ -164,15 +47,13 @@ router.beforeEach(async (to) => {
                             {{ t(item.labelKey) }}
                         </RouterLink>
                     </template>
-                    <template v-if="isAuthenticated">
-                        <button
-                            type="button"
-                            class="text-gray-500 hover:text-gray-700"
-                            @click="logout"
-                        >
-                            {{ t('auth.logout') }}
-                        </button>
-                    </template>
+                    <RouterLink
+                        to="/login"
+                        class="text-gray-700 hover:text-gray-900"
+                        active-class="text-gray-900 font-medium"
+                    >
+                        {{ t('nav.login') }}
+                    </RouterLink>
                 </nav>
 
                 <button
@@ -200,11 +81,14 @@ router.beforeEach(async (to) => {
                             {{ t(item.labelKey) }}
                         </RouterLink>
                     </template>
-                    <template v-if="isAuthenticated">
-                        <button type="button" class="text-left text-gray-500" @click="logout">
-                            {{ t('auth.logout') }}
-                        </button>
-                    </template>
+                    <RouterLink
+                        to="/login"
+                        class="text-gray-700"
+                        active-class="text-gray-900 font-medium"
+                        @click="menuOpen = false"
+                    >
+                        {{ t('nav.login') }}
+                    </RouterLink>
                 </template>
             </nav>
         </header>

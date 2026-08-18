@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { storefrontLogin, storefrontLogout, fetchCsrf, validationErrors, serverErrorMessage } from '../http';
+import { storefrontLogin, storefrontLogout, validationErrors, serverErrorMessage } from '../http';
 
 const route = useRoute();
 const router = useRouter();
@@ -103,6 +103,13 @@ async function handleLogout(): Promise<void> {
             >
                 {{ loading ? t('auth.login.loading') : t('auth.login.submit') }}
             </button>
+
+            <p class="mt-4 text-center text-sm text-gray-600">
+                {{ t('auth.login.no_account') }}
+                <RouterLink to="/register" class="text-blue-600 hover:underline">
+                    {{ t('auth.login.register_link') }}
+                </RouterLink>
+            </p>
         </form>
     </div>
 </template>

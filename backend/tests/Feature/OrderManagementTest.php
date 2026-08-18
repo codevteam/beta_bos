@@ -12,6 +12,8 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -62,9 +64,22 @@ class OrderManagementTest extends TestCase
         ];
     }
 
+    private function createCustomer(Tenant $tenant): User
+    {
+        $customer = User::factory()->create();
+        TenantMembership::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $customer->id,
+            'role' => MembershipRole::Customer->value,
+            'status' => 'active',
+        ]);
+        return $customer;
+    }
+
     private function placeCheckout(Tenant $tenant, int $variantId, int $quantity = 1, string $key = 'order-key-001'): TestResponse
     {
-        return $this->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId, $quantity), null, $this->tenantHosts[$tenant->id], [
+        $customer = $this->createCustomer($tenant);
+        return $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId, $quantity), null, $this->tenantHosts[$tenant->id], [
             'Idempotency-Key' => $key,
         ])->assertCreated();
     }
@@ -200,7 +215,7 @@ class OrderManagementTest extends TestCase
         $host = $this->tenantHosts[$tenant->id];
 
         $this->callCallback(
-            'http://'.$host.'/api/v1/payments/callback',
+            $checkout->json('payment.callback_url'),
             $checkout->json('payment.callback_payload'),
             $checkout->json('payment.callback_signature'),
             $this->apiKeys[$tenant->id],

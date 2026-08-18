@@ -202,17 +202,14 @@ class CheckoutController extends Controller
 
     private function resolveCart(Request $request): Cart
     {
+        // Checkout requires customer authentication (auth:sanctum + customer middleware).
+        // Guest checkout and X-Session-Id are not accepted.
         $user = $request->user();
-        $sessionId = $request->header('X-Session-Id');
 
-        if ($user !== null) {
-            return $this->cartService->resolveCart($user->id, null);
+        if ($user === null) {
+            abort(401);
         }
 
-        if ($sessionId !== null) {
-            return $this->cartService->resolveCart(null, $sessionId);
-        }
-
-        return $this->cartService->resolveCart(null, 'guest-'.uniqid());
+        return $this->cartService->resolveCart($user->id, null);
     }
 }

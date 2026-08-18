@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\Tenant;
+use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -202,7 +203,16 @@ class OwnerPanelTest extends TestCase
             'status' => 'active',
         ], $token)->assertOk();
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', [
+        // Create a customer for checkout authentication
+        $customer = User::factory()->create();
+        TenantMembership::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $customer->id,
+            'role' => MembershipRole::Customer->value,
+            'status' => 'active',
+        ]);
+
+        $checkout = $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', [
             'items' => [['variant_id' => $variant['id'], 'quantity' => 2]],
             'customer_name' => 'مشتری آزمون',
             'customer_email' => 'customer@example.test',

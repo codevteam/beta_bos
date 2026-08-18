@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipRole;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
@@ -12,8 +13,11 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\Helpers\ActsAsTenantMember;
 use Tests\TestCase;
 
@@ -21,6 +25,9 @@ class CheckoutOrderPaymentTest extends TestCase
 {
     use ActsAsTenantMember, RefreshDatabase;
 
+    /**
+     * Create a product with stock for the given tenant.
+     */
     private function createProductWithStock(int $stock = 10, int $price = 1_250_000, string $sku = 'SKU-001'): array
     {
         [$tenant] = $this->setUpTenantMember();
@@ -46,6 +53,23 @@ class CheckoutOrderPaymentTest extends TestCase
         return [$tenant, $variant];
     }
 
+    /**
+     * Create a customer user with membership in the given tenant.
+     */
+    private function createCustomer(Tenant $tenant): User
+    {
+        $customer = User::factory()->create();
+
+        TenantMembership::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $customer->id,
+            'role' => MembershipRole::Customer->value,
+            'status' => 'active',
+        ]);
+
+        return $customer;
+    }
+
     private function validCheckoutPayload(int $variantId, int $quantity = 1): array
     {
         return [
@@ -59,6 +83,20 @@ class CheckoutOrderPaymentTest extends TestCase
                 'country' => 'IR',
             ],
         ];
+    }
+
+    private function authenticatedCheckout(array $payload, Tenant $tenant, array $extraHeaders = []): TestResponse
+    {
+        $customer = $this->createCustomer($tenant);
+
+        return $this->actingAs($customer)->tenantRequest(
+            'post',
+            '/api/v1/checkout',
+            $payload,
+            null,
+            $this->tenantHosts[$tenant->id],
+            $extraHeaders,
+        );
     }
 
     private function callCallback(string $url, string $payload, string $signature, ?string $apiKey = null): TestResponse
@@ -76,7 +114,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 2);
 
-        $response = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        $response = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-key-001',
         ])->assertCreated();
 
@@ -129,7 +167,9 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 2);
 
-        $first = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        $customer = $this->createCustomer($tenant);
+
+        $first = $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
             'Idempotency-Key' => 'checkout-key-002',
         ])->assertCreated();
 
@@ -137,7 +177,7 @@ class CheckoutOrderPaymentTest extends TestCase
         $paymentCountBefore = Payment::withoutGlobalScopes()->count();
         $variantStockAfterFirst = $variant->fresh()->stock_quantity;
 
-        $second = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        $second = $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
             'Idempotency-Key' => 'checkout-key-002',
         ])->assertOk();
 
@@ -153,7 +193,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id])
+        $this->authenticatedCheckout($payload, $tenant)
             ->assertStatus(422)
             ->assertJsonValidationErrors('idempotency_key');
     }
@@ -164,7 +204,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 5);
 
-        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-insufficient',
         ])->assertStatus(422)
             ->assertJsonValidationErrors('items');
@@ -181,7 +221,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-inactive',
         ])->assertStatus(422)
             ->assertJsonValidationErrors('items');
@@ -197,10 +237,22 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variantA->id, 1);
 
-        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenantB->id], [
+        $this->authenticatedCheckout($payload, $tenantB, [
             'Idempotency-Key' => 'checkout-cross-tenant',
         ])->assertStatus(422)
             ->assertJsonValidationErrors('items');
+    }
+
+    public function test_guest_checkout_rejected_with_401(): void
+    {
+        [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
+
+        $payload = $this->validCheckoutPayload($variant->id, 1);
+
+        // Request without authentication should return 401
+        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+            'Idempotency-Key' => 'checkout-guest',
+        ])->assertUnauthorized();
     }
 
     public function test_payment_callback_succeeds_and_updates_order_status(): void
@@ -210,7 +262,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-callback',
         ])->assertCreated();
 
@@ -243,7 +295,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-replay',
         ])->assertCreated();
 
@@ -272,7 +324,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-tamper',
         ])->assertCreated();
 
@@ -303,7 +355,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-bad-sig',
         ])->assertCreated();
 
@@ -327,7 +379,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-retry',
         ])->assertCreated();
 
@@ -359,7 +411,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-price-snapshot',
         ])->assertCreated();
 
@@ -376,11 +428,12 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-concurrent-1',
         ])->assertCreated();
 
-        $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenant->id], [
+        // Second checkout with same variant should fail due to insufficient stock
+        $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-concurrent-2',
         ])->assertStatus(422)
             ->assertJsonValidationErrors('items');
@@ -398,7 +451,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variantA->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $this->tenantHosts[$tenantA->id], [
+        $checkout = $this->authenticatedCheckout($payload, $tenantA, [
             'Idempotency-Key' => 'checkout-cross-callback',
         ])->assertCreated();
 
@@ -422,7 +475,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-no-key',
         ])->assertCreated();
 
@@ -441,7 +494,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-expired-url',
         ])->assertCreated();
 
@@ -466,7 +519,7 @@ class CheckoutOrderPaymentTest extends TestCase
 
         $payload = $this->validCheckoutPayload($variant->id, 1);
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $payload, null, $host, [
+        $checkout = $this->authenticatedCheckout($payload, $tenant, [
             'Idempotency-Key' => 'checkout-tampered-url',
         ])->assertCreated();
 
@@ -485,7 +538,7 @@ class CheckoutOrderPaymentTest extends TestCase
         [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
         $host = $this->tenantHosts[$tenant->id];
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variant->id, 1), null, $host, [
+        $checkout = $this->authenticatedCheckout($this->validCheckoutPayload($variant->id, 1), $tenant, [
             'Idempotency-Key' => 'checkout-malformed',
         ])->assertCreated();
 
@@ -512,7 +565,7 @@ class CheckoutOrderPaymentTest extends TestCase
         [$tenant, $variant] = $this->createProductWithStock(stock: 10, price: 1_250_000);
         $host = $this->tenantHosts[$tenant->id];
 
-        $checkout = $this->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variant->id, 1), null, $host, [
+        $checkout = $this->authenticatedCheckout($this->validCheckoutPayload($variant->id, 1), $tenant, [
             'Idempotency-Key' => 'checkout-missing-amount',
         ])->assertCreated();
 

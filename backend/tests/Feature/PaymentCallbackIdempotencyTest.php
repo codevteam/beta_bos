@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\PaymentServiceInterface;
+use App\Enums\MembershipRole;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
@@ -17,6 +18,8 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
 use App\Services\FakePaymentService;
 use App\Services\TransactionalNotifier;
 use Illuminate\Database\QueryException;
@@ -71,9 +74,33 @@ class PaymentCallbackIdempotencyTest extends TestCase
         ];
     }
 
+    private function createCustomer(Tenant $tenant): User
+    {
+        $customer = User::factory()->create();
+        TenantMembership::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $customer->id,
+            'role' => MembershipRole::Customer->value,
+            'status' => 'active',
+        ]);
+        return $customer;
+    }
+
     private function checkout(int $variantId, string $key, ?string $host = null): TestResponse
     {
-        return $this->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId), null, $host, [
+        $tenantId = null;
+        foreach ($this->tenantHosts as $id => $h) {
+            if ($h === $host || $host === null) {
+                $tenantId = $id;
+                break;
+            }
+        }
+        if ($tenantId === null) {
+            $tenantId = array_key_last($this->tenantHosts);
+        }
+        $tenant = \App\Models\Tenant::findOrFail($tenantId);
+        $customer = $this->createCustomer($tenant);
+        return $this->actingAs($customer)->tenantRequest('post', '/api/v1/checkout', $this->validCheckoutPayload($variantId), null, $host, [
             'Idempotency-Key' => $key,
         ])->assertCreated();
     }

@@ -26,73 +26,13 @@ const getStorefrontTenantHost = (): string => {
     return import.meta.env.VITE_TENANT_HOST || 'demo.beta-bos.test';
 };
 
-const STORE_API_KEY_STORAGE_KEY = 'store_api_key';
-const TENANT_SLUG_STORAGE_KEY = 'tenant_slug';
-
-export function getStoredApiKey(): string | null {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    return localStorage.getItem(STORE_API_KEY_STORAGE_KEY);
-}
-
-export function setStoredApiKey(key: string): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    localStorage.setItem(STORE_API_KEY_STORAGE_KEY, key);
-    api.defaults.headers.common['X-Store-Api-Key'] = key;
-    webAuth.defaults.headers.common['X-Store-Api-Key'] = key;
-}
-
-export function getStoredTenantSlug(): string | null {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    return localStorage.getItem(TENANT_SLUG_STORAGE_KEY);
-}
-
-export function setStoredTenantSlug(slug: string): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    localStorage.setItem(TENANT_SLUG_STORAGE_KEY, slug);
-}
-
-export function clearStoredTenantSlug(): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    localStorage.removeItem(TENANT_SLUG_STORAGE_KEY);
-}
-
-export function clearStoredApiKey(): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    localStorage.removeItem(STORE_API_KEY_STORAGE_KEY);
-    delete api.defaults.headers.common['X-Store-Api-Key'];
-    delete webAuth.defaults.headers.common['X-Store-Api-Key'];
-}
-
-export async function clearAppAuth(): Promise<void> {
-    clearStoredApiKey();
-    clearStoredTenantSlug();
-}
-
 export const api = axios.create({
     baseURL,
-    withCredentials: false,
+    withCredentials: true,
 });
 
 export const webAuth = axios.create({
-    baseURL: authBaseURL,
+    baseURL: authBaseURL || baseURL,
     withCredentials: true,
 });
 
@@ -123,12 +63,6 @@ webAuth.interceptors.request.use((config) => {
     }
     return config;
 });
-
-const storedApiKey = getStoredApiKey();
-if (storedApiKey !== null) {
-    api.defaults.headers.common['X-Store-Api-Key'] = storedApiKey;
-    webAuth.defaults.headers.common['X-Store-Api-Key'] = storedApiKey;
-}
 
 export async function fetchCsrf(): Promise<void> {
     await webAuth.get('/sanctum/csrf-cookie');
@@ -177,6 +111,17 @@ export async function storefrontLogin(email: string, password: string): Promise<
     await webAuth.post('/api/v1/storefront/auth/login', { email, password });
 }
 
+export async function storefrontRegister(payload: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    password: string;
+}): Promise<void> {
+    await fetchCsrf();
+    await webAuth.post('/api/v1/storefront/auth/register', payload);
+}
+
 export async function storefrontLogout(): Promise<void> {
+    await fetchCsrf();
     await webAuth.post('/api/v1/storefront/auth/logout');
 }
