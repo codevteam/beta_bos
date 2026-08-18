@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
 import { formatPrice } from '../format';
-import { api, serverErrorMessage } from '../http';
+import { api, isUnauthorized, serverErrorMessage } from '../http';
 import type { Cart, CheckoutPayload, Order } from '../types';
 
 const router = useRouter();
@@ -37,6 +37,10 @@ async function loadCart(): Promise<void> {
             router.push('/cart');
         }
     } catch (loadError) {
+        if (isUnauthorized(loadError)) {
+            await router.push({ path: '/login', query: { redirect: '/checkout' } });
+            return;
+        }
         error.value = serverErrorMessage(loadError);
     } finally {
         loading.value = false;
@@ -61,6 +65,10 @@ async function submitOrder(): Promise<void> {
         });
         successOrder.value = response.data.order;
     } catch (submitError) {
+        if (isUnauthorized(submitError)) {
+            await router.push({ path: '/login', query: { redirect: '/checkout' } });
+            return;
+        }
         error.value = serverErrorMessage(submitError);
     } finally {
         submitting.value = false;

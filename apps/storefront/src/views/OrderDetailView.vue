@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { t } from '../i18n';
 import { formatPrice } from '../format';
-import { api, serverErrorMessage } from '../http';
+import { api, isUnauthorized, serverErrorMessage } from '../http';
 import type { Order } from '../types';
 
 const route = useRoute();
+const router = useRouter();
 const orderId = route.params.id as string;
 
 const order = ref<Order | null>(null);
@@ -20,6 +21,10 @@ async function loadOrder(): Promise<void> {
         const response = await api.get<Order>(`/orders/${orderId}`);
         order.value = response.data;
     } catch (loadError) {
+        if (isUnauthorized(loadError)) {
+            await router.push({ path: '/login', query: { redirect: `/orders/${orderId}` } });
+            return;
+        }
         error.value = serverErrorMessage(loadError);
     } finally {
         loading.value = false;
@@ -81,6 +86,10 @@ onMounted(loadOrder);
                         {{ t('orders.empty') }}
                     </div>
                 </div>
+
+                <RouterLink to="/orders" class="text-blue-600 hover:underline">
+                    {{ t('orders.back') }}
+                </RouterLink>
             </div>
         </div>
     </div>

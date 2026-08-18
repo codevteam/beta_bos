@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
 import { formatPrice } from '../format';
-import { api, serverErrorMessage } from '../http';
+import { api, isUnauthorized, serverErrorMessage } from '../http';
 import type { Order } from '../types';
 
 const router = useRouter();
@@ -19,6 +19,10 @@ async function loadOrders(): Promise<void> {
         const response = await api.get<{ orders: Order[] }>('/orders');
         orders.value = response.data.orders;
     } catch (loadError) {
+        if (isUnauthorized(loadError)) {
+            await router.push({ path: '/login', query: { redirect: '/orders' } });
+            return;
+        }
         error.value = serverErrorMessage(loadError);
     } finally {
         loading.value = false;

@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
 import { formatPrice } from '../format';
-import { api, serverErrorMessage } from '../http';
+import { api, isUnauthorized, serverErrorMessage } from '../http';
 import type { Cart, CartItem } from '../types';
 
 const router = useRouter();
@@ -21,6 +21,10 @@ async function loadCart(): Promise<void> {
         const response = await api.get<{ cart: Cart }>('/cart');
         cart.value = response.data.cart;
     } catch (loadError) {
+        if (isUnauthorized(loadError)) {
+            await router.push({ path: '/login', query: { redirect: '/cart' } });
+            return;
+        }
         error.value = serverErrorMessage(loadError);
     } finally {
         loading.value = false;
@@ -34,6 +38,10 @@ async function updateQuantity(item: CartItem, quantity: number): Promise<void> {
         await api.patch(`/cart/items/${item.id}`, { quantity });
         await loadCart();
     } catch (updateError) {
+        if (isUnauthorized(updateError)) {
+            await router.push({ path: '/login', query: { redirect: '/cart' } });
+            return;
+        }
         error.value = serverErrorMessage(updateError);
     } finally {
         updating.value.delete(item.id);
@@ -46,6 +54,10 @@ async function removeItem(item: CartItem): Promise<void> {
         await api.delete(`/cart/items/${item.id}`);
         await loadCart();
     } catch (removeError) {
+        if (isUnauthorized(removeError)) {
+            await router.push({ path: '/login', query: { redirect: '/cart' } });
+            return;
+        }
         error.value = serverErrorMessage(removeError);
     } finally {
         removing.value.delete(item.id);
@@ -57,6 +69,10 @@ async function clearCart(): Promise<void> {
         await api.delete('/cart');
         await loadCart();
     } catch (clearError) {
+        if (isUnauthorized(clearError)) {
+            await router.push({ path: '/login', query: { redirect: '/cart' } });
+            return;
+        }
         error.value = serverErrorMessage(clearError);
     }
 }
