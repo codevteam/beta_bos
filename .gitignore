@@ -16,3 +16,27 @@ apps/*/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Laravel bootstrap cache
+backend/bootstrap/cache/*.php
+!backend/bootstrap/cache/.gitignore
+
+# Laravel storage (logs, cache, sessions)
+backend/storage/logs/*
+backend/storage/logs/.gitignore
+backend/storage/framework/cache/*
+backend/storage/framework/cache/.gitignore
+backend/storage/framework/sessions/*
+backend/storage/framework/sessions/.gitignore
+backend/storage/framework/views/*
+backend/storage/framework/views/.gitignore
+
+# Test output
+backend/tests/coverage/
+backend/tests/Browser/codecov/
+
+# Freebuff local state
+.freebuff/
+
+# Package lock (keep committed)
+# package-lock.json
