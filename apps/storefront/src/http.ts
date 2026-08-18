@@ -32,7 +32,7 @@ export const api = axios.create({
 });
 
 export const webAuth = axios.create({
-    baseURL: authBaseURL || baseURL,
+    baseURL: authBaseURL || '',
     withCredentials: true,
 });
 
