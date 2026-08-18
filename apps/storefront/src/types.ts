@@ -94,9 +94,16 @@ export interface Order {
     total_amount: number;
     currency: string;
     shipping_fee: number;
+    shipping_method: string;
     customer_name: string;
     customer_email: string;
-    shipping_address: Record<string, unknown>;
+    shipping_address: {
+        line1: string;
+        line2?: string;
+        city: string;
+        postal_code: string;
+        country: string;
+    };
     items: OrderItem[];
     payment: Payment | null;
     created_at?: string;

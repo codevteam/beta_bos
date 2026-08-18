@@ -51,9 +51,27 @@ onMounted(loadOrder);
                             <p class="font-medium">{{ order.status }}</p>
                         </div>
                         <div>
+                            <p class="text-sm text-gray-500">{{ t('checkout.subtotal') }}</p>
+                            <p class="font-medium">{{ formatPrice(order.total_amount - order.shipping_fee) }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">{{ t('checkout.shipping') }} ({{ order.shipping_method }})</p>
+                            <p class="font-medium">{{ formatPrice(order.shipping_fee) }}</p>
+                        </div>
+                        <div>
                             <p class="text-sm text-gray-500">{{ t('orders.total') }}</p>
                             <p class="font-medium">{{ formatPrice(order.total_amount) }}</p>
                         </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                    <h2 class="text-lg font-bold mb-4">{{ t('checkout.shipping_address') }}</h2>
+                    <div class="text-sm text-gray-700 space-y-1">
+                        <p>{{ order.shipping_address.line1 }}</p>
+                        <p v-if="order.shipping_address.line2">{{ order.shipping_address.line2 }}</p>
+                        <p>{{ order.shipping_address.city }}, {{ order.shipping_address.postal_code }}</p>
+                        <p>{{ order.shipping_address.country }}</p>
                     </div>
                 </div>
 

@@ -101,6 +101,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'checkout.place_order': () => 'ثبت سفارش',
     'checkout.success': () => 'سفارش شما با موفقیت ثبت شد.',
     'checkout.error': () => 'خطا در ثبت سفارش.',
+    'checkout.subtotal': () => 'جمع اقلام',
+    'checkout.shipping': () => 'ارسال',
+    'checkout.total': () => 'جمع کل',
 
     'orders.title': () => 'سفارش‌های من',
     'orders.empty': () => 'سفارشی ثبت نشده است.',

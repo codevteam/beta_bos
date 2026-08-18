@@ -101,6 +101,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'checkout.place_order': () => 'Place Order',
     'checkout.success': () => 'Your order has been placed successfully.',
     'checkout.error': () => 'Failed to place order.',
+    'checkout.subtotal': () => 'Subtotal',
+    'checkout.shipping': () => 'Shipping',
+    'checkout.total': () => 'Total',
 
     'orders.title': () => 'My Orders',
     'orders.empty': () => 'No orders yet.',

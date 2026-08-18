@@ -13,6 +13,7 @@ const loading = ref(true);
 const submitting = ref(false);
 const error = ref('');
 const successOrder = ref<Order | null>(null);
+const shippingFee = ref(20000); // Default flat rate from config
 
 const form = ref<CheckoutPayload>({
     customer_name: '',
@@ -87,9 +88,30 @@ onMounted(loadCart);
 
             <div v-if="loading" class="text-gray-500">{{ t('common.loading') }}</div>
 
-            <div v-else-if="successOrder" class="bg-white border border-gray-200 rounded-lg p-8 text-center">
+            <div v-else-if="successOrder" class="bg-white border border-gray-200 rounded-lg p-8">
                 <p class="text-green-600 text-lg font-medium mb-4">{{ t('checkout.success') }}</p>
-                <p class="text-gray-500 mb-6">Order #{{ successOrder.id }}</p>
+                <div class="space-y-2 mb-6">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">{{ t('orders.detail') }}</span>
+                        <span class="font-medium">#{{ successOrder.id }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">{{ t('orders.status') }}</span>
+                        <span class="font-medium">{{ successOrder.status }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">{{ t('orders.payment') }}</span>
+                        <span class="font-medium">{{ successOrder.payment?.status ?? t('common.loading') }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">{{ t('checkout.shipping') }}</span>
+                        <span>{{ formatPrice(successOrder.shipping_fee) }}</span>
+                    </div>
+                    <div class="flex justify-between text-lg font-bold mt-2 pt-2 border-t border-gray-200">
+                        <span>{{ t('checkout.total') }}</span>
+                        <span>{{ formatPrice(successOrder.total_amount) }}</span>
+                    </div>
+                </div>
                 <RouterLink to="/orders" class="text-blue-600 hover:underline">
                     {{ t('orders.title') }}
                 </RouterLink>
@@ -153,13 +175,24 @@ onMounted(loadCart);
                             <p class="font-medium">{{ formatPrice(item.total_amount) }}</p>
                         </div>
                     </div>
-                    <div class="mt-4 pt-4 border-t border-gray-200 flex items-center justify-between">
-                        <p class="text-xl font-bold">{{ t('cart.total') }} {{ formatPrice(cart.total_amount) }}</p>
+                    <div class="mt-4 pt-4 border-t border-gray-200">
+                        <div class="flex justify-between text-sm text-gray-600 mb-2">
+                            <span>{{ t('checkout.subtotal') }}</span>
+                            <span>{{ formatPrice(cart.total_amount) }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm text-gray-600 mb-2">
+                            <span>{{ t('checkout.shipping') }}</span>
+                            <span>{{ formatPrice(shippingFee) }}</span>
+                        </div>
+                        <div class="flex justify-between text-xl font-bold mt-2 pt-2 border-t border-gray-200">
+                            <span>{{ t('checkout.total') }}</span>
+                            <span>{{ formatPrice(cart.total_amount + shippingFee) }}</span>
+                        </div>
                         <button
                             type="button"
                             :disabled="submitting"
                             @click="submitOrder"
-                            class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded disabled:opacity-50"
+                            class="w-full mt-4 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded disabled:opacity-50"
                         >
                             {{ submitting ? t('common.loading') : t('checkout.place_order') }}
                         </button>

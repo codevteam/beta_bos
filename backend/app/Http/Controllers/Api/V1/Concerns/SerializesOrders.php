@@ -14,6 +14,7 @@ trait SerializesOrders
             'status' => $order->status->value,
             'total_amount' => $order->total_amount,
             'shipping_fee' => $order->shipping_fee,
+            'shipping_method' => $order->shipping_method,
             'currency' => $order->currency,
             'customer_name' => $order->customer_name,
             'customer_email' => $order->customer_email,
