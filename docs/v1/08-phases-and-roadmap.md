@@ -112,4 +112,24 @@ T-514A با proof واقعی کامل شد. رفتار تأییدشده:
 Proof: ۱۹ تست focused (CustomerAuthTest ۱۱ + CartApiTest ۸) سبز، suite کامل ۳۸۴
 تست (۱۵۱۱ assertion)، Pint، build هر چهار app و `git diff --check` بدون خطا.
 
-کار بعدی: `T-514B` — checkout و order فعال برای customer احرازشده.
+## وضعیت T-514A-H — حذف API key از storefront و احرازشده checkout (۲۰۲۶-۰۸-۱۸)
+
+T-514A-H و T-514B با proof واقعی کامل شدند. رفتار تأییدشده:
+
+- `api.key` middleware از مسیرهای storefront auth، cart، checkout و customer orders حذف شد.
+- storefront frontend دیگر API key ذخیره یا ارسال نمی‌کند؛ `X-Store-Api-Key` حذف شد.
+- storefront از Sanctum session + CSRF برای احرازهویت customer استفاده می‌کند.
+- checkout با `auth:sanctum` + `customer` middleware اجباری شد.
+- guest checkout با ۴۰۱ رد می‌شود.
+- `X-Session-Id` دیگر برای checkout پذیرفته نمی‌شود.
+- cart فقط از authenticated customer user و current tenant resolve می‌شود.
+- price snapshot، stock locking، oversell prevention، shipping snapshot،
+  idempotency و payment sandbox حفظ شدند.
+- signed payment callback و HMAC validation حفظ شدند.
+- storefront دارای صفحات register و login با i18n کامل است.
+- `RegisterView.vue` اضافه شد.
+
+Proof: ۳۸۶ تست سبز (۱۵۱۷ assertion)، build چهار app، بدون secret یا API key
+در bundle storefront.
+
+کار بعدی: `T-514C` — اتصال storefront UI به checkout و payment.

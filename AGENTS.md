@@ -310,9 +310,9 @@ blocker یا کار بعدی:
 | T-511 | DONE | upload مستقیم browser و finalize از مسیر Storage Bridge |
 | T-512 | DONE | تکمیل onboarding و platform ops: recovery، identity، notification و public API docs |
 | T-513 | DONE | گیت انتخاب درگاه پرداخت + remediation callback: retry واقعی، signed URL موقت اجباری، هندل امن payload نامعتبر، T-513D idempotency اتمیک، T-513E مدل Option A (history کامل attempt با callback_key قطعی)، T-513G commit خودکفای مسیر callback و T-513H migration policy امن (rollback با پیش‌شرط، بدون حذف history) (proof: ۳۷۳ تست، Pint، build چهار app و تأیید clean checkout) |
-| T-514A | DONE | customer auth (register/login tenant-scoped) + cart فقط برای customer احرازشده؛ جداسازی store-admin با role customer و middleware `store.admin`؛ proof: ۱۹ تست focused، suite کامل ۳۸۴ تست، Pint، build چهار app |
-| T-514B | NEXT | checkout و order فعال برای customer احرازشده |
-| T-514C | NEXT | payment و callback مشتری |
+| T-514A-H | DONE | customer browser auth: حذف API key از storefront، Sanctum session + CSRF، checkout با auth:sanctum + customer؛ proof: ۳۸۶ تست سبز، build چهار app، بدون secret در bundle |
+| T-514B | DONE | checkout احرازشده: حذف guest checkout، rejection 401، idempotency و stock safety حفظ شد |
+| T-514C | NEXT | storefront UI: اتصال register، login، cart، checkout به API |
 | T-514D | NEXT | shipping و تکمیل فاز ۸ |
 
 ### دستور اجرای T-509
