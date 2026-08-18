@@ -26,8 +26,8 @@
 
 ## مسیر فعلی
 
-1. T-516 مسیر کامل پایلوت را از ثبت فروشگاه تا سفارش اجرا می‌کند.
-2. T-517 محیط production را طراحی می‌کند.
+1. ~~T-516 مسیر کامل پایلوت را از ثبت فروشگاه تا سفارش اجرا می‌کند.~~ — DONE با proof.
+2. T-517 محیط production را طراحی می‌کند. — ACTIVE.
 3. T-518 مسیر deploy را آماده می‌کند.
 4. T-519 monitoring و incident readiness را تکمیل می‌کند.
 5. T-523 restore drill را روی target عملیاتی اجرا می‌کند.
@@ -76,7 +76,7 @@ notification و public API docs در T-512 کامل شد.
 
 1. ~~T-514: فعال‌سازی فاز ۸ commerce~~ — DONE.
 2. ~~T-515: آمادگی پایلوت و release hardening~~ — DONE.
-3. T-516: End-to-end pilot QA — ACTIVE.
+3. ~~T-516: End-to-end pilot QA~~ — DONE.
 4. T-517: Production environment plan — NEXT.
 5. T-518 تا T-523 مسیر deploy، monitoring، UX، security و production drill را کامل می‌کنند.
 
@@ -185,7 +185,7 @@ Proof: ۳۸۹ تست، Pint، build چهار app و secret scan.
 
 فاز ۹ فعال است. ترتیب اجرای بعدی:
 
-1. T-516 — End-to-end pilot QA.
+1. ~~T-516 — End-to-end pilot QA~~ — DONE.
 2. T-517 — Production environment plan.
 3. T-518 — Deployment pipeline.
 4. T-519 — Monitoring and incident readiness.

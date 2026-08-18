@@ -23,7 +23,8 @@
 - فاز ۹ پایلوت: **فعال**.
 - T-507 restore drill: DONE با proof.
 - T-515 pilot readiness: DONE با proof.
-- تسک فعال: T-516.
+- T-516 pilot QA: DONE با proof.
+- تسک فعال: T-517.
 - قابلیت جدید commerce ممنوع است.
 
 ## فهرست تسک‌های اجرایی
@@ -251,7 +252,7 @@
 این بخش تاریخی است و توسط **مرجع نهایی وضعیت و کار جاری** جایگزین شده است.
 
 Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعال: T-516 — End-to-end pilot QA.
+T-516 DONE با proof. تسک فعال: T-517.
 
 قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
 به فهرست نهایی تسک‌ها اضافه شود.
@@ -289,7 +290,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-عامل باید T-516 را اجرا کند. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+عامل باید T-517 را اجرا کند. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -312,8 +313,8 @@ blocker یا کار بعدی:
 | T-514C | DONE | storefront UI اتصال: register، login، cart، checkout به Sanctum session، redirect 401 به login، proof: ۳۸۶ تست، build چهار app |
 | T-514D | DONE | shipping policy snapshot، storefront shipping UX، order serializer shipping_method: proof ۳۸۹ تست، build چهار app، ۰ secret در bundle |
 | T-515 | DONE | pilot production readiness and release hardening: ۳۸۹ تست سبز، build چهار app، pilot release checklist ایجاد شد |
-| T-516 | ACTIVE | End-to-end pilot QA: اجرای دستی و تست‌شده مسیر کامل از ثبت فروشگاه تا سفارش |
-| T-517 | NEXT | Production environment plan: سرور، دامنه، TLS، secret store، queue، scheduler، log و backup |
+| T-516 | DONE | End-to-end pilot QA: 397 تست (2022 assertion) سبز، 8 E2E pilot (467 assertion) سبز، build چهار app، 0 secret در bundle |
+| T-517 | ACTIVE | Production environment plan: سرور، دامنه، TLS، secret store، queue، scheduler، log و backup |
 | T-518 | NEXT | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge |
 | T-519 | NEXT | Monitoring and incident readiness: alert، log، queue failure، payment callback و backup failure |
 | T-520 | NEXT | UX polish برای site، store-admin و storefront قبل از پایلوت |
@@ -423,9 +424,10 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-516 است: End-to-end pilot QA.
+تسک فعلی T-517 است: Production environment plan.
+T-516 E2E pilot QA DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.
-اگر کار خارج از T-516 لازم است، ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کن.
+اگر کار خارج از T-517 لازم است، ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کن.
 
 ابتدا docs/v1/README.md، docs/v1/08-phases-and-roadmap.md، AGENTS.md و فایل مالک موضوع را بخوان.
 سپس کد و تست مرتبط را پیدا کن و گزارش شروع را بنویس.
