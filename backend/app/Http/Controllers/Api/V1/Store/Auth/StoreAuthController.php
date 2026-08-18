@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1\Store\Auth;
 use App\Enums\MembershipRole;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreApiKeyRotateRequest;
 use App\Http\Requests\StoreLoginRequest;
+use App\Http\Requests\StoreRecoveryRequest;
 use App\Http\Requests\StoreRegisterRequest;
 use App\Models\ApiKey;
 use App\Models\Domain;
@@ -107,6 +109,16 @@ class StoreAuthController extends Controller
             'verification_token' => null,
         ]);
 
+        Domain::create([
+            'tenant_id' => $tenant->id,
+            'host' => 'panel.'.$slug.'.'.config('tenancy.base_domain', 'beta-bos.test'),
+            'type' => 'store_admin',
+            'is_primary' => false,
+            'status' => 'active',
+            'verified_at' => now(),
+            'verification_token' => null,
+        ]);
+
         Store::create([
             'tenant_id' => $tenant->id,
             'name' => $data['store_name'],
@@ -138,7 +150,6 @@ class StoreAuthController extends Controller
         Log::info('Store api_key generated', [
             'tenant_id' => $tenant->id,
             'user_id' => $user->id,
-            'api_key' => $plainKey,
             'key_prefix' => $keyPrefix,
         ]);
 
@@ -151,6 +162,122 @@ class StoreAuthController extends Controller
                 'name' => $tenant->name,
             ],
             'user' => $user->only(['id', 'name', 'email', 'mobile']),
+        ]);
+    }
+
+    public function recover(StoreRecoveryRequest $request): JsonResponse
+    {
+        if (! $this->context->hasTenant()) {
+            abort(404);
+        }
+
+        $data = $request->validated();
+        $user = User::query()->where('email', mb_strtolower($data['email']))->first();
+
+        if ($user === null || $user->status !== UserStatus::Active || ! Hash::check($data['password'], $user->password)) {
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
+        $membership = $user->memberships()
+            ->where('tenant_id', $this->context->id())
+            ->where('status', 'active')
+            ->first();
+
+        if ($membership === null) {
+            throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+
+        if ($user->is_platform_admin) {
+            abort(403);
+        }
+
+        $tenantId = $this->context->id();
+
+        ApiKey::where('tenant_id', $tenantId)->update(['is_active' => false]);
+
+        $plainKey = ApiKey::generateKey();
+        $keyHash = ApiKey::hashKey($plainKey);
+        $keyPrefix = substr($plainKey, 0, 16);
+
+        ApiKey::create([
+            'tenant_id' => $tenantId,
+            'name' => 'Recovered Store Key',
+            'key_hash' => $keyHash,
+            'key_prefix' => $keyPrefix,
+            'scopes' => ['public_read', 'catalog_read', 'catalog_write', 'media_read', 'media_write', 'orders_read', 'orders_write'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+
+        Log::info('Store api_key recovered', [
+            'tenant_id' => $tenantId,
+            'user_id' => $user->id,
+            'key_prefix' => $keyPrefix,
+        ]);
+
+        return response()->json([
+            'message' => 'Store API key recovered successfully.',
+            'api_key' => $plainKey,
+            'tenant' => [
+                'id' => $tenantId,
+                'slug' => $this->context->tenant()->slug,
+                'name' => $this->context->tenant()->name,
+            ],
+        ]);
+    }
+
+    public function rotate(StoreApiKeyRotateRequest $request): JsonResponse
+    {
+        if (! $this->context->hasTenant()) {
+            abort(404);
+        }
+
+        $request->validate([
+            'current_api_key' => ['required', 'string'],
+        ]);
+
+        $currentKey = $request->input('current_api_key');
+        $tenantId = $this->context->id();
+
+        $currentApiKey = ApiKey::where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->get()
+            ->firstWhere(fn (ApiKey $key) => $key->verifyKey($currentKey));
+
+        if ($currentApiKey === null) {
+            abort(403, 'Invalid API key.');
+        }
+
+        $currentApiKey->update(['is_active' => false]);
+
+        $plainKey = ApiKey::generateKey();
+        $keyHash = ApiKey::hashKey($plainKey);
+        $keyPrefix = substr($plainKey, 0, 16);
+
+        ApiKey::create([
+            'tenant_id' => $tenantId,
+            'name' => $request->input('name', 'Rotated Store Key'),
+            'key_hash' => $keyHash,
+            'key_prefix' => $keyPrefix,
+            'scopes' => $currentApiKey->scopes,
+            'is_active' => true,
+            'created_by' => $currentApiKey->created_by,
+        ]);
+
+        Log::info('Store api_key rotated', [
+            'tenant_id' => $tenantId,
+            'previous_key_prefix' => $currentApiKey->key_prefix,
+            'new_key_prefix' => $keyPrefix,
+        ]);
+
+        return response()->json([
+            'message' => 'Store API key rotated successfully.',
+            'api_key' => $plainKey,
+            'tenant' => [
+                'id' => $tenantId,
+                'slug' => $this->context->tenant()->slug,
+                'name' => $this->context->tenant()->name,
+            ],
         ]);
     }
 }

@@ -40,4 +40,9 @@ class Tenant extends Model
     {
         return $this->hasMany(StoreSetting::class);
     }
+
+    public function storageEndpoints(): HasMany
+    {
+        return $this->hasMany(TenantStorageEndpoint::class);
+    }
 }

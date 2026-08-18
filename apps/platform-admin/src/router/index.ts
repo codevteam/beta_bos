@@ -13,7 +13,7 @@ const routes: RouteRecordRaw[] = [
 ];
 
 export const router = createRouter({
-    history: createWebHistory('/admin/'),
+    history: createWebHistory('/'),
     routes,
 });
 

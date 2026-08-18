@@ -61,4 +61,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(TenantMembership::class);
     }
+
+    public function identities(): HasMany
+    {
+        return $this->hasMany(UserIdentity::class);
+    }
 }

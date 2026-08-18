@@ -22,7 +22,11 @@ class MediaAsset extends Model
         'size',
         'storage_key',
         'storage_driver',
+        'storage_endpoint_id',
         'sha256',
+        'object_id',
+        'version',
+        'signature',
         'status',
         'visibility',
     ];
@@ -56,5 +60,10 @@ class MediaAsset extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function storageEndpoint(): BelongsTo
+    {
+        return $this->belongsTo(TenantStorageEndpoint::class, 'storage_endpoint_id');
     }
 }

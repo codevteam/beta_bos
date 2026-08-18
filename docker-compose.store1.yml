@@ -1,0 +1,51 @@
+services:
+  storefront:
+    build:
+      context: .
+      dockerfile: docker/dev/frontend.Dockerfile
+      args:
+        APP_WORKSPACE: '@beta-bos/storefront'
+        APP_DIR: apps/storefront
+        VITE_APP_HOST: store-1.beta-bos.test
+    networks:
+      devnet:
+        aliases:
+          - store1-storefront
+
+  store-admin:
+    build:
+      context: .
+      dockerfile: docker/dev/frontend.Dockerfile
+      args:
+        APP_WORKSPACE: '@beta-bos/store-admin'
+        APP_DIR: apps/store-admin
+        VITE_APP_HOST: panel.store-1.beta-bos.test
+    networks:
+      devnet:
+        aliases:
+          - store1-store-admin
+
+  media-bridge:
+    build:
+      context: ./apps/store-media-bridge
+    environment:
+      MEDIA_ROOT: /data/media
+      MEDIA_BRIDGE_SECRET: ${STORE1_MEDIA_BRIDGE_SECRET:?set STORE1_MEDIA_BRIDGE_SECRET}
+      MEDIA_MAX_BYTES: 5242880
+      MEDIA_TIMESTAMP_TOLERANCE: 300
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - store1_media_data:/data/media
+    networks:
+      devnet:
+        aliases:
+          - store1-media-bridge
+
+volumes:
+  store1_media_data:
+
+networks:
+  devnet:
+    external: true
+    name: beta_bos_dev

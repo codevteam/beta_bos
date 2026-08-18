@@ -2,23 +2,17 @@
 
 namespace App\Services;
 
+use App\Contracts\MediaStorageDriver;
 use App\Models\MediaAsset;
 use App\Models\Product;
 use App\Models\ProductMedia;
+use App\Models\TenantStorageEndpoint;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class MediaStorageService
 {
-    private const ALLOWED_MIME_TYPES = [
-        'image/jpeg',
-        'image/png',
-        'image/webp',
-    ];
-
     public function __construct(private readonly TenantContext $context) {}
 
     /**
@@ -28,46 +22,7 @@ class MediaStorageService
      */
     public function prepareUpload(UploadedFile $file, string $visibility = 'public'): array
     {
-        $mime = $this->assertAllowedFile($file);
-
-        $tenantId = $this->context->id();
-        $uuid = (string) Str::orderedUuid();
-
-        $extension = strtolower($file->getClientOriginalExtension() ?? '');
-        if ($extension === '') {
-            $extension = match ($mime) {
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/webp' => 'webp',
-                default => 'bin',
-            };
-        }
-
-        $storageKey = sprintf('%d/media/%s.%s', $tenantId, $uuid, $extension);
-        $disk = config('media.disk', 'local');
-        $driver = config('media.driver', 'local');
-
-        $contents = file_get_contents($file->getRealPath());
-        if ($contents === false) {
-            throw new InvalidArgumentException('Unable to read uploaded file.');
-        }
-
-        $stored = Storage::disk($disk)->put($storageKey, $contents);
-
-        if ($stored === false) {
-            throw new InvalidArgumentException('Unable to write uploaded file.');
-        }
-
-        return [
-            'storage_key' => $storageKey,
-            'storage_driver' => $driver,
-            'mime_type' => $mime,
-            'size' => $file->getSize(),
-            'sha256' => hash('sha256', $contents),
-            'original_name' => $file->getClientOriginalName(),
-            'uuid' => $uuid,
-            'visibility' => $visibility,
-        ];
+        return $this->driver()->prepareUpload($file, $visibility);
     }
 
     /**
@@ -84,7 +39,11 @@ class MediaStorageService
             'size' => $metadata['size'],
             'storage_key' => $metadata['storage_key'],
             'storage_driver' => $metadata['storage_driver'],
+            'storage_endpoint_id' => $metadata['storage_endpoint_id'] ?? null,
+            'object_id' => $metadata['object_id'] ?? null,
+            'version' => $metadata['version'] ?? 1,
             'sha256' => $metadata['sha256'],
+            'signature' => $metadata['signature'] ?? null,
             'status' => 'active',
             'visibility' => $metadata['visibility'],
             'uuid' => $metadata['uuid'],
@@ -111,9 +70,9 @@ class MediaStorageService
         }
     }
 
-    public function deleteStorageObject(string $storageKey, string $disk = 'local'): void
+    public function deleteStorageObject(string $storageKey, string $disk = 'local', ?int $storageEndpointId = null): void
     {
-        Storage::disk($disk)->delete($storageKey);
+        $this->driver()->deleteStorageObject($storageKey, $disk, $storageEndpointId);
     }
 
     /**
@@ -155,40 +114,12 @@ class MediaStorageService
         }
     }
 
-    private function assertAllowedFile(UploadedFile $file): string
+    private function driver(): MediaStorageDriver
     {
-        try {
-            $mime = $file->getMimeType();
-        } catch (\Throwable $e) {
-            $mime = null;
+        if ($this->context->hasTenant() && TenantStorageEndpoint::query()->where('status', 'active')->exists()) {
+            return app(RemoteMediaStorageDriver::class);
         }
 
-        if ($mime === null) {
-            $extension = strtolower($file->getClientOriginalExtension() ?? '');
-
-            $map = [
-                'jpg' => 'image/jpeg',
-                'jpeg' => 'image/jpeg',
-                'png' => 'image/png',
-                'webp' => 'image/webp',
-            ];
-
-            if (! array_key_exists($extension, $map)) {
-                throw new InvalidArgumentException('Unsupported file type.');
-            }
-
-            $mime = $map[$extension];
-        }
-
-        if (! in_array($mime, self::ALLOWED_MIME_TYPES, true)) {
-            throw new InvalidArgumentException('Unsupported file type.');
-        }
-
-        $maxBytes = (int) config('media.max_upload_bytes', 5_242_880);
-        if ($file->getSize() > $maxBytes) {
-            throw new InvalidArgumentException('File exceeds maximum allowed size.');
-        }
-
-        return $mime;
+        return app(MediaStorageDriver::class);
     }
 }

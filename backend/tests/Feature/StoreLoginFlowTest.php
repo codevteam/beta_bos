@@ -176,6 +176,7 @@ class StoreLoginFlowTest extends TestCase
         $this->assertDatabaseHas('tenants', ['id' => $tenantId]);
         $this->assertDatabaseHas('stores', ['tenant_id' => $tenantId]);
         $this->assertDatabaseHas('domains', ['host' => $expectedDomain]);
+        $this->assertDatabaseHas('domains', ['host' => 'panel.'.$expectedDomain, 'type' => 'store_admin']);
         $this->assertDatabaseHas('tenant_memberships', [
             'user_id' => $registeredUserId,
             'tenant_id' => $tenantId,

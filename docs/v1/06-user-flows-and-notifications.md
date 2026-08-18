@@ -13,6 +13,16 @@
 
 ثبت فروشگاه در store-admin یا storefront انجام نمی‌شود.
 
+در محیط توسعه، مسیر رسمی ثبت‌نام `http://beta-bos.test/store-register` است. پس از
+ثبت موفق، backend tenant، دامنهٔ storefront و دامنهٔ پیش‌فرض store-admin را می‌سازد.
+برای tenant با slug `store-1` این دو دامنه به‌ترتیب
+`store-1.beta-bos.test` و `panel.store-1.beta-bos.test` هستند.
+
+`api_key` فقط برای bootstrap اولیه برگردانده می‌شود. این مقدار secret است، نباید
+در log یا bundle قرار بگیرد و اگر در محیط توسعه افشا شد باید rotate شود. ارتباط
+store-admin و storefront از gateway به همان API Laravel می‌رود؛ `/api` سرویس API
+جدید نیست.
+
 ## staff
 
 1. staff در store-admin ثبت مستقیم یا دعوت می‌شود.
@@ -44,4 +54,3 @@ notification یک domain tenant-aware است. کانال‌های MVP عبارت
 - status و retry tracking
 
 رویدادهای اصلی شامل ثبت فروشگاه، recovery، دعوت و approval، رخداد امنیتی، order و payment است. ارسال مستقیم و بدون delivery record قرارداد MVP نیست.
-

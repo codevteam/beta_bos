@@ -215,6 +215,13 @@ async function deleteVariant(row: VariantRow): Promise<void> {
     }
 }
 
+async function computeSha256(file: File): Promise<string> {
+    const buffer = await file.arrayBuffer();
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function uploadFile(): Promise<void> {
     const input = fileInput.value;
     const file = input?.files?.[0];
@@ -225,10 +232,50 @@ async function uploadFile(): Promise<void> {
     uploading.value = true;
     uploadError.value = '';
     try {
+        const sha256 = await computeSha256(file);
+
+        const intent = await api.post(`/store/products/${props.id}/media/upload-intent`, {
+            sha256,
+            size: file.size,
+            mime_type: file.type,
+            visibility: 'public',
+        });
+
+        const { object_id, upload_url, headers } = intent.data;
+
         const form = new FormData();
         form.append('file', file);
-        form.append('visibility', 'public');
-        await api.post(`/store/products/${props.id}/media`, form);
+
+        const bridgeResponse = await fetch(upload_url, {
+            method: 'POST',
+            headers: headers as Record<string, string>,
+            body: form,
+        });
+
+        if (!bridgeResponse.ok) {
+            const errorData = await bridgeResponse.json().catch(() => ({}));
+            throw new Error(errorData.code || errorData.message || 'media.upload_failed');
+        }
+
+        const bridgeMetadata = (await bridgeResponse.json()) as {
+            object_id: string;
+            sha256: string;
+            size: number;
+            mime_type: string;
+            version: number;
+            signature: string;
+        };
+
+        await api.post(`/store/products/${props.id}/media/finalize`, {
+            object_id: bridgeMetadata.object_id,
+            sha256: bridgeMetadata.sha256,
+            size: bridgeMetadata.size,
+            mime_type: bridgeMetadata.mime_type,
+            version: bridgeMetadata.version,
+            signature: bridgeMetadata.signature,
+            visibility: 'public',
+        });
+
         await loadProduct();
         if (input) {
             input.value = '';

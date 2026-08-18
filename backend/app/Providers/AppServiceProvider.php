@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\HashChainService as HashChainServiceInterface;
 use App\Contracts\IntegritySigner;
+use App\Contracts\MediaStorageDriver;
 use App\Contracts\NotificationServiceInterface;
 use App\Contracts\PaymentServiceInterface;
 use App\Contracts\SmsProvider;
@@ -14,6 +15,7 @@ use App\Infrastructure\Security\Ed25519IntegritySigner;
 use App\Services\DbHashChainService;
 use App\Services\FakeNotificationService;
 use App\Services\FakePaymentService;
+use App\Services\LocalMediaStorageDriver;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(HashChainServiceInterface::class, DbHashChainService::class);
         $this->app->bind(PaymentServiceInterface::class, FakePaymentService::class);
         $this->app->bind(NotificationServiceInterface::class, FakeNotificationService::class);
+        $this->app->bind(MediaStorageDriver::class, LocalMediaStorageDriver::class);
     }
 
     /**

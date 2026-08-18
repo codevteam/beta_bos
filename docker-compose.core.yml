@@ -1,0 +1,89 @@
+services:
+  gateway:
+    image: caddy:2.9-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/dev/core/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - api
+      - site
+      - platform-admin
+    networks:
+      - devnet
+
+  api:
+    build:
+      context: ./backend
+    env_file:
+      - ./backend/.env
+    environment:
+      APP_URL: http://api.beta-bos.test
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      PLATFORM_BASE_DOMAIN: beta-bos.test
+      PLATFORM_ADMIN_HOST: admin.beta-bos.test
+      STORE_ADMIN_HOST: panel.store1.test
+      STOREFRONT_HOST: store1.test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./backend:/var/www/html
+      - core_backend_vendor:/var/www/html/vendor
+    networks:
+      - devnet
+
+  site:
+    build:
+      context: .
+      dockerfile: docker/dev/frontend.Dockerfile
+      args:
+        APP_WORKSPACE: '@beta-bos/site'
+        APP_DIR: apps/site
+    networks:
+      - devnet
+
+  platform-admin:
+    build:
+      context: .
+      dockerfile: docker/dev/frontend.Dockerfile
+      args:
+        APP_WORKSPACE: '@beta-bos/platform-admin'
+        APP_DIR: apps/platform-admin
+    networks:
+      - devnet
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: beta_bos
+      POSTGRES_USER: beta_bos
+      POSTGRES_PASSWORD: change-me-local-only
+    volumes:
+      - core_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beta_bos -d beta_bos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - devnet
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - core_redis_data:/data
+    networks:
+      - devnet
+
+volumes:
+  core_backend_vendor:
+  core_postgres_data:
+  core_redis_data:
+
+networks:
+  devnet:
+    name: beta_bos_dev

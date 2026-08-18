@@ -1,0 +1,61 @@
+http://beta-bos.test {
+    handle /api/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+    handle /sanctum/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+    handle {
+        reverse_proxy site:80
+    }
+}
+
+http://api.beta-bos.test {
+    reverse_proxy api:8000
+}
+
+http://admin.beta-bos.test {
+    reverse_proxy platform-admin:80
+}
+
+http://store-1.beta-bos.test {
+    handle /api/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+    handle /sanctum/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+    handle {
+        reverse_proxy store1-storefront:80
+    }
+}
+
+http://panel.store-1.beta-bos.test {
+    handle /api/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+    handle /sanctum/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+    handle {
+        reverse_proxy store1-store-admin:80
+    }
+}

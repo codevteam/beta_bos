@@ -1,0 +1,126 @@
+# محیط توسعه و دامنه‌ها
+
+## کاربرد
+
+این فایل قرارداد اجرای محلی Beta BOS را مشخص می‌کند. هدف آن نزدیک کردن domain
+و مسیر درخواست در توسعه به محیط واقعی است.
+
+## دامنه‌های core
+
+| دامنه | مقصد |
+|---|---|
+| `beta-bos.test` | سایت اصلی و ثبت فروشگاه |
+| `api.beta-bos.test` | همان backend API موجود |
+| `admin.beta-bos.test` | پنل مدیریت پلتفرم |
+
+## دامنه‌های فروشگاه
+
+| ورودی | نمونه |
+|---|---|
+| storefront | `store-1.beta-bos.test` |
+| store-admin | `panel.store-1.beta-bos.test` |
+
+## وضعیت جاری پس از T-512
+
+T-509، T-510، T-511 و T-512 پذیرفته شده‌اند. فاز ۷ کامل شد. تسک جاری `T-513` است
+و گیت انتخاب درگاه پرداخت، sandbox و سیاست ارسال برای فعال‌سازی فاز ۸ commerce را
+بررسی می‌کند.
+
+در production، فروشگاه می‌تواند domain واقعی یا مسیر domain مشتری داشته باشد.
+در توسعه از پسوند `.test` استفاده می‌شود.
+
+## نقش gateway
+
+gateway یک reverse proxy است. API جدید نمی‌سازد.
+
+درخواست زیر به همان سرویس `api` Laravel می‌رود:
+
+```text
+http://store1.test/api/v1/public/products
+```
+
+gateway Host فروشگاه را حفظ می‌کند. backend از Host برای tenant resolution
+استفاده می‌کند. این درخواست نیز به همان سرویس می‌رود:
+
+```text
+http://api.beta-bos.test/api/v1/health
+```
+
+## composeها
+
+- `docker-compose.core.yml` شامل gateway، API، site، platform-admin، PostgreSQL و Redis است.
+- `docker-compose.store1.yml` شامل storefront، store-admin و media bridge فروشگاه اول است.
+- compose فروشگاه به شبکهٔ `beta_bos_dev` وصل می‌شود؛ gateway در core باقی می‌ماند.
+- volumeهای core و store جدا هستند.
+
+## hosts محلی
+
+این خط‌ها باید در فایل hosts سیستم توسعه ثبت شوند:
+
+```text
+127.0.0.1 beta-bos.test api.beta-bos.test admin.beta-bos.test
+127.0.0.1 store-1.beta-bos.test panel.store-1.beta-bos.test
+```
+
+## ترتیب اجرا
+
+1. hosts را ثبت کن.
+2. compose core را اجرا کن.
+3. compose store1 را اجرا کن.
+4. `http://beta-bos.test` را برای ثبت فروشگاه باز کن.
+5. پس از ثبت tenant، domainهای فروشگاه را در backend ثبت و فعال کن.
+6. سپس store-admin و storefront را با tenant واقعی پذیرش کن.
+
+## مرز امنیتی
+
+درخواست client نباید tenant دلخواه را در body یا query تعیین کند. Host فروشگاه
+باید از gateway معتبر به backend برسد. `X-Tenant-Host` فقط برای تست کنترل‌شده
+مجاز است و منبع اصلی production نیست.
+
+## proof فعلی محیط محلی
+
+در ۲۰۲۶-۰۸-۱۸ مسیر اصلی ثبت فروشگاه تا تکمیل onboarding و platform ops اجرا شد:
+
+1. core compose سالم اجرا شد و سه دامنهٔ core پاسخ موفق دادند.
+2. ثبت فروشگاه از `http://beta-bos.test/store-register` انجام شد.
+3. tenant آزمایشی با slug `store-1` ساخته شد.
+4. compose فروشگاه اول با دامنه‌های `store-1.beta-bos.test` و
+   `panel.store-1.beta-bos.test` اجرا شد.
+5. health پنل از همان gateway پاسخ موفق داد.
+6. ورود store-admin از `panel.store-1.beta-bos.test` با API key و session موفق بود.
+7. rotation کلید API در پنل store-admin teste شد و کلید قبلی غیرفعال شد.
+8. build هر چهار app (site، storefront، store-admin، platform-admin) سبز بود.
+9. تست focused `DomainAwareAcceptanceTest` با ۵ passed (126 assertions) اضافه و اجرا شد.
+10. هیچ secret، token یا storage path خام در bundleهای frontend وجود نداشت.
+11. تست focused `StorefrontDomainAcceptanceTest` با ۵ passed (15 assertions) اضافه و اجرا شد:
+    - catalog active از Host فروشگاه `store-1.beta-bos.test` بازمی‌گردد.
+    - محصولات draft و archived نمایش داده نمی‌شوند.
+    - tenant isolation از Host فروشگاه رعایت می‌شود.
+    - Host ناشناخته 404 برمی‌گرداند.
+    - جزئیات محصول شامل category_id و variants فعال است.
+ 12. تست focused `DirectBridgeUploadTest` با ۹ passed (27 assertions) اضافه و اجرا شد:
+     - owner می‌تواند upload intent را درخواست دهد.
+     - upload intent عضو غیر tenant را رد می‌کند.
+     - finalize با signature معتبر Bridge asset media ایجاد می‌کند.
+     - finalize signature نامعتبر، hash mismatch و MIME mismatch را رد می‌کند.
+     - tenant isolation در finalize رعایت می‌شود.
+     - upload intent به endpoint active storage وابسته است.
+     - signature نامعتبر orphan media ایجاد نمی‌کند.
+ 13. تست focused `StoreRecoveryAndRotationTest` با ۸ passed و `IdentityAndNotificationTest`
+     با ۷ passed اجرا شد:
+     - recovery با اعتبار نامعتبر رد می‌شود و کلیدهای قبلی را باطل می‌کند.
+     - rotation کلید API در دامنهٔ tenant isolated عمل می‌کند.
+     - docs endpoint در `/api/v1/docs/openapi` مشخصات OpenAPI را برمی‌گرداند.
+     - identity کلید کاربران در tenantهای جداگانه ذخیره می‌شود.
+     - identity key فعال duplicate نمی‌شود.
+     - identity platform global و identity staff tenant-scoped است.
+     - notification tenant-scoped است و برای tenant دیگر قابل مشاهده نیست.
+      - notification delivery status و retry قابل پیگیری است.
+ 14. suite کامل backend با ۳۴۰ passed (1159 assertions) و Pint سبز بودند.
+
+این proof فقط برای مسیر توسعه است و جایگزین restore drill یا پذیرش production نیست.
+
+## گام بعدی
+
+T-509، T-510، T-511، T-512 و T-513 پذیرش شدند. T-514 فعال‌سازی فاز ۸ commerce:
+customer، cart، checkout، order، payment و shipping را پیاده‌سازی می‌کند.

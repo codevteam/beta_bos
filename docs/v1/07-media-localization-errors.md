@@ -6,10 +6,10 @@
 
 ## رسانه
 
-همهٔ عملیات upload، list، reorder، detach، delete، public delivery و signed delivery از API عبور می‌کنند.
+قرارداد کامل storage و delivery مدیای tenant در [معماری رسانهٔ tenant](12-tenant-media-storage.md) ثبت شده است. این فایل فقط قرارداد مشترک پاسخ media را نگه می‌دارد:
 
+- همهٔ عملیات upload، list، reorder، detach، delete، public delivery و signed delivery از API عبور می‌کنند.
 - UI storage path خام را نمایش نمی‌دهد.
-- API بعد از upload URL یا signed URL قابل مصرف می‌دهد.
 - policy public/private از backend می‌آید.
 - failure در storage یا audit نباید رکورد ناقص بسازد.
 - cleanup فقط فایل همان tenant و همان عملیات را هدف می‌گیرد.
@@ -46,4 +46,3 @@
 - خطای منبع tenant دیگر 404 است.
 
 نمونه codeها: `auth.unauthorized`، `tenant.not_resolved`، `product.not_found`، `validation.failed`، `rate_limited` و `server.error`.
-

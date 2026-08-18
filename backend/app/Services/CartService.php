@@ -44,6 +44,7 @@ class CartService
         $variant = ProductVariant::query()
             ->where('tenant_id', $cart->tenant_id)
             ->where('id', $variantId)
+            ->where('status', 'active')
             ->firstOrFail();
 
         $item = $cart->items()->updateOrCreate(

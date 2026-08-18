@@ -19,14 +19,14 @@
 - Home
 - Product listing and detail
 - Category listing
+
+## Out of Scope
+
 - Cart
 - Checkout
 - Orders
 - Customer profile
 - Customer login / register
-
-## Out of Scope
-
 - Store management
 - Staff onboarding
 - API key management
@@ -57,9 +57,6 @@ npm run preview
 | `GET /api/v1/public/products/{slug}` | Public product detail |
 | `GET /api/v1/public/categories` | Public category listing |
 | `GET /api/v1/media/{id}` | Public media delivery |
-| `POST /api/v1/cart/items` | Add to cart |
-| `POST /api/v1/checkout` | Create order |
-| `GET /api/v1/orders` | Customer orders |
 
 ## Routes
 
@@ -69,9 +66,8 @@ npm run preview
 | `/products` | Products |
 | `/products/:slug` | Product detail |
 | `/categories` | Categories |
-| `/cart` | Cart |
-| `/checkout` | Checkout |
-| `/orders` | Customer orders |
+| `/categories/:slug` | Category products |
+| `/:pathMatch(.*)*` | 404 / Not found |
 
 ## Localization
 

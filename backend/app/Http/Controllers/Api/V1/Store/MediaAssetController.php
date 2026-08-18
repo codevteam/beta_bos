@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api\V1\Store;
 use App\Http\Controllers\Controller;
 use App\Models\MediaAsset;
 use App\Models\Product;
+use App\Services\MediaDeliveryService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -37,15 +37,7 @@ class MediaAssetController extends Controller
             abort(404);
         }
 
-        $disk = Storage::disk($mediaAsset->storage_driver ?? config('media.disk', 'local'));
-
-        if (! $disk->exists($mediaAsset->storage_key)) {
-            abort(404);
-        }
-
-        return $disk->response($mediaAsset->storage_key, $mediaAsset->original_name, [
-            'Content-Type' => $mediaAsset->mime_type,
-        ]);
+        return app(MediaDeliveryService::class)->response($mediaAsset);
     }
 
     public function signedUrl(Request $request, MediaAsset $mediaAsset): JsonResponse
@@ -98,14 +90,6 @@ class MediaAssetController extends Controller
             abort(403);
         }
 
-        $disk = Storage::disk($mediaAsset->storage_driver ?? config('media.disk', 'local'));
-
-        if (! $disk->exists($mediaAsset->storage_key)) {
-            abort(404);
-        }
-
-        return $disk->response($mediaAsset->storage_key, $mediaAsset->original_name, [
-            'Content-Type' => $mediaAsset->mime_type,
-        ]);
+        return app(MediaDeliveryService::class)->response($mediaAsset);
     }
 }

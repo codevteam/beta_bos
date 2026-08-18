@@ -1,0 +1,45 @@
+export const messages: Record<string, (params?: Record<string, unknown>) => string> = {
+    'app.title': () => 'Beta BOS',
+    'app.brand': () => 'Beta BOS',
+
+    'nav.home': () => 'Home',
+    'nav.register': () => 'Register Store',
+    'nav.recover': () => 'Recover Store',
+    'nav.docs': () => 'API Docs',
+
+    'landing.hero.title': () => 'Launch Your Online Store',
+    'landing.hero.subtitle': () => 'Fast, independent, and fully managed commerce for small sellers.',
+    'landing.cta.register': () => 'Register Store',
+    'landing.cta.docs': () => 'View API Docs',
+
+    'register.title': () => 'Register Your Store',
+    'register.store_name': () => 'Store Name',
+    'register.first_name': () => 'First Name',
+    'register.last_name': () => 'Last Name',
+    'register.email': () => 'Email',
+    'register.password': () => 'Password',
+    'register.submit': () => 'Register',
+    'register.loading': () => 'Registering...',
+    'register.success': () => 'Store registered successfully.',
+    'register.error': () => 'Registration failed.',
+    'register.credentials': () => 'Save the store access details.',
+    'register.slug': () => 'Store slug',
+    'register.api_key': () => 'API key',
+
+    'recover.title': () => 'Recover Store Access',
+    'recover.email': () => 'Email',
+    'recover.password': () => 'Password',
+    'recover.submit': () => 'Recover',
+    'recover.loading': () => 'Recovering...',
+    'recover.success': () => 'API key recovered successfully.',
+    'recover.error': () => 'Recovery failed.',
+
+    'docs.title': () => 'Public API Documentation',
+    'docs.description': () => 'Explore the Beta BOS public API endpoints.',
+
+    'common.loading': () => 'Loading...',
+    'common.error': () => 'Something went wrong. Please try again.',
+    'common.success': () => 'Success.',
+    'common.back': () => 'Go back',
+    'footer.rights': () => 'All rights reserved.',
+};

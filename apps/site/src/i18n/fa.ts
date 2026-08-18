@@ -1,0 +1,45 @@
+export const messages: Record<string, (params?: Record<string, unknown>) => string> = {
+    'app.title': () => 'Beta BOS',
+    'app.brand': () => 'Beta BOS',
+
+    'nav.home': () => 'خانه',
+    'nav.register': () => 'ثبت فروشگاه',
+    'nav.recover': () => 'بازیابی فروشگاه',
+    'nav.docs': () => 'مستندات API',
+
+    'landing.hero.title': () => 'فروشگاه آنلاین خود را راه‌اندازی کنید',
+    'landing.hero.subtitle': () => 'راه‌اندازی سریع و مدیریت آسان فروشگاه برای فروشندگان کوچک.',
+    'landing.cta.register': () => 'ثبت فروشگاه',
+    'landing.cta.docs': () => 'مستندات API',
+
+    'register.title': () => 'ثبت فروشگاه',
+    'register.store_name': () => 'نام فروشگاه',
+    'register.first_name': () => 'نام',
+    'register.last_name': () => 'نام خانوادگی',
+    'register.email': () => 'ایمیل',
+    'register.password': () => 'رمز عبور',
+    'register.submit': () => 'ثبت',
+    'register.loading': () => 'در حال ثبت...',
+    'register.success': () => 'فروشگاه با موفقیت ثبت شد.',
+    'register.error': () => 'ثبت فروشگاه با خطا مواجه شد.',
+    'register.credentials': () => 'اطلاعات دسترسی فروشگاه را ذخیره کنید.',
+    'register.slug': () => 'شناسه فروشگاه',
+    'register.api_key': () => 'کلید API',
+
+    'recover.title': () => 'بازیابی دسترسی فروشگاه',
+    'recover.email': () => 'ایمیل',
+    'recover.password': () => 'رمز عبور',
+    'recover.submit': () => 'بازیابی',
+    'recover.loading': () => 'در حال بازیابی...',
+    'recover.success': () => 'کلید API با موفقیت بازیابی شد.',
+    'recover.error': () => 'بازیابی با خطا مواجه شد.',
+
+    'docs.title': () => 'مستندات عمومی API',
+    'docs.description': () => 'نقاط انتهایی عمومی API Beta BOS را کاوش کنید.',
+
+    'common.loading': () => 'در حال بارگذاری...',
+    'common.error': () => 'خطایی رخ داده است. لطفاً دوباره تلاش کنید.',
+    'common.success': () => 'موفقیت.',
+    'common.back': () => 'بازگشت',
+    'footer.rights': () => 'تمام حقوق محفوظ است.',
+};

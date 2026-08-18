@@ -77,6 +77,10 @@ class OrderService
                 'cancelled_at' => now(),
             ])->save();
 
+            $order->recordStateHistory('order.cancelled', OrderStatus::from($before['status']), [
+                'reason' => $reason,
+            ]);
+
             $this->audit->log(
                 'order.cancelled',
                 Order::class,

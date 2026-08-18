@@ -1,0 +1,17 @@
+services:
+  media-bridge:
+    build:
+      context: ./apps/store-media-bridge
+    environment:
+      MEDIA_ROOT: /data/media
+      MEDIA_BRIDGE_SECRET: ${MEDIA_BRIDGE_SECRET:?set MEDIA_BRIDGE_SECRET for the isolated drill}
+      MEDIA_MAX_BYTES: 5242880
+      MEDIA_TIMESTAMP_TOLERANCE: 300
+    ports:
+      - "8088:8080"
+    volumes:
+      - media_bridge_data:/data/media
+    restart: unless-stopped
+
+volumes:
+  media_bridge_data:

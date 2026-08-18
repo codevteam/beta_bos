@@ -34,6 +34,9 @@
 8. [فازها و مسیر پیشرفت](08-phases-and-roadmap.md)
 9. [کیفیت، عملیات و انتشار](09-quality-operations-release.md)
 10. [قابلیت‌های آینده و قواعد تصمیم](10-future-and-decisions.md)
+11. [Restore Drill Runbook](11-restore-drill-runbook.md)
+12. [معماری رسانهٔ tenant](12-tenant-media-storage.md)
+13. [محیط توسعه و دامنه‌ها](13-dev-environments-and-domains.md)
 
 ## قانون مالکیت محتوا
 
@@ -48,6 +51,8 @@
 | رسانه، ترجمه، validation و error | `07-media-localization-errors.md` |
 | فاز، تقدم، معیار عبور و backlog | `08-phases-and-roadmap.md` |
 | آزمون، rollback، backup و release | `09-quality-operations-release.md` |
+| restore drill | `11-restore-drill-runbook.md` |
 | ایده‌های خارج از مسیر و تصمیم‌های آینده | `10-future-and-decisions.md` |
+| storage و delivery مدیای فروشگاه | `12-tenant-media-storage.md` |
 
 یک قاعده نباید در چند فایل مالک داشته باشد. فایل‌های دیگر فقط به آن ارجاع می‌دهند.

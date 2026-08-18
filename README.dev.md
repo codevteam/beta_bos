@@ -1,0 +1,32 @@
+# Beta BOS Development Environments
+
+The development environment uses two compose projects:
+
+- `docker-compose.core.yml`: gateway, API, site, platform admin, PostgreSQL and Redis.
+- `docker-compose.store1.yml`: the first store storefront, store admin and media bridge.
+
+The gateway is the only public entry point. It does not create a second API.
+Requests under `/api` on a store domain are proxied to the same `api` service and
+the original store host is preserved for tenant resolution.
+
+Add these entries to the Windows hosts file as administrator:
+
+```text
+127.0.0.1 beta-bos.test api.beta-bos.test admin.beta-bos.test
+127.0.0.1 store-1.beta-bos.test panel.store-1.beta-bos.test
+```
+
+Start core first, then store1:
+
+```powershell
+$env:STORE1_MEDIA_BRIDGE_SECRET = 'local-store1-bridge-secret-32-chars'
+docker compose -p beta-bos-core -f docker-compose.core.yml up -d --build
+docker compose -p beta-bos-store1 -f docker-compose.store1.yml up -d --build
+```
+
+Stop without deleting volumes:
+
+```powershell
+docker compose -p beta-bos-store1 -f docker-compose.store1.yml down
+docker compose -p beta-bos-core -f docker-compose.core.yml down
+```
