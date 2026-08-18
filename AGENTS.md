@@ -20,9 +20,10 @@
 ## وضعیت فعلی
 
 - فاز ۸ commerce: **پذیرفته‌شده** (T-514D DONE).
-- فاز ۹ پایلوت: فعال بعدی (T-515 NEXT).
 - T-507 restore drill: DONE با proof.
-- قابلیت جدید commerce ممنوع است؛ فقط hardening و readiness مجاز است.
+- T-515 pilot readiness: DONE با proof.
+- تمام تسک‌های تعریف‌شده DONE هستند.
+- قابلیت جدید commerce ممنوع است.
 
 ## فهرست تسک‌های اجرایی
 
@@ -304,7 +305,7 @@ blocker یا کار بعدی:
 | T-514B | DONE | checkout احرازشده: حذف guest checkout، rejection 401، idempotency و stock safety حفظ شد |
 | T-514C | DONE | storefront UI اتصال: register، login، cart، checkout به Sanctum session، redirect 401 به login، proof: ۳۸۶ تست، build چهار app |
 | T-514D | DONE | shipping policy snapshot، storefront shipping UX، order serializer shipping_method: proof ۳۸۹ تست، build چهار app، ۰ secret در bundle |
-| T-515 | NEXT | pilot production readiness and release hardening |
+| T-515 | DONE | pilot production readiness and release hardening: ۳۸۹ تست سبز، build چهار app، pilot release checklist ایجاد شد |
 
 ### دستور اجرای T-509
 
@@ -390,10 +391,9 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 تو عامل توسعه Beta BOS هستی.
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
-در وضعیت فعلی تسک تو T-515 است: آمادگی پایلوت و انتشار.
-فاز ۸ commerce پذیرفته شده است. T-507 restore drill DONE است.
-برای جزئیات معیارها، بخش «مرجع نهایی وضعیت و کار جاری» را اجرا کن.
-فقط scope همان تسک را اجرا کن. قابلیت جدید commerce اضافه نکن.
+وضعیت فعلی: تمام تسک‌های تعریف‌شده DONE هستند. Phase 8 commerce پذیرفته شده است.
+T-507 restore drill و T-515 pilot readiness DONE هستند.
+اگر تسک جدیدی نیاز است، ابتدا در `docs/v1/10-future-and-decisions.md` ثبت کن.
 
 ابتدا docs/v1/README.md، docs/v1/08-phases-and-roadmap.md، AGENTS.md و فایل مالک موضوع را بخوان.
 سپس کد و تست مرتبط را پیدا کن و گزارش شروع را بنویس.
