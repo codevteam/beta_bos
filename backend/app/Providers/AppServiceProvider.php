@@ -72,17 +72,21 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        // Store admin login / storefront login: 10/min by IP + tenant host + email.
-        // This prevents brute-force on a single account while allowing
-        // different accounts to login independently from the same host.
+        // Store admin login / storefront login: 10/min by IP + tenant + email.
+        // Uses the resolved tenant context (set by tenant.resolve middleware)
+        // rather than raw host, so different subdomains for the same tenant
+        // share the same rate limit, and different tenants are isolated.
         RateLimiter::for('store-auth', function (Request $request): Limit {
             $max = (int) env('RATE_LIMIT_STORE_AUTH', 10);
             if ($max <= 0) {
                 return Limit::none();
             }
 
+            $tenantContext = app(TenantContext::class);
+            $tenantId = $tenantContext->hasTenant() ? (string) $tenantContext->id() : $request->getHost();
+
             return Limit::perMinute($max)->by(
-                $request->ip().'|'.$request->getHost().'|'.mb_strtolower($request->input('email', ''))
+                $request->ip().'|'.$tenantId.'|'.mb_strtolower($request->input('email', ''))
             );
         });
 

@@ -74,6 +74,10 @@ return Application::configure(basePath: dirname(__DIR__))
             $requestId = $request->headers->get('X-Request-Id')
                 ?? (string) Str::uuid();
 
+            // Propagate to the request so LogHttpRequests and any downstream
+            // logger sees the same non-null request ID.
+            $request->headers->set('X-Request-Id', $requestId);
+
             // The signed middleware rejects expired or modified payment
             // callback URLs with a generic 403; render it with the API error
             // contract so clients get code, params and request_id.

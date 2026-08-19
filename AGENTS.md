@@ -296,7 +296,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 DONE با proof. T-522 NEXT. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 PARTIAL با proof (Playwright browser execution blocked by network restriction). T-522 NEXT. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -324,7 +324,7 @@ T-521 DONE با proof. T-522 NEXT. قابلیت جدید خارج از مسیر 
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
-| T-521 | DONE | Security review + pilot defect fixes: CSRF cross-subdomain (SESSION_DOMAIN + SANCTUM_STATEFUL_DOMAINS), store/info 500 (defensive TenantContext check), public storefront 500 (withoutGlobalScopes + safe error handling), platform /tenants crash (null-safe types), store-admin routing policy, sidebar nav, storefront link, store name resolution, staff registration cleanup; proof: 30 pilot tests + 53 security tests green, 494 tests/313 assertions (392 pre-existing GD extension errors), Pint, build 4 apps, secret scan, git diff --check |
+| T-521 | PARTIAL | Security review + pilot defect fixes + verification follow-up: request ID contract (UUID fallback, body+header match), rate-limit identity (store-auth: IP+tenant+email), CSP/CORS production verification, real fixture-backed media tenant isolation, Playwright SPA browser tests (written, awaiting browser install); proof: 98 focused tests/264 assertions green, 509 full suite/2330 assertions green (all with -c ..\.php\php.ini), Pint, 4 builds, secret scan 832 files, git diff --check. BLOCKED: Playwright Chromium binary download (network restriction). |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 
@@ -445,7 +445,7 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-521 است: Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge.
+تسک فعلی T-521 است: Security review نهایی (PARTIAL — Playwright browser execution blocked).
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.

@@ -145,6 +145,7 @@ Rewritten as real page-based tests (not just `request` fixture):
 
 ### ۶. Limitations
 
-- GD extension not installed in test environment: 3 pre-existing errors in old media tests (fixed in new tests via direct DB inserts).
+- **Playwright browser execution blocked**: `@playwright/test` is installed but Chromium binary download fails (network restriction in this environment). Tests are written and ready to execute when Playwright browsers are available. **T-521 status: PARTIAL** until browser execution proof is obtained.
+- **GD extension**: Resolved by using `php.exe -c ..\.php\php.ini` which loads `extension=gd`. All 509 tests pass with this flag. PHPUnit must always be invoked with `-c ..\.php\php.ini`.
 - CORS preflight: Laravel's built-in `HandleCors` middleware may intercept OPTIONS before custom `CorsMiddleware`. Tests verify no CORS headers for unknown origins.
-- CSP verification of production Vite builds requires a running browser against the built SPA. Source grep confirms no `eval()`/`new Function()` in any app. Full CSP violation testing requires Playwright against the built SPA with a dev server.
+- CSP verification of production Vite builds requires running Playwright against the built SPA. Source grep confirms no `eval()`/`new Function()` in any app.

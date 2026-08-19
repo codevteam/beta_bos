@@ -11,5 +11,8 @@
         "dev:store-admin": "npm run dev -w apps/store-admin",
         "dev:storefront": "npm run dev -w apps/storefront",
         "dev:platform-admin": "npm run dev -w apps/platform-admin"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.62.1"
     }
 }

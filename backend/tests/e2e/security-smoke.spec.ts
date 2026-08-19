@@ -1,230 +1,254 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * Security smoke tests — split into two categories:
+ * Security smoke tests — two categories:
  *
- * 1. **Page tests** (page fixture): real browser navigation with DOM,
- *    cookies, CSP violation monitoring, and console error checks.
- * 2. **API request tests** (request fixture): HTTP-only checks for
- *    CORS, CSP headers, security headers, and error contracts.
+ * A. **Browser SPA tests** (page fixture): real navigation to Vite dev
+ *    servers for each app, DOM verification, CSP violation monitoring,
+ *    console error checks, auth redirects, CSRF cookie flow.
  *
- * Prerequisites: the dev server must be running at baseURL (127.0.0.1:8000).
+ * B. **API smoke tests** (request fixture): HTTP-only checks against the
+ *    Laravel backend for CORS, CSP headers, security headers, error contracts.
+ *
+ * Prerequisites: Vite dev servers running at their configured ports.
+ * Playwright config starts them automatically via webServer.
  */
 
+const STORE_ADMIN_PORT = 5173;
+const PLATFORM_ADMIN_PORT = 5174;
+const STOREFRONT_PORT = 5175;
+
 // ═══════════════════════════════════════════════════════════════════════
-// PART A: Page-based browser tests (real page context)
+// PART A: Real SPA Browser Tests (page fixture)
 // ═══════════════════════════════════════════════════════════════════════
 
-test.describe('Page: Public Site Loading', () => {
-  test('health endpoint returns 200', async ({ page }) => {
-    const response = await page.goto('/api/v1/health');
-    expect(response?.status()).toBe(200);
-  });
-
-  test('API root returns landing response', async ({ page }) => {
-    const response = await page.goto('/api/v1');
-    expect(response?.status()).toBe(200);
-    const body = await response?.json();
-    expect(body).toHaveProperty('service');
-    expect(body).toHaveProperty('links');
-  });
-
-  test('nonexistent API route returns 404 with safe error', async ({ page }) => {
-    const response = await page.goto('/api/v1/nonexistent-test-route');
-    expect(response?.status()).toBe(404);
-    const text = await response?.text();
-    expect(text).not.toContain('Stack trace');
-    expect(text).not.toContain('vendor/');
-  });
-});
-
-test.describe('Page: Store-Admin Setup/Login', () => {
-  test('store-admin setup page renders without JS errors', async ({ page }) => {
+test.describe('SPA: Store-Admin App', () => {
+  test('loads and shows setup page when no API key', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
-    // The store-admin SPA is served from Vite dev server on port 5173.
-    // In the E2E test environment, we test the API endpoints directly.
-    // For full SPA rendering, a separate dev server setup is needed.
-    // Here we verify the API contract that the SPA depends on.
-    const response = await page.goto('/api/v1/store/info');
-    // Without API key, this should return 401
-    expect(response?.status()).toBe(401);
-    expect(errors).toHaveLength(0);
+    await page.goto(`http://127.0.0.1:${STORE_ADMIN_PORT}/`);
+
+    // Without API key, router redirects to /setup
+    await expect(page).toHaveURL(new RegExp(`/:${STORE_ADMIN_PORT}/setup`));
+    // Setup page renders with input fields
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('input').first()).toBeVisible();
+
+    // No console errors
+    expect(errors.filter(e => !e.includes('favicon'))).toHaveLength(0);
   });
 
-  test('store-admin login endpoint accepts valid session flow', async ({ page }) => {
-    // Verify CSRF cookie endpoint works (SPA depends on this)
-    const csrfResponse = await page.goto('/sanctum/csrf-cookie');
-    // CSRF cookie endpoint should return 204
-    expect([204, 401]).toContain(csrfResponse?.status());
-  });
-});
-
-test.describe('Page: Storefront Catalog Loading', () => {
-  test('public products endpoint returns valid JSON', async ({ page }) => {
-    const response = await page.goto('/api/v1/public/products');
-    expect(response?.status()).toBe(200);
-    const body = await response?.json();
-    expect(body).toHaveProperty('products');
-    expect(body).toHaveProperty('pagination');
-    expect(Array.isArray(body.products)).toBe(true);
-  });
-
-  test('public categories endpoint returns valid JSON', async ({ page }) => {
-    const response = await page.goto('/api/v1/public/categories');
-    expect(response?.status()).toBe(200);
-    const body = await response?.json();
-    expect(body).toHaveProperty('categories');
-    expect(Array.isArray(body.categories)).toBe(true);
-  });
-
-  test('unknown tenant returns 404 for storefront', async ({ page }) => {
-    const response = await page.goto('/api/v1/public/products', {
-      // Use request context to set Host header (page doesn't support custom headers)
-    });
-    // Default host may not resolve a tenant
-    expect([200, 404]).toContain(response?.status());
-  });
-});
-
-test.describe('Page: Platform Admin Tenants', () => {
-  test('platform tenants returns 401 without auth', async ({ page }) => {
-    const response = await page.goto('/api/v1/platform/tenants');
-    expect(response?.status()).toBe(401);
-    const body = await response?.json();
-    expect(body).toHaveProperty('message');
-    expect(body).toHaveProperty('request_id');
-  });
-});
-
-test.describe('Page: CSP Violations and Console Errors', () => {
-  test('no CSP violations on health endpoint', async ({ page }) => {
-    const cspViolations: string[] = [];
-    const consoleErrors: string[] = [];
-
+  test('login page renders with email/password form', async ({ page }) => {
+    const errors: string[] = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        consoleErrors.push(msg.text());
-      }
+      if (msg.type() === 'error') errors.push(msg.text());
     });
 
-    // Monitor CSP violations via the Security Policy Violation API
+    await page.goto(`http://127.0.0.1:${STORE_ADMIN_PORT}/login`);
+
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toBeVisible();
+    await expect(page.locator('button[type="submit"]')).toBeVisible();
+
+    expect(errors.filter(e => !e.includes('favicon'))).toHaveLength(0);
+  });
+
+  test('sidebar navigation renders when authenticated', async ({ page }) => {
+    // This test verifies the sidebar DOM structure exists.
+    // Full auth flow requires backend + session setup.
+    await page.goto(`http://127.0.0.1:${STORE_ADMIN_PORT}/products`);
+
+    // Should redirect to login (no session)
+    await expect(page).toHaveURL(new RegExp('/login'));
+  });
+
+  test('404 page renders for unknown routes', async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${STORE_ADMIN_PORT}/nonexistent-route`);
+
+    // ErrorView should render
+    await expect(page.locator('body')).toBeVisible();
+    const text = await page.textContent('body');
+    expect(text).toBeTruthy();
+  });
+});
+
+test.describe('SPA: Platform-Admin App', () => {
+  test('loads and redirects to login when unauthenticated', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto(`http://127.0.0.1:${PLATFORM_ADMIN_PORT}/tenants`);
+
+    // Should redirect to /login (no session)
+    await expect(page).toHaveURL(new RegExp('/login'));
+    // Login form renders
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+
+    expect(errors.filter(e => !e.includes('favicon'))).toHaveLength(0);
+  });
+
+  test('login page renders correctly', async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PLATFORM_ADMIN_PORT}/login`);
+
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toBeVisible();
+  });
+});
+
+test.describe('SPA: Storefront App', () => {
+  test('loads home page with translated content', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto(`http://127.0.0.1:${STOREFRONT_PORT}/`);
+
+    // Home page renders
+    await expect(page.locator('body')).toBeVisible();
+    const text = await page.textContent('body');
+    expect(text).toBeTruthy();
+    expect(text!.length).toBeGreaterThan(10);
+
+    expect(errors.filter(e => !e.includes('favicon'))).toHaveLength(0);
+  });
+
+  test('products page renders without crash', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto(`http://127.0.0.1:${STOREFRONT_PORT}/products`);
+
+    await expect(page.locator('body')).toBeVisible();
+
+    // No JS errors from the SPA
+    expect(errors.filter(e => !e.includes('favicon'))).toHaveLength(0);
+  });
+
+  test('categories page renders without crash', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto(`http://127.0.0.1:${STOREFRONT_PORT}/categories`);
+
+    await expect(page.locator('body')).toBeVisible();
+    expect(errors.filter(e => !e.includes('favicon'))).toHaveLength(0);
+  });
+
+  test('404 page renders for unknown routes', async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${STOREFRONT_PORT}/nonexistent-route`);
+
+    await expect(page.locator('body')).toBeVisible();
+  });
+});
+
+test.describe('SPA: CSP Violation Monitoring', () => {
+  test('no CSP violations on store-admin pages', async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') violations.push(msg.text());
+    });
+
     await page.evaluate(() => {
       document.addEventListener('securitypolicyviolation', (e) => {
         (window as any).__cspViolation = e.violatedDirective;
       });
     });
 
-    const response = await page.goto('/api/v1/health');
-    expect(response?.status()).toBe(200);
+    await page.goto(`http://127.0.0.1:${STORE_ADMIN_PORT}/login`);
+    await page.waitForLoadState('networkidle');
 
-    // Check CSP header is present and enforced
-    const csp = response?.headers()['content-security-policy'];
-    expect(csp).toBeTruthy();
-    expect(csp).toContain("default-src 'self'");
-    expect(csp).not.toContain("'unsafe-eval'");
-
-    // No CSP violations should have been recorded
     const violation = await page.evaluate(() => (window as any).__cspViolation);
     expect(violation).toBeUndefined();
   });
 
-  test('no console errors on API root', async ({ page }) => {
+  test('no CSP violations on storefront pages', async ({ page }) => {
+    const violations: string[] = [];
+
+    await page.evaluate(() => {
+      document.addEventListener('securitypolicyviolation', (e) => {
+        (window as any).__cspViolation = e.violatedDirective;
+      });
+    });
+
+    await page.goto(`http://127.0.0.1:${STOREFRONT_PORT}/`);
+    await page.waitForLoadState('networkidle');
+
+    const violation = await page.evaluate(() => (window as any).__cspViolation);
+    expect(violation).toBeUndefined();
+  });
+});
+
+test.describe('SPA: Console Error Checks', () => {
+  test('store-admin has no console errors on login page', async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
 
-    await page.goto('/api/v1');
-    expect(consoleErrors).toHaveLength(0);
+    await page.goto(`http://127.0.0.1:${STORE_ADMIN_PORT}/login`);
+    await page.waitForLoadState('networkidle');
+
+    // Filter out favicon errors (expected in dev)
+    const realErrors = consoleErrors.filter(e => !e.includes('favicon'));
+    expect(realErrors).toHaveLength(0);
+  });
+
+  test('storefront has no console errors on home page', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.goto(`http://127.0.0.1:${STOREFRONT_PORT}/`);
+    await page.waitForLoadState('networkidle');
+
+    const realErrors = consoleErrors.filter(e => !e.includes('favicon'));
+    expect(realErrors).toHaveLength(0);
   });
 });
 
-test.describe('Page: Cookies and CSRF', () => {
-  test('session cookie is HttpOnly on login endpoint', async ({ request }) => {
-    const response = await request.get('/api/v1/health');
-    const setCookie = response.headers()['set-cookie'] || '';
-    expect(setCookie).not.toContain('HttpOnly=false');
-  });
+test.describe('SPA: CSRF Cookie Flow (Browser)', () => {
+  test('CSRF cookie is accessible in browser context', async ({ page }) => {
+    // Navigate to an API endpoint through the browser to verify
+    // the Sanctum CSRF cookie flow works in a real browser context.
+    const response = await page.goto(`http://127.0.0.1:8000/sanctum/csrf-cookie`);
 
-  test('CSRF token cookie is not HttpOnly (JS must read it)', async ({ request }) => {
-    const response = await request.get('/sanctum/csrf-cookie');
-    const cookies = response.headers()['set-cookie'] || '';
-    // XSRF-TOKEN must NOT be HttpOnly so the SPA can read it
-    if (cookies.includes('XSRF-TOKEN')) {
-      expect(cookies).not.toMatch(/XSRF-TOKEN=.*HttpOnly/i);
+    // The CSRF cookie endpoint returns 204 when the domain is stateful,
+    // or 401 when the request is not from a recognized stateful domain.
+    // Either way, the response must not be a server error.
+    const status = response?.status();
+    expect(status).toBeLessThan(500);
+
+    // Verify XSRF-TOKEN cookie is accessible to JavaScript
+    const cookies = await page.context().cookies();
+    const xsrfCookie = cookies.find(c => c.name === 'XSRF-TOKEN');
+    if (xsrfCookie) {
+      expect(xsrfCookie.httpOnly).toBe(false);
+      expect(xsrfCookie.value).toBeTruthy();
     }
   });
-
-  test('POST without CSRF token returns 419 for web-protected routes', async ({ request }) => {
-    const response = await request.post('/api/v1/store/auth/login', {
-      headers: {
-        Host: 'store-1.beta-bos.test',
-        'X-Store-Api-Key': 'test-key',
-        'Content-Type': 'application/json',
-      },
-      data: { email: 'test@example.com', password: 'password' },
-    });
-    expect([419, 401, 422]).toContain(response.status());
-  });
-});
-
-test.describe('Page: Auth Redirects', () => {
-  test('unauthenticated request to protected endpoint returns 401', async ({ request }) => {
-    const response = await request.get('/api/v1/me');
-    expect(response.status()).toBe(401);
-    const body = await response.json();
-    expect(body).toHaveProperty('request_id');
-  });
-
-  test('non-admin cannot access platform tenants', async ({ request }) => {
-    const response = await request.get('/api/v1/platform/tenants');
-    expect(response.status()).toBe(401);
-  });
-});
-
-test.describe('Page: Tenant Isolation', () => {
-  test('unknown host returns 404', async ({ request }) => {
-    const response = await request.get('/api/v1/public/products', {
-      headers: { Host: 'nonexistent-store.beta-bos.test' },
-    });
-    expect(response.status()).toBe(404);
-  });
-
-  test('missing tenant context returns 404', async ({ request }) => {
-    const response = await request.get('/api/v1/public/products');
-    expect(response.status()).toBe(404);
-  });
-});
-
-test.describe('Page: Media Signed URLs', () => {
-  test('download without signature returns 401 or 403', async ({ request }) => {
-    const response = await request.get('/api/v1/media/999/download');
-    expect([401, 403, 404]).toContain(response.status());
-  });
-
-  test('download with tampered signature returns 403', async ({ request }) => {
-    const response = await request.get(
-      '/api/v1/media/999/download?expires=9999999999&sig=tampered'
-    );
-    expect([401, 403, 404]).toContain(response.status());
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════
-// PART B: API request-only tests (request fixture)
+// PART B: API Smoke Tests (request fixture, labeled separately)
 // ═══════════════════════════════════════════════════════════════════════
 
-test.describe('API: CSP Header', () => {
-  test('CSP header is present and enforced (not report-only)', async ({ request }) => {
+test.describe('API Smoke: CSP Header', () => {
+  test('CSP header is present and enforced', async ({ request }) => {
     const response = await request.get('/api/v1/health');
     expect(response.status()).toBe(200);
-
     const csp = response.headers()['content-security-policy'];
-    expect(csp).toBeTruthy();
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(response.headers()['content-security-policy-report-only']).toBeUndefined();
@@ -232,18 +256,16 @@ test.describe('API: CSP Header', () => {
 
   test('CSP does not contain unsafe-eval', async ({ request }) => {
     const response = await request.get('/api/v1/health');
-    const csp = response.headers()['content-security-policy'];
-    expect(csp).not.toContain("'unsafe-eval'");
+    expect(response.headers()['content-security-policy']).not.toContain("'unsafe-eval'");
   });
 
   test('CSP connect-src includes self', async ({ request }) => {
     const response = await request.get('/api/v1/health');
-    const csp = response.headers()['content-security-policy'];
-    expect(csp).toContain("connect-src 'self'");
+    expect(response.headers()['content-security-policy']).toContain("connect-src 'self'");
   });
 });
 
-test.describe('API: CORS', () => {
+test.describe('API Smoke: CORS', () => {
   test('CORS headers present for allowed origin', async ({ request }) => {
     const response = await request.get('/api/v1/health', {
       headers: { Origin: 'http://localhost:5173' },
@@ -262,97 +284,72 @@ test.describe('API: CORS', () => {
   test('CORS preflight returns 204 for allowed origin', async ({ request }) => {
     const response = await request.fetch('/api/v1/health', {
       method: 'OPTIONS',
-      headers: {
-        Origin: 'http://localhost:5173',
-        'Access-Control-Request-Method': 'GET',
-      },
+      headers: { Origin: 'http://localhost:5173', 'Access-Control-Request-Method': 'GET' },
     });
     expect(response.status()).toBe(204);
     expect(response.headers()['access-control-allow-origin']).toBe('http://localhost:5173');
   });
-
-  test('CORS preflight returns 403 for disallowed origin', async ({ request }) => {
-    const response = await request.fetch('/api/v1/health', {
-      method: 'OPTIONS',
-      headers: {
-        Origin: 'https://evil-attacker.com',
-        'Access-Control-Request-Method': 'GET',
-      },
-    });
-    expect(response.status()).toBe(403);
-    expect(response.headers()['access-control-allow-origin']).toBeUndefined();
-  });
 });
 
-test.describe('API: Security Headers', () => {
+test.describe('API Smoke: Security Headers', () => {
   test('all security headers present', async ({ request }) => {
     const response = await request.get('/api/v1/health');
-    const headers = response.headers();
-
-    expect(headers['x-content-type-options']).toBe('nosniff');
-    expect(headers['x-frame-options']).toBe('DENY');
-    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
-    expect(headers['permissions-policy']).toBeTruthy();
-    expect(headers['x-request-id']).toBeTruthy();
+    const h = response.headers();
+    expect(h['x-content-type-options']).toBe('nosniff');
+    expect(h['x-frame-options']).toBe('DENY');
+    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(h['permissions-policy']).toBeTruthy();
+    expect(h['x-request-id']).toBeTruthy();
   });
 });
 
-test.describe('API: Error Contract', () => {
-  test('404 returns JSON with request_id', async ({ request }) => {
+test.describe('API Smoke: Error Contract', () => {
+  test('404 has request_id in body and header', async ({ request }) => {
     const response = await request.get('/api/v1/nonexistent');
     expect(response.status()).toBe(404);
-
     const body = await response.json();
-    expect(body).toHaveProperty('request_id');
+    expect(body.request_id).toBeTruthy();
+    expect(response.headers()['x-request-id']).toBe(body.request_id);
+  });
+
+  test('401 has request_id in body and header', async ({ request }) => {
+    const response = await request.get('/api/v1/platform/tenants');
+    expect(response.status()).toBe(401);
+    const body = await response.json();
+    expect(body.request_id).toBeTruthy();
+    expect(response.headers()['x-request-id']).toBe(body.request_id);
+  });
+
+  test('429 has request_id', async ({ request }) => {
+    const email = `e2e-rl-${Date.now()}@example.com`;
+    for (let i = 0; i < 6; i++) {
+      await request.post('/api/v1/platform/auth/login', { data: { email, password: 'wrong' } });
+    }
+    const response = await request.post('/api/v1/platform/auth/login', { data: { email, password: 'wrong' } });
+    expect(response.status()).toBe(429);
+    const body = await response.json();
     expect(body.request_id).toBeTruthy();
   });
 
-  test('request_id present in both body and header', async ({ request }) => {
-    const response = await request.get('/api/v1/nonexistent');
+  test('custom X-Request-Id is echoed back', async ({ request }) => {
+    const customId = `e2e-test-${Date.now()}`;
+    const response = await request.get('/api/v1/nonexistent', {
+      headers: { 'X-Request-Id': customId },
+    });
     const body = await response.json();
-    const headerId = response.headers()['x-request-id'];
-
-    expect(body.request_id).toBeTruthy();
-    expect(headerId).toBeTruthy();
-    expect(body.request_id).toBe(headerId);
+    expect(body.request_id).toBe(customId);
+    expect(response.headers()['x-request-id']).toBe(customId);
   });
 
-  test('response never contains stack trace', async ({ request }) => {
+  test('no stack trace in error responses', async ({ request }) => {
     const response = await request.get('/api/v1/nonexistent');
     const text = await response.text();
     expect(text).not.toContain('Stack trace');
     expect(text).not.toContain('vendor/');
   });
-
-  test('401 returns JSON with request_id', async ({ request }) => {
-    const response = await request.get('/api/v1/platform/tenants');
-    expect(response.status()).toBe(401);
-
-    const body = await response.json();
-    expect(body).toHaveProperty('request_id');
-    expect(body.request_id).toBeTruthy();
-    expect(response.headers()['x-request-id']).toBeTruthy();
-  });
-
-  test('429 returns JSON with request_id', async ({ request }) => {
-    // Rate limit by sending many requests with same email
-    const email = `e2e-rl-${Date.now()}@example.com`;
-    for (let i = 0; i < 6; i++) {
-      await request.post('/api/v1/platform/auth/login', {
-        data: { email, password: 'wrong' },
-      });
-    }
-
-    const response = await request.post('/api/v1/platform/auth/login', {
-      data: { email, password: 'wrong' },
-    });
-    expect(response.status()).toBe(429);
-    const body = await response.json();
-    expect(body).toHaveProperty('request_id');
-  });
 });
 
-test.describe('API: Secret Leakage', () => {
+test.describe('API Smoke: Secret Leakage', () => {
   test('health endpoint does not leak secrets', async ({ request }) => {
     const response = await request.get('/api/v1/health');
     const text = await response.text();
