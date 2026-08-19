@@ -23,6 +23,7 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -66,6 +67,13 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (Throwable $e, $request) {
+            // Always ensure a request ID is present — even when the client
+            // didn't send one, GenerateRequestId may not have run (exception
+            // thrown mid-middleware). Fall back to a UUID so every error
+            // response carries a non-null request_id in body + header.
+            $requestId = $request->headers->get('X-Request-Id')
+                ?? (string) Str::uuid();
+
             // The signed middleware rejects expired or modified payment
             // callback URLs with a generic 403; render it with the API error
             // contract so clients get code, params and request_id.
@@ -73,14 +81,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json([
                     'code' => 'SIGNATURE_INVALID',
                     'message' => 'Invalid or expired callback URL signature.',
-                    'request_id' => $request->headers->get('X-Request-Id'),
+                    'request_id' => $requestId,
                     'params' => ['signature' => 'invalid_or_expired'],
-                ], 403)->header('X-Request-Id', $request->headers->get('X-Request-Id'));
+                ], 403)->header('X-Request-Id', $requestId);
             }
 
             if ($request->expectsJson()) {
-                $requestId = $request->headers->get('X-Request-Id');
-
                 if ($e instanceof ValidationException) {
                     return $e->response?->header('X-Request-Id', $requestId)
                         ?? response()->json([
@@ -120,8 +126,6 @@ return Application::configure(basePath: dirname(__DIR__))
                     'request_id' => $requestId,
                 ], $status)->header('X-Request-Id', $requestId);
             }
-
-            $requestId = $request->headers->get('X-Request-Id');
 
             if ($e instanceof TokenMismatchException) {
                 return response()->view('errors.generic', [

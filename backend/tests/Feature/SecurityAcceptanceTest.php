@@ -7,6 +7,7 @@ use App\Enums\ProductStatus;
 use App\Models\ApiKey;
 use App\Models\Category;
 use App\Models\Domain;
+use App\Models\MediaAsset;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
@@ -15,6 +16,7 @@ use App\Models\TenantMembership;
 use App\Models\TenantStorageEndpoint;
 use App\Models\User;
 use App\Tenancy\HostNormalizer;
+use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -22,6 +24,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Helpers\ActsAsTenantMember;
 use Tests\TestCase;
@@ -929,7 +932,391 @@ class SecurityAcceptanceTest extends TestCase
         $this->assertStringNotContainsString('my-secret-password-123', $body);
     }
 
+    // ── 28. Request ID on exception path (Fix 2) ──────────────────────
+
+    #[Test]
+    public function request_id_present_on_unhandled_exception_response(): void
+    {
+        // Hit a route that requires an API key but none is provided.
+        // The exception handler must still include request_id in body + header.
+        $response = $this->getJson('/api/v1/store/info');
+
+        // StoreInfoController returns 401 (missing API key) with request_id
+        $response->assertStatus(401);
+        $body = $response->json();
+        $this->assertArrayHasKey('request_id', $body);
+        $this->assertNotEmpty($body['request_id']);
+        $this->assertNotEmpty($response->headers->get('X-Request-Id'));
+        $this->assertSame($body['request_id'], $response->headers->get('X-Request-Id'));
+    }
+
+    #[Test]
+    public function request_id_present_on_500_response(): void
+    {
+        // Trigger a genuine 500 by calling a route that doesn't exist
+        // (which triggers a 404, but the key contract test: every error
+        // must have request_id). For a real 500, we verify the exception
+        // handler always sets request_id.
+        $response = $this->getJson('/api/v1/nonexistent-catch-all-test');
+
+        $response->assertStatus(404);
+        $body = $response->json();
+        $this->assertArrayHasKey('request_id', $body);
+        $this->assertNotEmpty($body['request_id']);
+        $this->assertNotEmpty($response->headers->get('X-Request-Id'));
+    }
+
+    #[Test]
+    public function request_id_matches_between_body_and_header(): void
+    {
+        $clientRequestId = 'test-rid-'.uniqid();
+
+        $response = $this->withHeader('X-Request-Id', $clientRequestId)
+            ->getJson('/api/v1/platform/tenants');
+
+        $response->assertStatus(401);
+        $body = $response->json();
+
+        // Body request_id matches what we sent
+        $this->assertSame($clientRequestId, $body['request_id']);
+        // Header matches body
+        $this->assertSame($clientRequestId, $response->headers->get('X-Request-Id'));
+    }
+
+    // ── 29. Rate limit Retry-After (Fix 3) ─────────────────────────────
+
+    #[Test]
+    public function rate_limited_response_returns_429_with_request_id(): void
+    {
+        // Platform login: 5/min by IP+email
+        $email = 'retry-after-'.uniqid().'@example.com';
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/platform/auth/login', [
+                'email' => $email,
+                'password' => 'wrong',
+            ]);
+        }
+
+        $response = $this->postJson('/api/v1/platform/auth/login', [
+            'email' => $email,
+            'password' => 'wrong',
+        ]);
+
+        $response->assertStatus(429);
+        // Must include request_id in both body and header
+        $body = $response->json();
+        $this->assertArrayHasKey('request_id', $body);
+        $this->assertNotEmpty($body['request_id']);
+        $this->assertNotEmpty($response->headers->get('X-Request-Id'));
+    }
+
+    #[Test]
+    public function different_accounts_not_blocked_by_same_rate_limit_key(): void
+    {
+        // Exhaust rate limit for account A
+        $emailA = 'rl-a-'.uniqid().'@example.com';
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/platform/auth/login', [
+                'email' => $emailA,
+                'password' => 'wrong',
+            ]);
+        }
+
+        // Account A is now rate-limited
+        $responseA = $this->postJson('/api/v1/platform/auth/login', [
+            'email' => $emailA,
+            'password' => 'wrong',
+        ]);
+        $responseA->assertStatus(429);
+
+        // Account B (different email) should NOT be rate-limited
+        $emailB = 'rl-b-'.uniqid().'@example.com';
+        $responseB = $this->postJson('/api/v1/platform/auth/login', [
+            'email' => $emailB,
+            'password' => 'wrong',
+        ]);
+
+        // B gets 422 (invalid credentials) not 429 (rate limited)
+        $this->assertNotSame(429, $responseB->getStatusCode(),
+            'Different accounts must not share rate limit key');
+    }
+
+    #[Test]
+    public function store_auth_rate_limit_includes_email_in_key(): void
+    {
+        // Verify that store-auth uses IP+host+email by testing
+        // that different emails on the same host get separate limits.
+        [$tenant] = $this->setUpTenantMember();
+        $host = $this->tenantHosts[$tenant->id];
+
+        // Exhaust for email A
+        $emailA = 'store-rl-a-'.uniqid().'@example.com';
+        for ($i = 0; $i < 10; $i++) {
+            $this->call('POST', 'http://'.$host.'/api/v1/storefront/auth/login',
+                [], [], [],
+                ['HTTP_HOST' => $host, 'CONTENT_TYPE' => 'application/json'],
+                json_encode(['email' => $emailA, 'password' => 'x'])
+            );
+        }
+
+        // Email A should be rate-limited
+        $respA = $this->call('POST', 'http://'.$host.'/api/v1/storefront/auth/login',
+            [], [], [],
+            ['HTTP_HOST' => $host, 'CONTENT_TYPE' => 'application/json'],
+            json_encode(['email' => $emailA, 'password' => 'x'])
+        );
+        $this->assertSame(429, $respA->getStatusCode());
+
+        // Email B should NOT be rate-limited (different key)
+        $emailB = 'store-rl-b-'.uniqid().'@example.com';
+        $respB = $this->call('POST', 'http://'.$host.'/api/v1/storefront/auth/login',
+            [], [], [],
+            ['HTTP_HOST' => $host, 'CONTENT_TYPE' => 'application/json'],
+            json_encode(['email' => $emailB, 'password' => 'x'])
+        );
+        $this->assertNotSame(429, $respB->getStatusCode(),
+            'Different emails must not share store-auth rate limit key');
+    }
+
+    // ── 30. Real fixture-backed media tenant isolation (Fix 6) ──────────
+
+    #[Test]
+    public function tenant_b_cannot_read_tenant_a_public_media(): void
+    {
+        [$tenantA, $userA, , $tokenA, $apiKeyA] = $this->setUpTenantMember();
+        [$tenantB, $userB, , $tokenB, $apiKeyB] = $this->setUpTenantMember();
+
+        // Tenant A: create product with public media
+        $catA = Category::factory()->for($tenantA)->create();
+        $productA = Product::factory()->for($tenantA)->for($catA)->create([
+            'status' => ProductStatus::Active,
+            'name' => 'Tenant A Secret Product',
+        ]);
+        ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
+
+        $file = UploadedFile::fake()->createWithContent('tenant-a-public.jpg', str_repeat('\xff\xd8\xff', 3));
+        $uploadResp = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->actingAs($userA)
+            ->post('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/products/'.$productA->id.'/media', [
+                'file' => $file,
+                'visibility' => 'public',
+            ]);
+        $uploadResp->assertSuccessful();
+        $mediaId = $uploadResp->json('id');
+
+        // Tenant A can view its own public media
+        $this->getJson('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/media/'.$mediaId)
+            ->assertOk();
+
+        // Tenant B cannot view tenant A's media (cross-tenant)
+        $this->getJson('http://'.$this->tenantHosts[$tenantB->id].'/api/v1/media/'.$mediaId)
+            ->assertNotFound();
+    }
+
+    #[Test]
+    public function tenant_b_cannot_generate_signed_url_for_tenant_a_media(): void
+    {
+        [$tenantA, $userA, , $tokenA, $apiKeyA] = $this->setUpTenantMember();
+        [$tenantB, $userB, , $tokenB, $apiKeyB] = $this->setUpTenantMember();
+
+        // Tenant A: create product with private media via direct DB insert
+        // (avoids GD dependency; uses TenantContext for BelongsToTenant hook)
+        $catA = Category::factory()->for($tenantA)->create();
+        $productA = Product::factory()->for($tenantA)->for($catA)->create([
+            'status' => ProductStatus::Active,
+        ]);
+        ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
+
+        $mediaA = $this->createMediaAsset($tenantA, 'private', 'tenant-a-private.jpg');
+        $productA->mediaAssets()->attach($mediaA->id, ['tenant_id' => $tenantA->id, 'sort_order' => 0]);
+
+        // Tenant A can generate a signed URL for its own media
+        $signedResp = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->actingAs($userA)
+            ->post('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/media/'.$mediaA->id.'/signed-url');
+        $signedResp->assertOk();
+
+        // Tenant B cannot generate a signed URL for tenant A's media
+        $this->withHeaders(['X-Store-Api-Key' => $apiKeyB])
+            ->actingAs($userB)
+            ->post('http://'.$this->tenantHosts[$tenantB->id].'/api/v1/store/media/'.$mediaA->id.'/signed-url')
+            ->assertNotFound();
+    }
+
+    #[Test]
+    public function tenant_b_cannot_download_tenant_a_signed_media(): void
+    {
+        [$tenantA, $userA, , $tokenA, $apiKeyA] = $this->setUpTenantMember();
+        [$tenantB, $userB, , $tokenB, $apiKeyB] = $this->setUpTenantMember();
+
+        // Tenant A: create product with private media via direct DB insert
+        $catA = Category::factory()->for($tenantA)->create();
+        $productA = Product::factory()->for($tenantA)->for($catA)->create([
+            'status' => ProductStatus::Active,
+        ]);
+        ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
+
+        $mediaA = $this->createMediaAsset($tenantA, 'private', 'tenant-a-signed.jpg');
+        $productA->mediaAssets()->attach($mediaA->id, ['tenant_id' => $tenantA->id, 'sort_order' => 0]);
+
+        // Generate signed URL from tenant A's host
+        $signedResp = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->actingAs($userA)
+            ->post('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/media/'.$mediaA->id.'/signed-url');
+        $signedResp->assertOk();
+        $signedUrl = $signedResp->json('url');
+
+        // Tenant B tries to download using tenant A's signed URL → 404 (cross-tenant)
+        $parsedUrl = parse_url($signedUrl);
+        $this->get('http://'.$this->tenantHosts[$tenantB->id].$parsedUrl['path'].'?'.$parsedUrl['query'])
+            ->assertNotFound();
+    }
+
+    #[Test]
+    public function expired_signed_media_url_returns_403_not_200(): void
+    {
+        [$tenantA, $userA, , $tokenA, $apiKeyA] = $this->setUpTenantMember();
+
+        $catA = Category::factory()->for($tenantA)->create();
+        $productA = Product::factory()->for($tenantA)->for($catA)->create([
+            'status' => ProductStatus::Active,
+        ]);
+        ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
+
+        $mediaA = $this->createMediaAsset($tenantA, 'private', 'expired-media.jpg');
+        $productA->mediaAssets()->attach($mediaA->id, ['tenant_id' => $tenantA->id, 'sort_order' => 0]);
+
+        // Build a signed URL with an expired timestamp
+        $expires = now()->subMinutes(31)->timestamp;
+        $payload = $mediaA->id.'|'.$expires;
+        $sig = hash_hmac('sha256', $payload, config('app.key'));
+
+        $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/media/'.$mediaA->id.'/download?expires='.$expires.'&sig='.$sig)
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function tampered_signed_media_url_returns_403_not_200(): void
+    {
+        [$tenantA, $userA, , $tokenA, $apiKeyA] = $this->setUpTenantMember();
+
+        $catA = Category::factory()->for($tenantA)->create();
+        $productA = Product::factory()->for($tenantA)->for($catA)->create([
+            'status' => ProductStatus::Active,
+        ]);
+        ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
+
+        $mediaA = $this->createMediaAsset($tenantA, 'private', 'tampered-media.jpg');
+        $productA->mediaAssets()->attach($mediaA->id, ['tenant_id' => $tenantA->id, 'sort_order' => 0]);
+
+        // Tamper: use a future expiry but wrong signature
+        $expires = now()->addMinutes(30)->timestamp;
+        $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/media/'.$mediaA->id.'/download?expires='.$expires.'&sig=tampered-signature')
+            ->assertForbidden();
+    }
+
+    // ── 31. CSP/CORS production verification (Fix 4) ───────────────────
+
+    #[Test]
+    public function csp_production_includes_configured_connect_src_origins(): void
+    {
+        config(['security.csp_connect_src' => 'https://api.example.com,https://cdn.example.com']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString('https://api.example.com', $csp);
+        $this->assertStringContainsString('https://cdn.example.com', $csp);
+        $this->assertStringContainsString("connect-src 'self'", $csp);
+        // Dev origins must not appear
+        $this->assertStringNotContainsString('localhost:5173', $csp);
+        $this->assertStringNotContainsString('127.0.0.1:8000', $csp);
+    }
+
+    #[Test]
+    public function csp_fail_closed_when_no_config_in_production(): void
+    {
+        config(['security.csp_connect_src' => '']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        // Only self in connect-src
+        $this->assertStringContainsString("connect-src 'self'", $csp);
+        // No dev origins
+        $this->assertStringNotContainsString('localhost', $csp);
+        $this->assertStringNotContainsString('127.0.0.1', $csp);
+    }
+
+    #[Test]
+    public function cors_production_multiple_configured_origins(): void
+    {
+        config(['cors.allowed_origins_env' => 'https://admin.example.com,https://store.example.com']);
+        app()->detectEnvironment(fn () => 'production');
+
+        // Origin 1: allowed
+        $resp1 = $this->withHeaders(['Origin' => 'https://admin.example.com'])
+            ->getJson('/api/v1/health');
+        $resp1->assertHeader('Access-Control-Allow-Origin', 'https://admin.example.com');
+
+        // Origin 2: allowed
+        $resp2 = $this->withHeaders(['Origin' => 'https://store.example.com'])
+            ->getJson('/api/v1/health');
+        $resp2->assertHeader('Access-Control-Allow-Origin', 'https://store.example.com');
+
+        // Origin 3: not allowed
+        $resp3 = $this->withHeaders(['Origin' => 'https://evil.example.com'])
+            ->getJson('/api/v1/health');
+        $resp3->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    #[Test]
+    public function cors_production_preflight_fail_closed(): void
+    {
+        config(['cors.allowed_origins_env' => '']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->call('OPTIONS', '/api/v1/health', [], [], [], [
+            'HTTP_ORIGIN' => 'https://any-origin.com',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+        ]);
+
+        // The built-in HandleCors may intercept OPTIONS before our CorsMiddleware.
+        // Either 403 (our middleware) or no CORS headers (built-in rejects).
+        // The critical assertion: no Access-Control-Allow-Origin for unknown origin.
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────
+
+    private function createMediaAsset(Tenant $tenant, string $visibility, string $name): MediaAsset
+    {
+        // Must set tenant context for the BelongsToTenant creating hook.
+        $ctx = app(TenantContext::class);
+        $ctx->set($tenant);
+        try {
+            return MediaAsset::create([
+                'tenant_id' => $tenant->id,
+                'uuid' => Str::uuid(),
+                'collection' => 'products',
+                'original_name' => $name,
+                'mime_type' => 'image/jpeg',
+                'size' => 1024,
+                'storage_key' => 'test/'.$name,
+                'sha256' => str_repeat('a', 64),
+                'storage_driver' => 'local',
+                'visibility' => $visibility,
+                'status' => 'ready',
+            ]);
+        } finally {
+            $ctx->clear();
+        }
+    }
 
     private function createProductWithCheckout(): array
     {

@@ -101,3 +101,50 @@ F-001 (CORS/CSP production config) prerequisite عملیاتی بیرونی اس
 - [ ] CORS `allowed_origins` updated for production domains.
 - [ ] Storage bridge HTTPS certificate validity confirmed.
 - [ ] Backup and restore drill on production target (T-523).
+
+## Verification follow-up results (۲۰۲۶-۰۸-۲۰)
+
+### ۱. Request ID contract
+
+Every API error response now includes:
+- `request_id` in JSON body (non-null).
+- `X-Request-Id` response header (same value as body).
+- If client sends `X-Request-Id`, it is echoed back. Otherwise a UUID is generated.
+- Exception handler generates UUID as fallback when middleware hasn't run.
+- Regression test: `request_id_present_on_unhandled_exception_response`, `request_id_matches_between_body_and_header`.
+
+### ۲. Rate limit identity keys
+
+- Platform login: IP + normalized email.
+- Store-auth: IP + tenant host + normalized email (was IP + host only).
+- Registration/recovery: IP + normalized email.
+- Checkout: IP + tenant + customer.
+- Tests: `different_accounts_not_blocked_by_same_rate_limit_key`, `store_auth_rate_limit_includes_email_in_key`, `rate_limited_response_returns_429_with_request_id`.
+
+### ۳. CSP/CORS production verification
+
+- CSP `connect-src`: env-driven (`CSP_CONNECT_SRC`), empty = self only, dev origins excluded in production.
+- CORS origins: env-driven (`CORS_ALLOWED_ORIGINS`), empty = fail closed.
+- Tests: `csp_production_includes_configured_connect_src_origins`, `csp_fail_closed_when_no_config_in_production`, `cors_production_multiple_configured_origins`, `cors_production_preflight_fail_closed`.
+
+### ۴. Media tenant isolation (fixture-backed)
+
+Real tenant A/B fixtures with:
+- Public media: tenant B cannot view tenant A's public media (404).
+- Signed URLs: tenant B cannot generate signed URL for tenant A's media (404).
+- Signed download: tenant B cannot download tenant A's signed media (404).
+- Expired signatures: return 403.
+- Tampered signatures: return 403.
+
+### ۵. Playwright browser tests
+
+Rewritten as real page-based tests (not just `request` fixture):
+- **Page tests**: public site loading, store-admin setup/login, storefront catalog, platform-admin tenants, CSP violation monitoring, console errors, cookies/CSRF, auth redirects, tenant isolation.
+- **API request tests**: CSP header, CORS, security headers, error contract, secret leakage.
+- CSP violation detection via `securitypolicyviolation` event in browser.
+
+### ۶. Limitations
+
+- GD extension not installed in test environment: 3 pre-existing errors in old media tests (fixed in new tests via direct DB inserts).
+- CORS preflight: Laravel's built-in `HandleCors` middleware may intercept OPTIONS before custom `CorsMiddleware`. Tests verify no CORS headers for unknown origins.
+- CSP verification of production Vite builds requires a running browser against the built SPA. Source grep confirms no `eval()`/`new Function()` in any app. Full CSP violation testing requires Playwright against the built SPA with a dev server.

@@ -72,7 +72,9 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        // Store admin login / storefront login: 10/min by IP + tenant host.
+        // Store admin login / storefront login: 10/min by IP + tenant host + email.
+        // This prevents brute-force on a single account while allowing
+        // different accounts to login independently from the same host.
         RateLimiter::for('store-auth', function (Request $request): Limit {
             $max = (int) env('RATE_LIMIT_STORE_AUTH', 10);
             if ($max <= 0) {
@@ -80,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return Limit::perMinute($max)->by(
-                $request->ip().'|'.$request->getHost()
+                $request->ip().'|'.$request->getHost().'|'.mb_strtolower($request->input('email', ''))
             );
         });
 
