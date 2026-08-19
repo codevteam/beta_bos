@@ -81,7 +81,8 @@ onMounted(() => {
                     <input
                         v-model="searchQuery"
                         type="text"
-                        :placeholder="t('product.list.empty')"
+                        :placeholder="t('product.list.search')"
+                        :aria-label="t('product.list.search')"
                         class="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10"
                     />
                 </div>
@@ -89,16 +90,21 @@ onMounted(() => {
                     v-model="selectedCategory"
                     class="w-full md:w-48 border border-gray-300 rounded-lg px-4 py-2"
                 >
-                    <option value="all">{{ t('nav.categories') }}</option>
+                    <option value="all">{{ t('product.list.category') }}</option>
                     <option v-for="cat in categories" :key="cat.id" :value="cat.slug">
                         {{ cat.name }}
                     </option>
                 </select>
             </div>
 
-            <p v-if="error" class="text-red-600 text-sm mb-4">{{ error }}</p>
+            <div v-if="error" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
+                <p class="text-red-600 text-sm">{{ error }}</p>
+                <button type="button" class="text-sm font-medium text-blue-600 hover:underline" @click="loadProducts">
+                    {{ t('common.retry') }}
+                </button>
+            </div>
 
-            <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" role="status" aria-busy="true" :aria-label="t('common.loading')">
                 <div v-for="i in 12" :key="i" class="bg-gray-100 rounded-lg h-72 animate-pulse" />
             </div>
 
@@ -119,8 +125,8 @@ onMounted(() => {
                             :alt="product.name"
                             class="w-full h-full object-cover"
                         />
-                        <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
-                            📷
+                        <div v-else class="w-full h-full flex items-center justify-center text-gray-400" role="img" :aria-label="t('media.no_preview')">
+                            {{ t('media.no_preview') }}
                         </div>
                     </div>
                     <div class="p-4">
@@ -128,7 +134,7 @@ onMounted(() => {
                             <h3 class="font-medium text-gray-900 line-clamp-2 mb-2">{{ product.name }}</h3>
                         </RouterLink>
                         <p class="text-green-600 font-semibold">
-                            {{ product.variants[0] ? formatPrice(product.variants[0].price) : '—' }}
+                            {{ product.variants[0] ? formatPrice(product.variants[0].price) : t('common.not_available') }}
                         </p>
                     </div>
                 </article>

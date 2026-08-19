@@ -7,6 +7,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.categories': () => 'دسته‌بندی‌ها',
     'nav.cart': () => 'سبد خرید',
     'nav.login': () => 'ورود',
+    'nav.menu': () => 'باز کردن منو',
+    'nav.primary': () => 'پیمایش اصلی',
 
     'home.hero.title': () => 'به فروشگاه ما خوش آمدید',
     'home.hero.subtitle': () => 'پردازش سفارش با کیفیت و سرعت بالا',
@@ -15,6 +17,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
 
     'product.list.title': () => 'محصولات',
     'product.list.empty': () => 'محصولی یافت نشد.',
+    'product.list.search': () => 'جستجوی محصول',
+    'product.list.category': () => 'دسته‌بندی',
     'product.detail.add_to_cart': () => 'افزودن به سبد',
     'product.detail.description': () => 'توضیحات',
     'product.detail.variants': () => 'تنوع‌ها',
@@ -29,6 +33,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'common.loading': () => 'در حال بارگذاری...',
     'common.error': () => 'خطایی رخ داده است. لطفاً دوباره تلاش کنید.',
     'common.not_found': () => 'یافت نشد.',
+    'common.retry': () => 'تلاش دوباره',
+    'common.not_available': () => 'در دسترس نیست',
+    'media.no_preview': () => 'بدون پیش‌نمایش',
 
     'status.active': () => 'فعال',
     'status.draft': () => 'پیش‌نویس',

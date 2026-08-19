@@ -32,7 +32,7 @@ async function load(): Promise<void> {
 }
 
 const priceDisplay = computed(() => {
-    if (!selectedVariant.value) return '—';
+    if (!selectedVariant.value) return t('common.not_available');
     return formatPrice(selectedVariant.value.price);
 });
 
@@ -47,9 +47,14 @@ onMounted(load);
 <template>
     <div class="py-8">
         <div class="mx-auto max-w-7xl px-4">
-            <p v-if="error" class="text-red-600 text-center py-8">{{ error }}</p>
+            <div v-if="error" class="py-8 text-center" role="alert">
+                <p class="text-red-600 mb-4">{{ error }}</p>
+                <button type="button" class="text-sm font-medium text-blue-600 hover:underline" @click="load">
+                    {{ t('common.retry') }}
+                </button>
+            </div>
 
-            <div v-else-if="loading" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div v-else-if="loading" class="grid grid-cols-1 md:grid-cols-2 gap-8" role="status" aria-busy="true" :aria-label="t('common.loading')">
                 <div class="aspect-square bg-gray-100 rounded-lg animate-pulse" />
                 <div class="space-y-4">
                     <div class="h-8 bg-gray-100 rounded w-3/4 animate-pulse" />
@@ -68,8 +73,8 @@ onMounted(load);
                             :alt="product.name"
                             class="w-full h-full object-cover"
                         />
-                        <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
-                            📷
+                        <div v-else class="w-full h-full flex items-center justify-center text-gray-400" role="img" :aria-label="t('media.no_preview')">
+                            {{ t('media.no_preview') }}
                         </div>
                     </div>
                     <div v-if="product.media.length > 1" class="flex gap-2 overflow-x-auto">

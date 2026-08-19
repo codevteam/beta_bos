@@ -19,4 +19,14 @@
 - [x] Harden request IDs, operational logs and backup Redis credential handling.
 - [x] Run focused tests, full backend suite, Pint, four frontend builds and security/config checks.
 - [x] Document proof and external APM, alert-channel and operational-restore prerequisites.
-- [x] Complete repository-owned T-519 and keep T-520 as the next task.
+- [x] Complete repository-owned T-519 and hand off to T-520.
+
+# T-520 Checklist
+
+- [x] Add focused UI contract tests for translations, state semantics, mobile navigation and accessibility.
+- [x] Polish site, store-admin and storefront loading, empty, error and not-found states.
+- [x] Add translated responsive navigation, form semantics, retry actions and keyboard focus treatment.
+- [x] Preserve API-driven tenant boundaries and avoid new commerce functionality.
+- [x] Run focused UI tests, full backend suite, Pint, four frontend builds, preview checks and secret scan.
+- [x] Record proof and update the roadmap after verification.
+- [x] Complete T-520 and keep T-521 as the active next task.

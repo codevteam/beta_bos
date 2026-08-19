@@ -6,11 +6,20 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.register': () => 'Register Store',
     'nav.recover': () => 'Recover Store',
     'nav.docs': () => 'API Docs',
+    'nav.menu': () => 'Open menu',
+    'nav.primary': () => 'Primary navigation',
+    'nav.mobile': () => 'Mobile navigation',
 
     'landing.hero.title': () => 'Launch Your Online Store',
     'landing.hero.subtitle': () => 'Fast, independent, and fully managed commerce for small sellers.',
     'landing.cta.register': () => 'Register Store',
     'landing.cta.docs': () => 'View API Docs',
+    'landing.features.independent.title': () => 'Independent storefront',
+    'landing.features.independent.description': () => 'Keep your domain, brand, and store data independent.',
+    'landing.features.onboarding.title': () => 'Fast onboarding',
+    'landing.features.onboarding.description': () => 'Register and prepare your store in minutes.',
+    'landing.features.secure.title': () => 'Secure by default',
+    'landing.features.secure.description': () => 'Tenant isolation, audit logs, and protected access keys.',
 
     'register.title': () => 'Register Your Store',
     'register.store_name': () => 'Store Name',
@@ -36,10 +45,15 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
 
     'docs.title': () => 'Public API Documentation',
     'docs.description': () => 'Explore the Beta BOS public API endpoints.',
+    'docs.openapi': () => 'OpenAPI JSON document',
+    'docs.loading': () => 'Loading documentation...',
+    'docs.error': () => 'Documentation could not be loaded.',
+    'docs.retry': () => 'Try again',
 
     'common.loading': () => 'Loading...',
     'common.error': () => 'Something went wrong. Please try again.',
     'common.success': () => 'Success.',
     'common.back': () => 'Go back',
+    'common.retry': () => 'Try again',
     'footer.rights': () => 'All rights reserved.',
 };

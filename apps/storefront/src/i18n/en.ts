@@ -7,6 +7,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.categories': () => 'Categories',
     'nav.cart': () => 'Cart',
     'nav.login': () => 'Sign In',
+    'nav.menu': () => 'Open menu',
+    'nav.primary': () => 'Primary navigation',
 
     'home.hero.title': () => 'Welcome to Our Store',
     'home.hero.subtitle': () => 'Quality products with fast delivery',
@@ -15,6 +17,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
 
     'product.list.title': () => 'Products',
     'product.list.empty': () => 'No products found.',
+    'product.list.search': () => 'Search products',
+    'product.list.category': () => 'Category',
     'product.detail.add_to_cart': () => 'Add to Cart',
     'product.detail.description': () => 'Description',
     'product.detail.variants': () => 'Variants',
@@ -29,6 +33,9 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'common.loading': () => 'Loading...',
     'common.error': () => 'Something went wrong. Please try again.',
     'common.not_found': () => 'Not found.',
+    'common.retry': () => 'Try again',
+    'common.not_available': () => 'Not available',
+    'media.no_preview': () => 'No preview',
 
     'status.active': () => 'Active',
     'status.draft': () => 'Draft',

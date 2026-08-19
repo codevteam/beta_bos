@@ -26,7 +26,7 @@
 - T-516 pilot QA: DONE با proof.
 - T-517 production plan: DONE با proof.
 - T-518 deployment pipeline: **DONE** با proof repository-owned.
-- تسک فعال: T-520.
+- تسک فعال: T-521.
 - قابلیت جدید commerce ممنوع است.
 
 ## فهرست تسک‌های اجرایی
@@ -292,7 +292,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-عامل باید T-519 را اجرا کند. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+عامل باید T-521 را اجرا کند. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -319,8 +319,8 @@ blocker یا کار بعدی:
 | T-517 | DONE | Production environment plan: 17-production-environment-plan.md ایجاد شد، Pint سبز، plan کامل با proof |
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
-| T-520 | NEXT | UX polish برای site، store-admin و storefront قبل از پایلوت |
-| T-521 | NEXT | Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge |
+| T-520 | DONE | UX polish برای site، store-admin و storefront؛ proof: focused UI ۵ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build و secret scan |
+| T-521 | ACTIVE | Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 
@@ -441,7 +441,7 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-520 است: UX polish برای site، store-admin و storefront.
+تسک فعلی T-521 است: Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge.
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.

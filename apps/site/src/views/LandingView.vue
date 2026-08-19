@@ -17,18 +17,18 @@
 
         <section class="py-16">
             <div class="mx-auto max-w-7xl px-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
                     <div class="bg-white border border-gray-200 rounded-lg p-6">
-                        <h3 class="text-xl font-bold text-gray-900 mb-2">Independent Storefront</h3>
-                        <p class="text-gray-600">Your own domain, your own brand, your own data.</p>
+                        <h2 class="text-xl font-bold text-gray-900 mb-2">{{ t('landing.features.independent.title') }}</h2>
+                        <p class="text-gray-600">{{ t('landing.features.independent.description') }}</p>
                     </div>
                     <div class="bg-white border border-gray-200 rounded-lg p-6">
-                        <h3 class="text-xl font-bold text-gray-900 mb-2">Fast Onboarding</h3>
-                        <p class="text-gray-600">Register and start selling in minutes, not days.</p>
+                        <h2 class="text-xl font-bold text-gray-900 mb-2">{{ t('landing.features.onboarding.title') }}</h2>
+                        <p class="text-gray-600">{{ t('landing.features.onboarding.description') }}</p>
                     </div>
                     <div class="bg-white border border-gray-200 rounded-lg p-6">
-                        <h3 class="text-xl font-bold text-gray-900 mb-2">Secure by Default</h3>
-                        <p class="text-gray-600">Tenant isolation, audit logs, and secure API keys.</p>
+                        <h2 class="text-xl font-bold text-gray-900 mb-2">{{ t('landing.features.secure.title') }}</h2>
+                        <p class="text-gray-600">{{ t('landing.features.secure.description') }}</p>
                     </div>
                 </div>
             </div>

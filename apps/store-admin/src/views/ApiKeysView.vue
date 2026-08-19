@@ -141,7 +141,7 @@ onMounted(load);
                                 {{ key.is_active ? t('status.active') : t('status.archived') }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 text-gray-500">{{ key.last_used_at ? new Date(key.last_used_at).toLocaleDateString('fa-IR') : '—' }}</td>
+                        <td class="px-4 py-3 text-gray-500">{{ key.last_used_at ? new Date(key.last_used_at).toLocaleDateString('fa-IR') : t('common.not_available') }}</td>
                         <td class="px-4 py-3 text-gray-500">{{ key.expires_at ? new Date(key.expires_at).toLocaleDateString('fa-IR') : t('api_keys.never') }}</td>
                         <td class="px-4 py-3 text-gray-500">{{ new Date(key.created_at).toLocaleDateString('fa-IR') }}</td>
                         <td class="px-4 py-3">

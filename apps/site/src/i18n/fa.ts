@@ -6,11 +6,20 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.register': () => 'ثبت فروشگاه',
     'nav.recover': () => 'بازیابی فروشگاه',
     'nav.docs': () => 'مستندات API',
+    'nav.menu': () => 'باز کردن منو',
+    'nav.primary': () => 'پیمایش اصلی',
+    'nav.mobile': () => 'پیمایش موبایل',
 
     'landing.hero.title': () => 'فروشگاه آنلاین خود را راه‌اندازی کنید',
     'landing.hero.subtitle': () => 'راه‌اندازی سریع و مدیریت آسان فروشگاه برای فروشندگان کوچک.',
     'landing.cta.register': () => 'ثبت فروشگاه',
     'landing.cta.docs': () => 'مستندات API',
+    'landing.features.independent.title': () => 'فروشگاه مستقل',
+    'landing.features.independent.description': () => 'دامنه، برند و داده‌های فروشگاه شما مستقل می‌ماند.',
+    'landing.features.onboarding.title': () => 'راه‌اندازی سریع',
+    'landing.features.onboarding.description': () => 'فروشگاه خود را در چند دقیقه ثبت و آماده کنید.',
+    'landing.features.secure.title': () => 'امنیت پیش‌فرض',
+    'landing.features.secure.description': () => 'جداسازی فروشگاه، گزارش ممیزی و کلیدهای امن.',
 
     'register.title': () => 'ثبت فروشگاه',
     'register.store_name': () => 'نام فروشگاه',
@@ -36,10 +45,15 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
 
     'docs.title': () => 'مستندات عمومی API',
     'docs.description': () => 'نقاط انتهایی عمومی API Beta BOS را کاوش کنید.',
+    'docs.openapi': () => 'سند OpenAPI JSON',
+    'docs.loading': () => 'در حال بارگذاری مستندات...',
+    'docs.error': () => 'بارگذاری مستندات ناموفق بود.',
+    'docs.retry': () => 'تلاش دوباره',
 
     'common.loading': () => 'در حال بارگذاری...',
     'common.error': () => 'خطایی رخ داده است. لطفاً دوباره تلاش کنید.',
     'common.success': () => 'موفقیت.',
     'common.back': () => 'بازگشت',
+    'common.retry': () => 'تلاش دوباره',
     'footer.rights': () => 'تمام حقوق محفوظ است.',
 };

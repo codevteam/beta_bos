@@ -20,13 +20,15 @@ const error = ref('');
 const categories = ref<Category[]>([]);
 const suggested = ref<Category[]>([]);
 const loadingSuggestions = ref(false);
+const suggestedError = ref(false);
+const statusOptions = ['active', 'draft', 'archived'] as const;
 
 async function loadCategories(): Promise<void> {
     try {
         const response = await api.get<{ categories: Category[] }>('/store/categories');
         categories.value = response.data.categories;
-    } catch (loadError) {
-        console.error('Failed to load categories', loadError);
+    } catch {
+        error.value = 'categories.error.load';
     }
 }
 
@@ -50,11 +52,12 @@ async function loadCategory(): Promise<void> {
 
 async function loadSuggested(): Promise<void> {
     loadingSuggestions.value = true;
+    suggestedError.value = false;
     try {
         const response = await api.get<{ suggested: Category[] }>('/store/categories/suggested');
         suggested.value = response.data.suggested;
-    } catch (loadError) {
-        console.error('Failed to load suggestions', loadError);
+    } catch {
+        suggestedError.value = true;
     } finally {
         loadingSuggestions.value = false;
     }
@@ -116,6 +119,7 @@ async function submit(): Promise<void> {
                     id="name"
                     v-model.trim="name"
                     type="text"
+                    required
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
             </div>
@@ -182,13 +186,13 @@ async function submit(): Promise<void> {
                     v-model="status"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 >
-                    <option value="active">Active</option>
-                    <option value="draft">Draft</option>
-                    <option value="archived">Archived</option>
+                    <option v-for="option in statusOptions" :key="option" :value="option">
+                        {{ t(`status.${option}`) }}
+                    </option>
                 </select>
             </div>
 
-            <p v-if="error" class="text-red-600 text-sm mb-3">{{ error }}</p>
+            <p v-if="error" class="text-red-600 text-sm mb-3" role="alert">{{ t(error) }}</p>
 
             <div class="flex items-center gap-3">
                 <button
@@ -213,12 +217,15 @@ async function submit(): Promise<void> {
                     :disabled="loadingSuggestions"
                     @click="loadSuggested"
                 >
-                    {{ loadingSuggestions ? '...' : t('categories.load_suggested') }}
+                    {{ loadingSuggestions ? t('orders.loading') : t('categories.load_suggested') }}
                 </button>
             </div>
 
-            <div v-if="suggested.length === 0" class="text-sm text-gray-500">
-                Click "Load suggestions" to see unique category names from other stores.
+            <div v-if="suggestedError" class="text-sm text-red-600" role="alert">
+                {{ t('categories.error.load') }}
+            </div>
+            <div v-else-if="suggested.length === 0" class="text-sm text-gray-500" role="status">
+                {{ t('categories.suggestion_empty') }}
             </div>
 
             <ul v-else class="space-y-2">

@@ -29,9 +29,14 @@ onMounted(load);
         <div class="mx-auto max-w-7xl px-4">
             <h1 class="text-3xl font-bold mb-6">{{ t('category.list.title') }}</h1>
 
-            <p v-if="error" class="text-red-600 text-sm mb-4">{{ error }}</p>
+            <div v-if="error" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
+                <p class="text-red-600 text-sm">{{ error }}</p>
+                <button type="button" class="text-sm font-medium text-blue-600 hover:underline" @click="load">
+                    {{ t('common.retry') }}
+                </button>
+            </div>
 
-            <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" role="status" aria-busy="true" :aria-label="t('common.loading')">
                 <div v-for="i in 6" :key="i" class="bg-gray-100 rounded-lg h-40 animate-pulse" />
             </div>
 

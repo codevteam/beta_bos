@@ -32,12 +32,12 @@ onMounted(() => {
                     {{ t('app.brand') }}
                 </RouterLink>
 
-                <nav v-if="checkingAuth" class="hidden md:flex items-center gap-6 text-sm">
+                <nav v-if="checkingAuth" class="hidden md:flex items-center gap-6 text-sm" :aria-label="t('nav.primary')" aria-busy="true">
                     <div class="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
                     <div class="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
                 </nav>
 
-                <nav v-else class="hidden md:flex items-center gap-6 text-sm">
+                <nav v-else class="hidden md:flex items-center gap-6 text-sm" :aria-label="t('nav.primary')">
                     <template v-for="item in visibleMenuItems" :key="item.path">
                         <RouterLink
                             :to="item.path"
@@ -59,14 +59,16 @@ onMounted(() => {
                 <button
                     type="button"
                     class="md:hidden text-gray-500"
-                    aria-label="menu"
+                    :aria-label="t('nav.menu')"
+                    :aria-expanded="menuOpen"
+                    aria-controls="storefront-mobile-menu"
                     @click="menuOpen = !menuOpen"
                 >
                     ☰
                 </button>
             </div>
 
-            <nav v-if="menuOpen" class="md:hidden border-t border-gray-200 px-4 py-2 flex flex-col gap-2 text-sm">
+            <nav v-if="menuOpen" id="storefront-mobile-menu" class="md:hidden border-t border-gray-200 px-4 py-2 flex flex-col gap-2 text-sm" :aria-label="t('nav.menu')">
                 <template v-if="checkingAuth">
                     <div class="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
                 </template>

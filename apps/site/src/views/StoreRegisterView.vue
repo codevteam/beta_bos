@@ -1,37 +1,37 @@
 <template>
     <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
         <h1 class="text-xl font-bold mb-4 text-center">{{ t('register.title') }}</h1>
-        <p v-if="success" class="text-green-600 text-sm mb-4 text-center">{{ success }}</p>
+        <p v-if="success" class="text-green-600 text-sm mb-4 text-center" role="status" aria-live="polite">{{ success }}</p>
         <div v-if="apiKey" class="bg-amber-50 border border-amber-200 rounded p-4 mb-4 text-sm">
             <p class="font-medium mb-2">{{ t('register.credentials') }}</p>
             <p><strong>{{ t('register.slug') }}:</strong> {{ tenantSlug }}</p>
             <p class="break-all"><strong>{{ t('register.api_key') }}:</strong> {{ apiKey }}</p>
         </div>
-        <p v-if="error" class="text-red-600 text-sm mb-4 text-center">{{ error }}</p>
+        <p v-if="error" class="text-red-600 text-sm mb-4 text-center" role="alert">{{ error }}</p>
         <form @submit.prevent="submit" novalidate>
             <div class="mb-4">
                 <label for="store_name" class="block text-sm font-medium text-gray-700 mb-1">{{ t('register.store_name') }}</label>
-                <input id="store_name" v-model="storeName" type="text" class="w-full border border-gray-300 rounded px-3 py-2" />
+                <input id="store_name" v-model="storeName" type="text" autocomplete="organization" required class="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
             <div class="mb-4">
                 <label for="first_name" class="block text-sm font-medium text-gray-700 mb-1">{{ t('register.first_name') }}</label>
-                <input id="first_name" v-model="firstName" type="text" class="w-full border border-gray-300 rounded px-3 py-2" />
+                <input id="first_name" v-model="firstName" type="text" autocomplete="given-name" required class="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
             <div class="mb-4">
                 <label for="last_name" class="block text-sm font-medium text-gray-700 mb-1">{{ t('register.last_name') }}</label>
-                <input id="last_name" v-model="lastName" type="text" class="w-full border border-gray-300 rounded px-3 py-2" />
+                <input id="last_name" v-model="lastName" type="text" autocomplete="family-name" required class="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
             <div class="mb-4">
                 <label for="email" class="block text-sm font-medium text-gray-700 mb-1">{{ t('register.email') }}</label>
-                <input id="email" v-model="email" type="email" class="w-full border border-gray-300 rounded px-3 py-2" />
+                <input id="email" v-model="email" type="email" autocomplete="email" required class="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
             <div class="mb-4">
                 <label for="password" class="block text-sm font-medium text-gray-700 mb-1">{{ t('register.password') }}</label>
-                <input id="password" v-model="password" type="password" class="w-full border border-gray-300 rounded px-3 py-2" />
+                <input id="password" v-model="password" type="password" autocomplete="new-password" required class="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
             <div class="mb-4">
                 <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1">{{ t('register.password') }}</label>
-                <input id="password_confirmation" v-model="passwordConfirmation" type="password" class="w-full border border-gray-300 rounded px-3 py-2" />
+                <input id="password_confirmation" v-model="passwordConfirmation" type="password" autocomplete="new-password" required class="w-full border border-gray-300 rounded px-3 py-2" />
             </div>
             <button type="submit" :disabled="loading" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded px-4 py-2 disabled:opacity-50">
                 {{ loading ? t('register.loading') : t('register.submit') }}

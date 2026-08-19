@@ -54,22 +54,28 @@ onMounted(load);
             </RouterLink>
         </div>
 
-        <p v-if="error" class="text-red-600 text-sm mb-4">{{ error }}</p>
+        <div v-if="error" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
+            <p class="text-red-600 text-sm">{{ error }}</p>
+            <button type="button" class="text-sm font-medium text-blue-600 hover:underline" @click="load">
+                {{ t('common.retry') }}
+            </button>
+        </div>
 
-        <p v-if="loading" class="text-gray-500">{{ t('orders.loading') }}</p>
+        <p v-if="loading" class="text-gray-500" role="status" aria-busy="true">{{ t('orders.loading') }}</p>
 
-        <div v-else-if="categories.length === 0" class="bg-white border border-gray-200 rounded-lg p-8 text-center text-gray-500">
+        <div v-else-if="categories.length === 0" class="bg-white border border-gray-200 rounded-lg p-8 text-center text-gray-500" role="status">
             {{ t('categories.empty') }}
         </div>
 
         <div v-else class="bg-white border border-gray-200 rounded-lg overflow-hidden">
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+            <table class="w-full min-w-[640px] text-sm">
                 <thead class="bg-gray-50 text-gray-600 text-left">
                     <tr>
-                        <th class="px-4 py-3">Name</th>
-                        <th class="px-4 py-3">Slug</th>
-                        <th class="px-4 py-3">Sort</th>
-                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3">{{ t('fields.category_name') }}</th>
+                        <th class="px-4 py-3">{{ t('fields.slug') }}</th>
+                        <th class="px-4 py-3">{{ t('fields.sort_order') }}</th>
+                        <th class="px-4 py-3">{{ t('fields.status') }}</th>
                         <th class="px-4 py-3"></th>
                     </tr>
                 </thead>
@@ -92,12 +98,13 @@ onMounted(load);
                                 class="text-red-600 hover:underline"
                                 @click="deleteCategory(category)"
                             >
-                                Delete
+                                {{ t('categories.delete') }}
                             </button>
                         </td>
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </template>

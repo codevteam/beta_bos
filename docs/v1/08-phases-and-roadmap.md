@@ -210,8 +210,8 @@ Proof: `docs/v1/17-production-environment-plan.md`، Pint سبز.
 2. ~~T-517 — Production environment plan~~ — DONE.
 3. ~~T-518 — Deployment pipeline.~~ — DONE؛ اجرای production به پیش‌نیاز عملیاتی بیرونی وابسته است.
 4. ~~T-519 — Monitoring and incident readiness.~~ — DONE با proof repository.
-5. T-520 — UX polish.
-6. T-521 — Security review.
+5. ~~T-520 — UX polish.~~ — DONE با proof repository.
+6. T-521 — Security review — ACTIVE next task.
 7. T-522 — Pilot tenant setup.
 8. T-523 — Production restore drill.
 
@@ -227,3 +227,17 @@ Proof: focused `MonitoringReadinessTest`، ۱۳ تست و ۴۷ assertion؛ Redis
 failure-path، ۴ تست و ۰ skipped؛ suite کامل ۴۱۱ تست و ۲۰۷۲ assertion؛ Pint؛ build
 چهار app؛ secret scan؛ و syntax check شش script backup/restore. اتصال APM، alert
 channel، Redis production و target عملیاتی restore prerequisite بیرونی هستند.
+
+## وضعیت T-520 — UX polish (۲۰۲۶-۰۸-۱۹)
+
+T-520 با proof repository کامل شد. site، store-admin و storefront اکنون navigation
+موبایل ترجمه‌شده، loading، empty، error و not-found state امن، retry action،
+فرم‌های قابل دسترس، focus-visible و reduced-motion دارند. متن UI از translation
+key می‌آید و UI همچنان API-driven و tenant-safe است. قابلیت commerce جدید اضافه نشد.
+
+Proof: focused `scripts/t520-ui.test.mjs`، ۵ تست و ۵ passed؛ چهار frontend build
+با `npm run build --workspaces --if-present` سبز؛ suite backend، ۴۱۱ تست و ۲۰۷۲
+assertion؛ Pint؛ secret scan برای ۸۲۲ tracked files؛ `git diff --check`؛ HTTP
+preview هر سه app با status 200؛ و preview سایت با mobile menu و `/docs` failure
+state به‌صورت تعاملی بررسی شد. اتصال preview تعاملی store-admin و storefront در
+محیط desktop در دسترس نبود، اما build و HTTP verification آن‌ها سبز است.
