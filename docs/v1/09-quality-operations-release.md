@@ -91,15 +91,22 @@ MONITORING_BACKUP_MEDIA_DIR=/backups/media
 
 ### proof T-519 در ۲۰۲۶-۰۸-۱۹
 
-- focused `MonitoringReadinessTest` و request-id: ۹ تست، ۳۲ assertion، سبز.
-- suite کامل backend: ۴۰۲ تست، ۲۰۳۷ assertion، سبز.
+- focused `MonitoringReadinessTest`: ۱۳ تست و ۴۷ assertion سبز. این تست‌ها
+  backlog از اتصال فعال صف، failureهای payment و notification، statusهای safe
+  backup، و HTTP 503 health را پوشش می‌دهند.
+- focused Redis restore test با WSL/Linux: ۴ تست، ۴ passed، ۰ skipped. شکست
+  `FLUSHALL`، `SHUTDOWN` و `DBSIZE` exit code غیرصفر دادند و `completed` چاپ نشد.
+- suite کامل backend: ۴۱۱ تست و ۲۰۷۲ assertion سبز.
 - Pint: `{"tool":"pint","result":"passed"}`.
 - build چهار app با `npm run build --workspaces --if-present`: platform-admin،
   site، store-admin و storefront همگی با Vite موفق شدند.
 - syntax check هر شش script backup/restore با `bash -n` موفق شد.
+- secret scan: `Secret scan passed for 822 tracked files.`
+- backup integrity برای gzip PostgreSQL، tar.gz media و policy فرمت RDB Redis
+  بررسی می‌شود. فایل missing، zero-byte، stale یا corrupted status غیر OK می‌دهد.
 - اجرای واقعی `monitoring:check` بدون Redis محلی، JSON امن با status `failed` و
-  exit code 1 داد؛ این failure واقعی و قابل alert است و stack trace یا secret
-  در خروجی command نیامد.
+  exit code 1 داد؛ این failure واقعی و قابل alert است و stack trace، secret یا
+  مسیر backup در خروجی command نیامد.
 
 ### blocker
 

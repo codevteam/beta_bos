@@ -15,6 +15,7 @@
 - [x] Add focused health, monitoring, queue-failure and safe callback-log tests.
 - [x] Add dependency health endpoint and scheduled monitoring command.
 - [x] Monitor active queue backlog, failed jobs, stale payments, failed notifications and backup freshness.
+- [x] Validate backup integrity and fail closed on Redis restore command errors.
 - [x] Harden request IDs, operational logs and backup Redis credential handling.
 - [x] Run focused tests, full backend suite, Pint, four frontend builds and security/config checks.
 - [x] Document proof and external APM, alert-channel and operational-restore prerequisites.

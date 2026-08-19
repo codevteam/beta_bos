@@ -244,7 +244,10 @@ direct access به پورت backend، PostgreSQL و Redis از بیرون مجا
 
 - scheduler فرمان `php artisan monitoring:check` را هر دقیقه اجرا می‌کند.
 - health failure، failed job، backlog بالاتر از threshold، payment pending قدیمی،
-  notification failed و backup missing/stale باعث exit code 1 می‌شوند.
+  notification failed و backup missing/stale یا integrity failure باعث exit code 1 می‌شوند.
+- backup check فقط فایل non-empty و تازه را قبول نمی‌کند: gzip PostgreSQL،
+  tar.gz media و فرمت RDB Redis نیز باید معتبر باشند. نبود فایل یا ابزار لازم
+  باید status غیر OK بدهد.
 - `queue.job_failed`، `payment.callback_failed` و `notification.delivery_failed`
   فقط metadata امن ثبت می‌کنند. payload، exception message، credential و
   storage path وارد log یا خروجی پایش نمی‌شود.

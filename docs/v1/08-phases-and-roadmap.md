@@ -223,6 +223,7 @@ T-519 با proof repository کامل شد. health dependency checks، scheduler 
 alert failure صف و backup، telemetry امن callback پرداخت و notification،
 request-id محدود، و failure handling backup scriptها اضافه یا harden شدند.
 
-Proof: focused ۹ تست و ۳۲ assertion؛ suite کامل ۴۰۲ تست و ۲۰۳۷ assertion؛ Pint؛
-build چهار app؛ و syntax check شش script backup/restore. اتصال APM، alert channel،
-Redis production و target عملیاتی restore prerequisite بیرونی هستند.
+Proof: focused `MonitoringReadinessTest`، ۱۳ تست و ۴۷ assertion؛ Redis restore
+failure-path، ۴ تست و ۰ skipped؛ suite کامل ۴۱۱ تست و ۲۰۷۲ assertion؛ Pint؛ build
+چهار app؛ secret scan؛ و syntax check شش script backup/restore. اتصال APM، alert
+channel، Redis production و target عملیاتی restore prerequisite بیرونی هستند.

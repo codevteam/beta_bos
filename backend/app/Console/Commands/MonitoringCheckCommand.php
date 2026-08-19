@@ -100,16 +100,110 @@ class MonitoringCheckCommand extends Command
             return app()->environment('production') ? 'not_configured' : 'skipped';
         }
 
-        $files = glob($directory.'/*') ?: [];
-        $files = array_filter($files, 'is_file');
+        $files = array_values(array_filter(glob($directory.'/*') ?: [], 'is_file'));
 
         if ($files === []) {
             return 'failed';
         }
 
-        $latest = max(array_map('filemtime', $files));
+        usort($files, static function (string $left, string $right): int {
+            return (filemtime($right) ?: 0) <=> (filemtime($left) ?: 0);
+        });
+
+        $latestFile = $files[0];
+        $latest = filemtime($latestFile);
+
+        if ($latest === false || filesize($latestFile) === false || filesize($latestFile) === 0) {
+            return 'failed';
+        }
+
         $maxAge = (int) config('monitoring.backup_max_age_hours.'.$name);
 
-        return $latest >= now()->subHours($maxAge)->timestamp ? 'ok' : 'stale';
+        if ($latest < now()->subHours($maxAge)->timestamp) {
+            return 'stale';
+        }
+
+        return $this->backupIntegrity($name, $latestFile) ? 'ok' : 'failed';
+    }
+
+    private function backupIntegrity(string $name, string $file): bool
+    {
+        return match ($name) {
+            'postgres' => $this->validGzip($file),
+            'media' => $this->validTarGzip($file),
+            // Redis RDB validation policy: require the documented REDIS
+            // header/version and EOF marker plus the eight-byte checksum area.
+            // This is bounded and does not load the backup into memory.
+            'redis' => $this->validRedisRdb($file),
+            default => false,
+        };
+    }
+
+    private function validGzip(string $file): bool
+    {
+        $header = @file_get_contents($file, false, null, 0, 2);
+
+        if ($header !== "\x1F\x8B") {
+            return false;
+        }
+
+        $stream = @gzopen($file, 'rb');
+
+        if ($stream === false) {
+            return false;
+        }
+
+        $valid = true;
+
+        while (! gzeof($stream)) {
+            if (@gzread($stream, 8192) === false) {
+                $valid = false;
+                break;
+            }
+        }
+
+        gzclose($stream);
+
+        return $valid;
+    }
+
+    private function validTarGzip(string $file): bool
+    {
+        try {
+            $archive = new \PharData($file);
+
+            foreach ($archive as $_entry) {
+                // Iteration forces Phar to read the complete archive index.
+            }
+
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function validRedisRdb(string $file): bool
+    {
+        $size = filesize($file);
+
+        if ($size === false || $size < 18) {
+            return false;
+        }
+
+        $stream = @fopen($file, 'rb');
+
+        if ($stream === false) {
+            return false;
+        }
+
+        $header = fread($stream, 9);
+        $footer = fseek($stream, -9, SEEK_END) === 0 ? fread($stream, 9) : false;
+        fclose($stream);
+
+        return is_string($header)
+            && preg_match('/\AREDIS[0-9]{4}\z/', $header) === 1
+            && is_string($footer)
+            && strlen($footer) === 9
+            && $footer[0] === "\xFF";
     }
 }

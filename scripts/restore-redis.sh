@@ -83,7 +83,10 @@ if [ "${CONFIRM_HOST}" != "${REDIS_HOST}:${REDIS_PORT}" ]; then
 fi
 
 echo "[restore-redis] flushing live data..."
-redis-cli "${REDIS_CLI_ARGS[@]}" FLUSHALL || true
+if ! redis-cli "${REDIS_CLI_ARGS[@]}" FLUSHALL; then
+  echo "[restore-redis] ERROR: FLUSHALL failed"
+  exit 1
+fi
 
 echo "[restore-redis] backing up current dump.rdb..."
 if [ -f "${REDIS_DIR}/dump.rdb" ]; then
@@ -94,12 +97,34 @@ echo "[restore-redis] copying backup to ${REDIS_DIR}/dump.rdb..."
 cp "${BACKUP_FILE}" "${REDIS_DIR}/dump.rdb"
 
 echo "[restore-redis] restarting Redis..."
-redis-cli "${REDIS_CLI_ARGS[@]}" SHUTDOWN NOSAVE || true
+if redis-cli "${REDIS_CLI_ARGS[@]}" SHUTDOWN NOSAVE; then
+  echo "[restore-redis] shutdown acknowledged"
+else
+  SHUTDOWN_STATUS=$?
+
+  # redis-cli can return non-zero when the server closes the connection as
+  # requested. Accept that case only when Redis is no longer reachable. If it
+  # still answers PING, the shutdown failed and restore must stop.
+  if redis-cli "${REDIS_CLI_ARGS[@]}" PING >/dev/null 2>&1; then
+    echo "[restore-redis] ERROR: Redis shutdown failed"
+    exit "${SHUTDOWN_STATUS}"
+  fi
+
+  echo "[restore-redis] shutdown connection closed; waiting for restart"
+fi
 
 echo "[restore-redis] waiting for Redis to restart..."
 sleep 3
 
+if ! redis-cli "${REDIS_CLI_ARGS[@]}" PING >/dev/null 2>&1; then
+  echo "[restore-redis] ERROR: Redis did not become reachable after restore"
+  exit 1
+fi
+
 echo "[restore-redis] verifying key count..."
-redis-cli "${REDIS_CLI_ARGS[@]}" DBSIZE || true
+if ! redis-cli "${REDIS_CLI_ARGS[@]}" DBSIZE; then
+  echo "[restore-redis] ERROR: DBSIZE verification failed"
+  exit 1
+fi
 
 echo "[restore-redis] completed: ${BACKUP_FILE} -> ${REDIS_HOST}:${REDIS_PORT}"
