@@ -235,9 +235,12 @@ T-520 با proof repository کامل شد. site، store-admin و storefront اک
 فرم‌های قابل دسترس، focus-visible و reduced-motion دارند. متن UI از translation
 key می‌آید و UI همچنان API-driven و tenant-safe است. قابلیت commerce جدید اضافه نشد.
 
-Proof: focused `scripts/t520-ui.test.mjs`، ۵ تست و ۵ passed؛ چهار frontend build
+Proof: focused `scripts/t520-ui.test.mjs`، ۱۵ تست و ۱۵ passed؛ چهار frontend build
 با `npm run build --workspaces --if-present` سبز؛ suite backend، ۴۱۱ تست و ۲۰۷۲
-assertion؛ Pint؛ secret scan برای ۸۲۲ tracked files؛ `git diff --check`؛ HTTP
-preview هر سه app با status 200؛ و preview سایت با mobile menu و `/docs` failure
-state به‌صورت تعاملی بررسی شد. اتصال preview تعاملی store-admin و storefront در
-محیط desktop در دسترس نبود، اما build و HTTP verification آن‌ها سبز است.
+assertion؛ Pint؛ `git diff --check`؛ secret scan؛ و بررسی build خروجی برای
+aria-controls، aria-expanded، aria-busy، role، focus-visible و reduced-motion.
+ترجمه خطا در ProductFormView، ApiKeysView، ProductsView، CategoriesView،
+RegisterView، LoginView، CartView، CheckoutView، OrdersView و OrderDetailView
+اصلاح شد. `translateBackendMessage` به storefront/http.ts اضافه شد. کلیدهای
+i18n گمشده (auth.register.success، auth.reset_password.token، nav.profile،
+auth.access_denied، rate_limited، validation.generic) اضافه شد.

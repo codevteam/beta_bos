@@ -5,6 +5,7 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.login': () => 'ورود',
     'nav.register': () => 'ثبت‌نام',
     'nav.menu': () => 'باز کردن منو',
+    'nav.profile': () => 'پروفایل',
 
     'auth.login.title': () => 'ورود به پنل',
     'auth.login.submit': () => 'ورود',
@@ -19,12 +20,14 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'auth.register.loading': () => 'در حال ثبت‌نام...',
     'auth.register.have_account': () => 'حساب دارید؟',
     'auth.register.login_link': () => 'وارد شوید',
+    'auth.register.success': () => 'فروشگاه با موفقیت ثبت شد. کلید API نمایش داده شده را ذخیره کنید.',
     'auth.logout': () => 'خروج',
     'auth.forgot_password.title': () => 'فراموشی رمز عبور',
     'auth.forgot_password.submit': () => 'ارسال لینک بازیابی',
     'auth.forgot_password.loading': () => 'در حال ارسال...',
     'auth.forgot_password.success': () => 'اگر ایمیل وجود داشته باشد، لینک بازیابی ارسال شده است.',
     'auth.reset_password.title': () => 'بازیابی رمز عبور',
+    'auth.reset_password.token': () => 'توکن بازیابی',
     'auth.reset_password.submit': () => 'بازیابی رمز عبور',
     'auth.reset_password.loading': () => 'در حال بازیابی...',
 

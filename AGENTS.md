@@ -319,7 +319,7 @@ blocker یا کار بعدی:
 | T-517 | DONE | Production environment plan: 17-production-environment-plan.md ایجاد شد، Pint سبز، plan کامل با proof |
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
-| T-520 | DONE | UX polish برای site، store-admin و storefront؛ proof: focused UI ۵ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build و secret scan |
+| T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۵ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
 | T-521 | ACTIVE | Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |

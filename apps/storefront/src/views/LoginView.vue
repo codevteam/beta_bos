@@ -93,7 +93,7 @@ async function handleLogout(): Promise<void> {
             </div>
 
             <p v-if="formError" class="text-red-600 text-sm mb-3">
-                {{ formError === 'auth.invalid_credentials' ? t('auth.invalid_credentials') : formError }}
+                {{ t(formError) }}
             </p>
 
             <button

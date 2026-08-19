@@ -106,7 +106,7 @@ onMounted(load);
     <div class="max-w-4xl mx-auto">
         <h1 class="text-2xl font-bold mb-4">{{ t('api_keys.title') }}</h1>
 
-        <p v-if="error" class="text-red-600 text-sm mb-4">{{ error }}</p>
+        <p v-if="error" class="text-red-600 text-sm mb-4">{{ t(error) }}</p>
         <p v-if="loading" class="text-gray-500">{{ t('orders.loading') }}</p>
 
         <div v-else-if="keys.length === 0" class="bg-white border border-gray-200 rounded-lg p-8 text-center text-gray-500 mb-6">
@@ -163,7 +163,7 @@ onMounted(load);
             <h2 class="text-lg font-bold mb-4">{{ t('api_keys.create_new') }}</h2>
 
             <p v-if="createSuccess" class="text-green-600 text-sm mb-3">{{ createSuccess }}</p>
-            <p v-if="createError" class="text-red-600 text-sm mb-3">{{ createError }}</p>
+            <p v-if="createError" class="text-red-600 text-sm mb-3">{{ t(createError) }}</p>
 
             <div v-if="newKey" class="bg-gray-50 border border-gray-200 rounded p-4 mb-4">
                 <p class="text-sm font-medium text-gray-700 mb-2">{{ t('api_keys.key_generated') }}</p>

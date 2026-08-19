@@ -55,7 +55,7 @@ onMounted(load);
         </div>
 
         <div v-if="error" class="mb-4 flex flex-wrap items-center gap-3" role="alert">
-            <p class="text-red-600 text-sm">{{ error }}</p>
+            <p class="text-red-600 text-sm">{{ t(error) }}</p>
             <button type="button" class="text-sm font-medium text-blue-600 hover:underline" @click="load">
                 {{ t('common.retry') }}
             </button>

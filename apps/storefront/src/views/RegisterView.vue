@@ -125,7 +125,7 @@ async function submit(): Promise<void> {
             </div>
 
             <p v-if="formError" class="text-red-600 text-sm mb-3">
-                {{ formError }}
+                {{ t(formError) }}
             </p>
 
             <button

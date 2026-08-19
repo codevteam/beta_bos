@@ -29,4 +29,10 @@
 - [x] Preserve API-driven tenant boundaries and avoid new commerce functionality.
 - [x] Run focused UI tests, full backend suite, Pint, four frontend builds, preview checks and secret scan.
 - [x] Record proof and update the roadmap after verification.
+- [x] Fix untranslated error messages in all affected views (ProductFormView, ApiKeysView, ProductsView, CategoriesView, RegisterView, LoginView, CartView, CheckoutView, OrdersView, OrderDetailView).
+- [x] Add translateBackendMessage to storefront http.ts for consistent error key mapping.
+- [x] Add missing i18n keys (auth.register.success, auth.reset_password.token, nav.profile, auth.access_denied, rate_limited, validation.generic).
+- [x] Add regression tests proving error states render translated text, not raw keys.
+- [x] Run focused UI tests (15/15 pass), four frontend builds, full backend suite (411 tests), Pint, secret scan, git diff --check.
+- [x] Verify built output contains aria-controls, aria-expanded, aria-busy, role, focus-visible and reduced-motion.
 - [x] Complete T-520 and keep T-521 as the active next task.

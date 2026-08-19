@@ -65,3 +65,126 @@ test('all polished app shells define visible keyboard focus and reduced-motion s
         assert.match(source, /prefers-reduced-motion/);
     }
 });
+
+test('store-admin ProductFormView renders all error messages through t()', () => {
+    const source = read('apps/store-admin/src/views/ProductFormView.vue');
+
+    // All field errors must be wrapped with t()
+    assert.match(source, /\{\{ t\(formError\) \}\}/);
+    assert.match(source, /\{\{ t\(fieldErrors\.name\) \}\}/);
+    assert.match(source, /\{\{ t\(fieldErrors\.slug\) \}\}/);
+    assert.match(source, /\{\{ t\(fieldErrors\.description\) \}\}/);
+    assert.match(source, /\{\{ t\(fieldErrors\.category_id\) \}\}/);
+    assert.match(source, /\{\{ t\(fieldErrors\.status\) \}\}/);
+    assert.match(source, /\{\{ t\(variantError\) \}\}/);
+    assert.match(source, /\{\{ t\(uploadError\) \}\}/);
+
+    // Must NOT render raw keys without t()
+    assert.doesNotMatch(source, /\{\{ formError \}\}/);
+    assert.doesNotMatch(source, /\{\{ fieldErrors\.name \}\}/);
+    assert.doesNotMatch(source, /\{\{ variantError \}\}/);
+    assert.doesNotMatch(source, /\{\{ uploadError \}\}/);
+});
+
+test('store-admin ApiKeysView renders all error messages through t()', () => {
+    const source = read('apps/store-admin/src/views/ApiKeysView.vue');
+
+    assert.match(source, /\{\{ t\(error\) \}\}/);
+    assert.match(source, /\{\{ t\(createError\) \}\}/);
+
+    assert.doesNotMatch(source, /\{\{ error \}\}/);
+    assert.doesNotMatch(source, /\{\{ createError \}\}/);
+});
+
+test('store-admin list views render errors through t()', () => {
+    for (const file of [
+        'apps/store-admin/src/views/ProductsView.vue',
+        'apps/store-admin/src/views/CategoriesView.vue',
+    ]) {
+        const source = read(file);
+        assert.match(source, /\{\{ t\(error\) \}\}/);
+        assert.doesNotMatch(source, /\{\{ error \}\}/);
+    }
+});
+
+test('storefront http.ts exports translateBackendMessage for safe error mapping', () => {
+    const http = read('apps/storefront/src/http.ts');
+
+    assert.match(http, /translateBackendMessage/);
+    assert.match(http, /Invalid credentials\./);
+    assert.match(http, /auth\.invalid_credentials/);
+});
+
+test('store-admin http.ts exports translateBackendMessage for safe error mapping', () => {
+    const http = read('apps/store-admin/src/http.ts');
+
+    assert.match(http, /translateBackendMessage/);
+    assert.match(http, /Invalid credentials\./);
+    assert.match(http, /auth\.invalid_credentials/);
+});
+
+test('storefront form views render errors through t()', () => {
+    const register = read('apps/storefront/src/views/RegisterView.vue');
+    assert.match(register, /\{\{ t\(formError\) \}\}/);
+    assert.doesNotMatch(register, /\{\{ formError \}\}/);
+
+    const login = read('apps/storefront/src/views/LoginView.vue');
+    assert.match(login, /\{\{ t\(formError\) \}\}/);
+    assert.doesNotMatch(login, /formError \?/);
+});
+
+test('storefront list and detail views render errors through t()', () => {
+    for (const file of [
+        'apps/storefront/src/views/CartView.vue',
+        'apps/storefront/src/views/CheckoutView.vue',
+        'apps/storefront/src/views/OrdersView.vue',
+        'apps/storefront/src/views/OrderDetailView.vue',
+    ]) {
+        const source = read(file);
+        assert.match(source, /\{\{ t\(error\) \}\}/);
+        assert.doesNotMatch(source, /\{\{ error \}\}/);
+    }
+});
+
+test('all i18n files contain error mapping keys used by serverErrorMessage', () => {
+    const storefrontEn = read('apps/storefront/src/i18n/en.ts');
+    const storefrontFa = read('apps/storefront/src/i18n/fa.ts');
+    const storeAdminEn = read('apps/store-admin/src/i18n/en.ts');
+    const storeAdminFa = read('apps/store-admin/src/i18n/fa.ts');
+
+    // store-admin uses 'auth.unauthorized'; storefront uses 'error.unauthorized'
+    for (const bundle of [storeAdminEn, storeAdminFa]) {
+        assert.match(bundle, /'auth\.unauthorized'/);
+        assert.match(bundle, /'auth\.access_denied'/);
+        assert.match(bundle, /'rate_limited'/);
+        assert.match(bundle, /'server\.error'/);
+    }
+    for (const bundle of [storefrontEn, storefrontFa]) {
+        assert.match(bundle, /'error\.unauthorized'/);
+        assert.match(bundle, /'auth\.access_denied'/);
+        assert.match(bundle, /'rate_limited'/);
+        assert.match(bundle, /'common\.error'/);
+    }
+});
+
+test('store-admin RegisterView and ResetPasswordView missing i18n keys are now present', () => {
+    const adminEn = read('apps/store-admin/src/i18n/en.ts');
+    const adminFa = read('apps/store-admin/src/i18n/fa.ts');
+
+    for (const bundle of [adminEn, adminFa]) {
+        assert.match(bundle, /'auth\.register\.success'/);
+        assert.match(bundle, /'auth\.reset_password\.token'/);
+        assert.match(bundle, /'nav\.profile'/);
+    }
+});
+
+test('ErrorView components render translated content not raw status codes as text', () => {
+    for (const file of [
+        'apps/store-admin/src/views/ErrorView.vue',
+        'apps/storefront/src/views/ErrorView.vue',
+    ]) {
+        const source = read(file);
+        assert.match(source, /role="alert"/);
+        assert.match(source, /t\('error\.(page_not_found|unauthorized|forbidden|server_error)'/);
+    }
+});

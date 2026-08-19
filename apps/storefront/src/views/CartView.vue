@@ -89,7 +89,7 @@ onMounted(loadCart);
         <div class="mx-auto max-w-4xl px-4">
             <h1 class="text-3xl font-bold mb-6">{{ t('cart.title') }}</h1>
 
-            <p v-if="error" class="text-red-600 text-sm mb-4">{{ error }}</p>
+            <p v-if="error" class="text-red-600 text-sm mb-4">{{ t(error) }}</p>
 
             <div v-if="loading" class="text-gray-500">{{ t('common.loading') }}</div>
 

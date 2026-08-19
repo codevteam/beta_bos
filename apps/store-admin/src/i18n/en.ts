@@ -5,6 +5,7 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.login': () => 'Sign in',
     'nav.register': () => 'Register',
     'nav.menu': () => 'Open menu',
+    'nav.profile': () => 'Profile',
 
     'auth.login.title': () => 'Sign in',
     'auth.login.submit': () => 'Sign in',
@@ -19,12 +20,14 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'auth.register.loading': () => 'Registering...',
     'auth.register.have_account': () => 'Have an account?',
     'auth.register.login_link': () => 'Sign in',
+    'auth.register.success': () => 'Store registered successfully. Save the API key shown below.',
     'auth.logout': () => 'Log out',
     'auth.forgot_password.title': () => 'Forgot password',
     'auth.forgot_password.submit': () => 'Send reset link',
     'auth.forgot_password.loading': () => 'Sending...',
     'auth.forgot_password.success': () => 'If the email exists, a reset link has been sent.',
     'auth.reset_password.title': () => 'Reset password',
+    'auth.reset_password.token': () => 'Reset token',
     'auth.reset_password.submit': () => 'Reset password',
     'auth.reset_password.loading': () => 'Resetting...',
 

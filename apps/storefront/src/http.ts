@@ -76,11 +76,21 @@ export function isValidationError(error: unknown): error is AxiosError<{ message
     return error instanceof AxiosError && error.response?.status === 422;
 }
 
+const BACKEND_ERROR_MAP: Record<string, string> = {
+    'Invalid credentials.': 'auth.invalid_credentials',
+    'The given data was invalid.': 'validation.generic',
+};
+
+function translateBackendMessage(message: string): string {
+    return BACKEND_ERROR_MAP[message] ?? message;
+}
+
 export function validationErrors(error: unknown): Record<string, string> {
     if (isValidationError(error)) {
         const errors: Record<string, string> = {};
         for (const [field, messages] of Object.entries(error.response?.data?.errors ?? {})) {
-            errors[field] = Array.isArray(messages) ? messages[0] : String(messages);
+            const message = Array.isArray(messages) ? messages[0] : String(messages);
+            errors[field] = translateBackendMessage(message);
         }
         return errors;
     }
@@ -91,10 +101,10 @@ export function serverErrorMessage(error: unknown): string {
     if (error instanceof AxiosError) {
         const data = error.response?.data as { message?: string } | undefined;
         if (data?.message) {
-            return data.message;
+            return translateBackendMessage(data.message);
         }
         if (error.response?.status === 401) {
-            return 'auth.unauthorized';
+            return 'error.unauthorized';
         }
         if (error.response?.status === 403) {
             return 'auth.access_denied';

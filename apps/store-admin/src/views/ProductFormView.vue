@@ -338,7 +338,7 @@ onMounted(() => {
             </RouterLink>
         </div>
 
-        <p v-if="formError" class="text-red-600 text-sm mb-4">{{ formError }}</p>
+        <p v-if="formError" class="text-red-600 text-sm mb-4">{{ t(formError) }}</p>
 
         <div v-if="loading" class="text-gray-500">{{ t('orders.loading') }}</div>
 
@@ -355,7 +355,7 @@ onMounted(() => {
                             type="text"
                             class="w-full border border-gray-300 rounded px-3 py-2"
                         />
-                        <p v-if="fieldErrors.name" class="text-red-600 text-sm mt-1">{{ fieldErrors.name }}</p>
+                        <p v-if="fieldErrors.name" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.name) }}</p>
                     </div>
 
                     <div>
@@ -368,7 +368,7 @@ onMounted(() => {
                             type="text"
                             class="w-full border border-gray-300 rounded px-3 py-2"
                         />
-                        <p v-if="fieldErrors.slug" class="text-red-600 text-sm mt-1">{{ fieldErrors.slug }}</p>
+                        <p v-if="fieldErrors.slug" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.slug) }}</p>
                     </div>
                 </div>
 
@@ -382,7 +382,7 @@ onMounted(() => {
                         rows="3"
                         class="w-full border border-gray-300 rounded px-3 py-2"
                     ></textarea>
-                    <p v-if="fieldErrors.description" class="text-red-600 text-sm mt-1">{{ fieldErrors.description }}</p>
+                    <p v-if="fieldErrors.description" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.description) }}</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -400,7 +400,7 @@ onMounted(() => {
                                 {{ category.name }}
                             </option>
                         </select>
-                        <p v-if="fieldErrors.category_id" class="text-red-600 text-sm mt-1">{{ fieldErrors.category_id }}</p>
+                        <p v-if="fieldErrors.category_id" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.category_id) }}</p>
                     </div>
 
                     <div>
@@ -412,7 +412,7 @@ onMounted(() => {
                             <option value="active">{{ t('status.active') }}</option>
                             <option value="archived">{{ t('status.archived') }}</option>
                         </select>
-                        <p v-if="fieldErrors.status" class="text-red-600 text-sm mt-1">{{ fieldErrors.status }}</p>
+                        <p v-if="fieldErrors.status" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.status) }}</p>
                     </div>
 
                     <div>
@@ -444,7 +444,7 @@ onMounted(() => {
                 <h2 class="text-lg font-bold">{{ t('product.form.variants_title') }}</h2>
             </div>
 
-            <p v-if="variantError" class="text-red-600 text-sm mb-3">{{ variantError }}</p>
+            <p v-if="variantError" class="text-red-600 text-sm mb-3">{{ t(variantError) }}</p>
 
             <div v-if="variants.length === 0" class="text-gray-500 text-sm mb-4">
                 {{ t('product.form.no_variants') }}
@@ -522,7 +522,7 @@ onMounted(() => {
         <div v-if="isEdit" class="bg-white border border-gray-200 rounded-lg p-6">
             <h2 class="text-lg font-bold mb-4">{{ t('product.form.media_title') }}</h2>
 
-            <p v-if="uploadError" class="text-red-600 text-sm mb-3">{{ uploadError }}</p>
+            <p v-if="uploadError" class="text-red-600 text-sm mb-3">{{ t(uploadError) }}</p>
 
             <div class="flex items-center gap-3 mb-4">
                 <input ref="fileInput" type="file" class="text-sm" />
