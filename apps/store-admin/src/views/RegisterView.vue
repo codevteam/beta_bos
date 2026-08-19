@@ -6,8 +6,6 @@ import {fetchCsrf, webAuth, validationErrors, serverErrorMessage, setStoredApiKe
 
 const router = useRouter();
 
-const storeName = ref('');
-// const slug = ref('');
 const managerFirstName = ref('');
 const managerLastName = ref('');
 const email = ref('');
@@ -21,12 +19,6 @@ const registeredSlug = ref('');
 
 function validateForm(): boolean {
     errors.value = {};
-    if (!storeName.value.trim()) {
-        errors.value.store_name = 'validation.required';
-    }
-    /*if (!slug.value.trim()) {
-        errors.value.slug = 'validation.required';
-    }*/
     if (!managerFirstName.value.trim()) {
         errors.value.manager_first_name = 'validation.required';
     }
@@ -61,12 +53,13 @@ async function submit(): Promise<void> {
 
     try {
         await fetchCsrf();
+        // P1-6: Store name auto-generated from owner name — not a separate field
+        const storeName = `${managerFirstName.value.trim()} ${managerLastName.value.trim()} Store`;
         const response = await webAuth.post('/api/v1/store/register', {
-            store_name: storeName.value,
-            // slug: slug.value.trim(),
-            manager_first_name: managerFirstName.value,
-            manager_last_name: managerLastName.value,
-            email: email.value,
+            store_name: storeName,
+            manager_first_name: managerFirstName.value.trim(),
+            manager_last_name: managerLastName.value.trim(),
+            email: email.value.trim(),
             password: password.value,
             password_confirmation: passwordConfirmation.value,
         });
@@ -101,32 +94,6 @@ async function submit(): Promise<void> {
 
         <form v-if="!registeredApiKey" @submit.prevent="submit" novalidate>
             <div class="mb-4">
-                <label for="store_name" class="block text-sm font-medium text-gray-700 mb-1">
-                    {{ t('fields.store_name') }}
-                </label>
-                <input
-                    id="store_name"
-                    v-model.trim="storeName"
-                    type="text"
-                    class="w-full border border-gray-300 rounded px-3 py-2"
-                />
-                <p v-if="errors.store_name" class="text-red-600 text-sm mt-1">{{ t(errors.store_name) }}</p>
-            </div>
-
-<!--            <div class="mb-4">
-                <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">
-                    {{ t('fields.slug') }}
-                </label>
-                <input
-                    id="slug"
-                    v-model.trim="slug"
-                    type="text"
-                    class="w-full border border-gray-300 rounded px-3 py-2"
-                />
-                <p v-if="errors.slug" class="text-red-600 text-sm mt-1">{{ t(errors.slug) }}</p>
-            </div>-->
-
-            <div class="mb-4">
                 <label for="manager_first_name" class="block text-sm font-medium text-gray-700 mb-1">
                     {{ t('fields.manager_first_name') }}
                 </label>
@@ -134,6 +101,7 @@ async function submit(): Promise<void> {
                     id="manager_first_name"
                     v-model.trim="managerFirstName"
                     type="text"
+                    autocomplete="given-name"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
                 <p v-if="errors.manager_first_name" class="text-red-600 text-sm mt-1">{{ t(errors.manager_first_name) }}</p>
@@ -147,6 +115,7 @@ async function submit(): Promise<void> {
                     id="manager_last_name"
                     v-model.trim="managerLastName"
                     type="text"
+                    autocomplete="family-name"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
                 <p v-if="errors.manager_last_name" class="text-red-600 text-sm mt-1">{{ t(errors.manager_last_name) }}</p>

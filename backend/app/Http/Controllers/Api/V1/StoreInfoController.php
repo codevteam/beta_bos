@@ -13,6 +13,14 @@ class StoreInfoController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
+        if (! $this->context->hasTenant()) {
+            return response()->json([
+                'code' => 'TENANT_NOT_RESOLVED',
+                'message' => 'No tenant context available. Ensure a valid API key was provided.',
+                'request_id' => $request->headers->get('X-Request-Id'),
+            ], 404)->header('X-Request-Id', $request->headers->get('X-Request-Id'));
+        }
+
         $tenant = $this->context->tenant();
 
         return response()->json([

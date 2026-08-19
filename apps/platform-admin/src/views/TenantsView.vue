@@ -44,10 +44,11 @@ async function load(): Promise<void> {
     loading.value = true;
     listError.value = '';
     try {
-        const response = await api.get<{ tenants: Tenant[] }>('/platform/tenants');
-        tenants.value = response.data.tenants;
+        const response = await api.get<{ tenants?: Tenant[] }>('/platform/tenants');
+        tenants.value = response.data.tenants ?? [];
     } catch (error) {
         listError.value = serverErrorMessage(error);
+        tenants.value = [];
     } finally {
         loading.value = false;
     }

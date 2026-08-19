@@ -6,6 +6,7 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.register': () => 'ثبت‌نام',
     'nav.menu': () => 'باز کردن منو',
     'nav.profile': () => 'پروفایل',
+    'nav.storefront': () => 'مشاهده فروشگاه',
 
     'auth.login.title': () => 'ورود به پنل',
     'auth.login.submit': () => 'ورود',

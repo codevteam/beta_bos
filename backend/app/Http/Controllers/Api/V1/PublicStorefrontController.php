@@ -9,6 +9,8 @@ use App\Models\Product;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PublicStorefrontController extends Controller
 {
@@ -17,91 +19,130 @@ class PublicStorefrontController extends Controller
     public function products(Request $request): JsonResponse
     {
         if (! $this->context->hasTenant()) {
-            abort(404);
+            return response()->json([
+                'code' => 'TENANT_NOT_RESOLVED',
+                'message' => 'Store not found.',
+                'request_id' => $request->headers->get('X-Request-Id'),
+            ], 404)->header('X-Request-Id', $request->headers->get('X-Request-Id'));
         }
 
         $tenant = $this->context->tenant();
 
-        $query = Product::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('status', ProductStatus::Active->value)
-            ->whereHas('variants', function ($query): void {
-                $query->where('status', 'active')->where('price', '>', 0);
-            });
-
-        // Category filter
-        if ($request->filled('category')) {
-            $category = Category::query()
+        try {
+            $query = Product::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->id)
-                ->where('slug', $request->input('category'))
-                ->where('status', 'active')
-                ->first();
+                ->where('status', ProductStatus::Active->value)
+                ->whereHas('variants', function ($query): void {
+                    $query->where('status', 'active')->where('price', '>', 0);
+                });
 
-            if ($category) {
-                $query->where('category_id', $category->id);
+            // Category filter
+            if ($request->filled('category')) {
+                $category = Category::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->id)
+                    ->where('slug', $request->input('category'))
+                    ->where('status', 'active')
+                    ->first();
+
+                if ($category) {
+                    $query->where('category_id', $category->id);
+                }
             }
+
+            // Search
+            if ($request->filled('search')) {
+                $search = $request->input('search');
+                $query->where(function ($q) use ($search): void {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            }
+
+            $paginator = $query
+                ->with(['variants' => function ($query): void {
+                    $query->where('status', 'active')->where('price', '>', 0);
+                }, 'mediaAssets' => function ($query): void {
+                    $query->where('visibility', 'public');
+                }])
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->paginate($request->integer('per_page', 12))
+                ->appends($request->query());
+
+            return response()->json([
+                'products' => collect($paginator->items())->map(fn (Product $product) => $this->serializeProduct($product))->values(),
+                'pagination' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                ],
+            ]);
+        } catch (Throwable $e) {
+            Log::warning('public.products.query_failed', [
+                'tenant_id' => $tenant->id,
+                'host' => $request->getHost(),
+                'exception' => $e->getMessage(),
+                'request_id' => $request->headers->get('X-Request-Id'),
+            ]);
+
+            return response()->json([
+                'code' => 'QUERY_FAILED',
+                'message' => 'Unable to load products.',
+                'request_id' => $request->headers->get('X-Request-Id'),
+            ], 500)->header('X-Request-Id', $request->headers->get('X-Request-Id'));
         }
-
-        // Search
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-
-        $paginator = $query
-            ->with(['variants' => function ($query): void {
-                $query->where('status', 'active')->where('price', '>', 0);
-            }, 'mediaAssets' => function ($query): void {
-                $query->where('visibility', 'public');
-            }])
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->paginate($request->integer('per_page', 12))
-            ->appends($request->query());
-
-        return response()->json([
-            'products' => collect($paginator->items())->map(fn (Product $product) => $this->serializeProduct($product))->values(),
-            'pagination' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-            ],
-        ]);
     }
 
     public function categories(Request $request): JsonResponse
     {
         if (! $this->context->hasTenant()) {
-            abort(404);
+            return response()->json([
+                'code' => 'TENANT_NOT_RESOLVED',
+                'message' => 'Store not found.',
+                'request_id' => $request->headers->get('X-Request-Id'),
+            ], 404)->header('X-Request-Id', $request->headers->get('X-Request-Id'));
         }
 
         $tenant = $this->context->tenant();
 
-        $categories = Category::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('status', 'active')
-            ->with(['products' => function ($query): void {
-                $query->where('status', ProductStatus::Active->value)
-                    ->whereHas('variants', function ($sub): void {
-                        $sub->where('status', 'active')->where('price', '>', 0);
-                    });
-            }])
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Category $category) => [
-                'id' => $category->id,
-                'name' => $category->name,
-                'slug' => $category->slug,
-                'description' => $category->description,
-                'products' => $category->products->map(fn (Product $product) => $this->serializeProduct($product))->values(),
+        try {
+            $categories = Category::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where('status', 'active')
+                ->with(['products' => function ($query): void {
+                    $query->withoutGlobalScopes()
+                        ->where('status', ProductStatus::Active->value)
+                        ->whereHas('variants', function ($sub): void {
+                            $sub->where('status', 'active')->where('price', '>', 0);
+                        });
+                }])
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Category $category) => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                    'description' => $category->description,
+                    'products' => $category->products->map(fn (Product $product) => $this->serializeProduct($product))->values(),
+                ]);
+
+            return response()->json(['categories' => $categories]);
+        } catch (Throwable $e) {
+            Log::warning('public.categories.query_failed', [
+                'tenant_id' => $tenant->id,
+                'host' => $request->getHost(),
+                'exception' => $e->getMessage(),
+                'request_id' => $request->headers->get('X-Request-Id'),
             ]);
 
-        return response()->json(['categories' => $categories]);
+            return response()->json([
+                'code' => 'QUERY_FAILED',
+                'message' => 'Unable to load categories.',
+                'request_id' => $request->headers->get('X-Request-Id'),
+            ], 500)->header('X-Request-Id', $request->headers->get('X-Request-Id'));
+        }
     }
 
     public function product(Product $product): JsonResponse

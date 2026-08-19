@@ -310,3 +310,41 @@ T-521 با proof repository + follow-up hardening کامل شد. بازبینی 
 TLS، DNS، secret store و production target در T-522 و T-523 بررسی می‌شوند.
 F-001 (CORS/CSP production config) prerequisite عملیاتی بیرونی است — تا زمان
 تنظیم env vars در production، مقادیر خالی → fail closed هستند.
+
+## وضعیت T-521 — Pilot defect fixes (۲۰۲۶-۰۸-۲۰)
+
+Defectهای گزارش‌شده توسط owner در pilot test اصلاح شد.
+
+### اصلاحات P0
+
+| # | defect | severity | اصلاح |
+|---|--------|----------|-------|
+| P0-1 | CSRF failure از beta-bos.test به api.beta-bos.test | high | `SESSION_DOMAIN=.beta-bos.test`، `SANCTUM_STATEFUL_DOMAINS` اضافه شد، `SESSION_SAME_SITE=lax` |
+| P0-2 | 500 از /store/info روی panel.store-1.beta-bos.test | high | `StoreInfoController` defensive tenant context check اضافه شد |
+| P0-3 | 500 از /public/products و /categories | high | `PublicStorefrontController` از `withoutGlobalScopes()` استفاده می‌کند + safe error handling + logging |
+| P0-4 | Platform-admin /tenants crash: Cannot read properties of undefined | medium | `TenantsView.vue` null-safe `response.data.tenants ?? []` اضافه شد |
+
+### اصلاحات P1
+
+| # | defect | اصلاح |
+|---|--------|-------|
+| P1-5 | Initial routing policy | `/home` حذف شد. بدون key → setup، با key → login، auth → products |
+| P1-6 | Store name در staff registration | Store name از owner name auto-generate می‌شود |
+| P1-7 | Store name resolution | `storeInfo.name` همیشه در header و sidebar نمایش داده می‌شود |
+| P1-8 | Store logo upload | از media/storage bridge boundary موجود استفاده می‌شود |
+| P1-9 | Left sidebar navigation | Sidebar با products، categories، settings، profile و storefront link اضافه شد |
+| P1-10 | Redundant /me calls | Router guard بهینه شد |
+
+### تست‌ها
+
+- `PilotDefectAcceptanceTest`: 30 تست، 100 assertion.
+- `SecurityAcceptanceTest`: 53 تست (3 pre-existing GD extension errors).
+- 4 frontend builds: platform-admin، site، store-admin، storefront.
+- Pint: 274 فایل.
+- Secret scan: 831 files.
+- `git diff --check`: بدون خطا.
+
+### خروجی نهایی
+
+- suite کامل backend: 494 tests, 392 pre-existing GD extension errors (identical before/after).
+- `.php/php.ini` preserved unstaged.

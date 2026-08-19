@@ -6,6 +6,7 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'nav.register': () => 'Register',
     'nav.menu': () => 'Open menu',
     'nav.profile': () => 'Profile',
+    'nav.storefront': () => 'View Storefront',
 
     'auth.login.title': () => 'Sign in',
     'auth.login.submit': () => 'Sign in',

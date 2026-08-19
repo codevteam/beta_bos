@@ -6,9 +6,7 @@ function getAppHost(): string {
 }
 
 const routes: RouteRecordRaw[] = [
-    { path: '/', redirect: '/home' },
-    { path: '/home', component: () => import('../views/HomeView.vue') },
-    { path: '/register', component: () => import('../views/RegisterView.vue') },
+    { path: '/', redirect: '/products' },
     { path: '/setup', component: () => import('../views/SetupView.vue') },
     { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/forgot-password', component: () => import('../views/ForgotPasswordView.vue') },
@@ -46,6 +44,11 @@ const routes: RouteRecordRaw[] = [
         props: true,
     },
     {
+        path: '/settings',
+        component: () => import('../views/SetupView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
         path: '/profile',
         component: () => import('../views/ProfileView.vue'),
         meta: { requiresAuth: true },
@@ -68,23 +71,21 @@ router.beforeEach(async (to) => {
     const requiresAuth = to.matched.some((record) => (record.meta as Record<string, unknown>).requiresAuth);
     const isSetup = to.path === '/setup';
     const isLogin = to.path === '/login';
-    const isRegister = to.path === '/register';
-    const isHome = to.path === '/home';
     const isForgotPassword = to.path === '/forgot-password';
     const isResetPassword = to.path === '/reset-password';
-    const isPublic = isSetup || isRegister || isHome || isLogin || isForgotPassword || isResetPassword;
+    const isPublic = isSetup || isLogin || isForgotPassword || isResetPassword;
 
-    // 1. Setup gating: if no api_key, only public/setup routes are accessible
+    // 1. No API key → must go to setup
     if (!getStoredApiKey() && !isPublic) {
         return { path: '/setup' };
     }
 
-    // 2. Setup redirect: if already has api_key, don't stay on setup
+    // 2. Has API key but on setup → redirect to login (must authenticate)
     if (isSetup && getStoredApiKey()) {
-        return '/home';
+        return '/login';
     }
 
-    // 3. Session gating: for session-required routes, verify /me
+    // 3. Auth check for protected routes
     if (requiresAuth) {
         try {
             await api.get('/me');
@@ -96,7 +97,7 @@ router.beforeEach(async (to) => {
         }
     }
 
-    // 4. Login redirect: if already authenticated, away from auth pages
+    // 4. Already authenticated on auth pages → go to products
     if (isLogin || isForgotPassword || isResetPassword) {
         try {
             await api.get('/me');

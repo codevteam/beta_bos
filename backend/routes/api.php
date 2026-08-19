@@ -45,6 +45,16 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
 
+    // ── API landing ─────────────────────────────────────────────────────
+    Route::get('/', fn () => response()->json([
+        'service' => config('app.name', 'Beta BOS'),
+        'version' => '1.0.0',
+        'links' => [
+            'health' => url('/api/v1/health'),
+            'docs' => url('/api/v1/docs/openapi'),
+        ],
+    ]));
+
     // ── Public (no auth, no tenant) ──────────────────────────────────────
     Route::get('/health', HealthController::class);
 
