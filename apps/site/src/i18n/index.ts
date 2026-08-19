@@ -9,6 +9,8 @@ const locales: Record<Locale, Record<string, (params?: Record<string, unknown>) 
 };
 
 let currentLocale: Locale = 'fa';
+const ERROR_CODE_PATTERN = /^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$/i;
+const UNSAFE_ERROR_VALUE_PATTERN = /(?:[A-Za-z]:)?[\\/]|\b(?:api[_ -]?key|token|secret|password)\s*[:=]|\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b|[{}<>]/i;
 
 export function setLocale(locale: Locale): void {
     currentLocale = locale;
@@ -32,5 +34,15 @@ export function translate(key: string, params?: Record<string, unknown>): string
 }
 
 export function t(key: string, params?: Record<string, unknown>): string {
-    return translate(key, params);
+    const translated = translate(key, params);
+    if (translated !== key) {
+        return translated;
+    }
+
+    const value = key.trim();
+    if (!value || ERROR_CODE_PATTERN.test(value) || UNSAFE_ERROR_VALUE_PATTERN.test(value)) {
+        return translate('common.error');
+    }
+
+    return value;
 }

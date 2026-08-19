@@ -2,10 +2,46 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import typescript from 'typescript';
 
 const root = path.resolve(import.meta.dirname, '..');
 
 const read = (relativePath) => readFileSync(path.join(root, relativePath), 'utf8');
+
+async function loadTranslations(app) {
+    const compile = (source) => typescript.transpileModule(source, {
+        compilerOptions: {
+            module: typescript.ModuleKind.ESNext,
+            target: typescript.ScriptTarget.ES2022,
+        },
+    }).outputText;
+    const toDataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+    const fa = toDataUrl(compile(read(`apps/${app}/src/i18n/fa.ts`)));
+    const en = toDataUrl(compile(read(`apps/${app}/src/i18n/en.ts`)));
+    const index = compile(read(`apps/${app}/src/i18n/index.ts`))
+        .replace(/from ['"]\.\/fa['"]/g, `from '${fa}'`)
+        .replace(/from ['"]\.\/en['"]/g, `from '${en}'`);
+
+    return import(toDataUrl(index));
+}
+
+test('translation boundaries translate known error keys and suppress unknown code or path values', async () => {
+    const cases = [
+        ['site', 'common.error'],
+        ['store-admin', 'server.error'],
+        ['storefront', 'common.error'],
+    ];
+
+    for (const [app, fallbackKey] of cases) {
+        const i18n = await loadTranslations(app);
+        const fallback = i18n.t(fallbackKey);
+
+        assert.notEqual(i18n.t('validation.unknown'), 'validation.unknown');
+        assert.equal(i18n.t('validation.unknown'), fallback);
+        assert.equal(i18n.t('/storage/tenant/private/object'), fallback);
+        assert.equal(i18n.t('Invalid credentials.'), 'Invalid credentials.');
+    }
+});
 
 test('site provides an accessible mobile navigation and translated feature copy', () => {
     const app = read('apps/site/src/App.vue');
