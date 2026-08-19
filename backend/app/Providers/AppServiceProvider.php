@@ -47,13 +47,87 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->ip().'|'.$request->input('email')));
-        RateLimiter::for('otp', fn (Request $request) => Limit::perMinute(5)->by($request->ip().'|'.$request->input('mobile')));
-        RateLimiter::for('store-auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
-        RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(3)->by($request->ip()));
-        RateLimiter::for('recovery', fn (Request $request) => Limit::perMinute(3)->by($request->ip()));
-        RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        $this->configureRateLimiters();
+        $this->configureQueueFailureLogging();
+    }
 
+    private function configureRateLimiters(): void
+    {
+        // Platform login: 5/min by IP + normalized email.
+        RateLimiter::for('login', function (Request $request): Limit {
+            $max = (int) env('RATE_LIMIT_LOGIN', 5);
+            if ($max <= 0) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute($max)->by(
+                $request->ip().'|'.mb_strtolower($request->input('email', ''))
+            );
+        });
+
+        // OTP: 5/min by IP + normalized mobile.
+        RateLimiter::for('otp', function (Request $request): Limit {
+            return Limit::perMinute(5)->by(
+                $request->ip().'|'.preg_replace('/[^0-9+]/', '', $request->input('mobile', ''))
+            );
+        });
+
+        // Store admin login / storefront login: 10/min by IP + tenant host.
+        RateLimiter::for('store-auth', function (Request $request): Limit {
+            $max = (int) env('RATE_LIMIT_STORE_AUTH', 10);
+            if ($max <= 0) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute($max)->by(
+                $request->ip().'|'.$request->getHost()
+            );
+        });
+
+        // Registration: 3/min by IP + normalized email.
+        RateLimiter::for('registration', function (Request $request): Limit {
+            $max = (int) env('RATE_LIMIT_REGISTRATION', 3);
+            if ($max <= 0) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute($max)->by(
+                $request->ip().'|'.mb_strtolower($request->input('email', ''))
+            );
+        });
+
+        // Recovery / password reset: 3/min by IP + normalized email.
+        RateLimiter::for('recovery', function (Request $request): Limit {
+            $max = (int) env('RATE_LIMIT_RECOVERY', 3);
+            if ($max <= 0) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute($max)->by(
+                $request->ip().'|'.mb_strtolower($request->input('email', ''))
+            );
+        });
+
+        // Checkout: 30/min by tenant + authenticated customer + IP.
+        RateLimiter::for('checkout', function (Request $request): Limit {
+            $max = (int) env('RATE_LIMIT_CHECKOUT', 30);
+            if ($max <= 0) {
+                return Limit::none();
+            }
+
+            $tenantId = app(TenantContext::class)->hasTenant()
+                ? app(TenantContext::class)->id()
+                : 'none';
+            $userId = $request->user()?->getKey() ?? 'anon';
+
+            return Limit::perMinute($max)->by(
+                $request->ip().'|'.$tenantId.'|'.$userId
+            );
+        });
+    }
+
+    private function configureQueueFailureLogging(): void
+    {
         Queue::failing(function (JobFailed $event): void {
             Log::channel('api')->critical('queue.job_failed', [
                 'connection' => $event->connectionName,

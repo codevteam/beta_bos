@@ -19,6 +19,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\TokenMismatchException;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth' => Authenticate::class,
         ]);
 
+        $middleware->appendToGroup('api', TrustProxies::class);
         $middleware->appendToGroup('api', CorsMiddleware::class);
         $middleware->appendToGroup('api', GenerateRequestId::class);
         $middleware->appendToGroup('api', EnsureFrontendRequestsAreStateful::class);

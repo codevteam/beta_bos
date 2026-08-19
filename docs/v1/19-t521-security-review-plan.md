@@ -53,40 +53,41 @@
 
 ## یافته‌ها و تصمیم‌ها (۲۰۲۶-۰۸-۱۹)
 
-### یافته‌های fixed
+### یافته‌های fixed (اولیه + follow-up)
 
 | # | Severity | یافته | fix |
 |---|----------|-------|-----|
-| F1 | Medium | `X-Tenant-Host` header override در همه محیط‌ها فعال بود | gate to `local`/`testing` در `ResolveTenantFromHost.php` |
-| F2 | Medium | CSP به‌صورت `Report-Only` تنظیم شده بود | تغییر به `Content-Security-Policy` اجباری |
-| F3 | Medium | CSP `connect-src` شامل originهای hardcoded development بود | environment-aware: فقط local/testing |
-| F4 | Medium | Rate limiter برای store auth، storefront auth، registration، recovery، checkout وجود نداشت | شش limiter جدید + throttle middleware روی مسیرها |
+| F1 | Medium | `X-Tenant-Host` header override در همه محیط‌ها | gate to `local`/`testing` |
+| F2 | Medium | CSP `Report-Only` | enforced `Content-Security-Policy` |
+| F3 | Medium | CSP `connect-src` hardcoded | env-driven (`CSP_CONNECT_SRC`) |
+| F4 | Medium | Rate limiters ناقص | 6 limiters + configurable via env |
+| F5 | Medium | `unsafe-eval` بدون proof | removed — verified no eval/new Function |
+| F6 | Medium | CORS hardcoded origins | env-driven (`CORS_ALLOWED_ORIGINS`) + fail closed |
+| F7 | Medium | Sanctum token unlimited | 1440 min TTL via `SANCTUM_PLATFORM_TOKEN_EXPIRATION` |
+| F8 | Low | TrustProxies missing | `Illuminate\Http\Middleware\TrustProxies` added |
+| F9 | Low | HSTS includeSubDomains unconditional | conditional via `HSTS_INCLUDE_SUBDOMAINS` |
+| F10 | Low | Rate limit keys generic | IP+email/login، IP+host/store-auth، IP+tenant+customer/checkout |
 
 ### یافته‌های accepted risk
 
 | # | Severity | یافته | دلیل |
 |---|----------|-------|------|
-| R1 | Low | `script-src` شامل `unsafe-inline` و `unsafe-eval` | لازم برای Vue/Vite SPA؛ nonce-based CSP قابل اضافه شدن |
-| R2 | Low | Sanctum token expiration برای platform admin unlimited | store/customer از session با ۱۲۰ دقیقه expiry استفاده می‌کنند |
+| R1 | Low | `script-src` شامل `unsafe-inline` | لازم برای Vue/Vite inline styles؛ nonce-based CSP قابل اضافه شدن |
 
-### خروجی اجباری
+### خروجی نهایی
 
-- گزارش یافته‌ها با severity: 0 Critical، 0 High، 4 Medium (fixed)، 2 Low (accepted).
-- checklist انتشار به‌روز.
-- commit مستقل و push موفق.
-
-## خروجی نهایی
-
-- focused `SecurityAcceptanceTest`: ۴۱ تست و ۹۱ assertion سبز.
-- suite کامل backend: ۴۵۲ تست و ۲۱۶۳ assertion.
-- Pint: 272 فایل بدون خطا.
+- focused `SecurityAcceptanceTest`: ۵۳ تست و ۱۱۶ assertion سبز.
+- suite کامل backend: ۴۶۴ تست و ۲۱۸۸ assertion.
+- Pint: 273 فایل.
 - build چهار app: platform-admin، site، store-admin، storefront.
-- secret scan: 828 tracked files.
+- secret scan: 829 tracked files.
 - `git diff --check`: بدون خطا.
+- Playwright smoke tests: `tests/e2e/security-smoke.spec.ts`.
 
 ## مرزهای بیرونی
 
 T-521 بدون سرور واقعی قابل اجرای repository-owned است. تأیید TLS، DNS، secret store و production target در T-522 و T-523 انجام می‌شود.
+F-001 (CORS/CSP production config) prerequisite عملیاتی بیرونی است.
 
 ## manual checklist برای owner
 

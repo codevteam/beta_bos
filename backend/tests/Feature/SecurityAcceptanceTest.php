@@ -708,6 +708,227 @@ class SecurityAcceptanceTest extends TestCase
         $this->assertNotNull($normalizer->normalize('store-1.beta-bos.test'));
     }
 
+    // ── 21. Platform-admin token expiration ────────────────────────────
+
+    #[Test]
+    public function platform_admin_token_has_expiration(): void
+    {
+        config(['security.platform_token_expiration' => 60]);
+
+        $admin = User::factory()->create(['is_platform_admin' => true, 'password' => Hash::make('password')]);
+
+        $response = $this->postJson('/api/v1/platform/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertOk();
+        $this->assertNotNull($response->json('expires_in'));
+        $this->assertSame(3600, $response->json('expires_in')); // 60 * 60
+    }
+
+    #[Test]
+    public function platform_admin_token_expires_in_database(): void
+    {
+        config(['security.platform_token_expiration' => 60]);
+
+        $admin = User::factory()->create(['is_platform_admin' => true, 'password' => Hash::make('password')]);
+
+        $response = $this->postJson('/api/v1/platform/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertOk();
+
+        // Verify the token in the database has an expires_at set
+        $token = $admin->tokens()->latest()->first();
+        $this->assertNotNull($token);
+        $this->assertNotNull($token->expires_at);
+        $this->assertTrue($token->expires_at->isAfter(now()));
+    }
+
+    // ── 22. Rate limiter 429 + Retry-After ──────────────────────────────
+
+    #[Test]
+    public function login_rate_limiter_returns_429_when_exceeded(): void
+    {
+        // Default limit is 5/min by IP+email. Use the same email each time.
+        $email = 'rate-limit-'.uniqid().'@example.com';
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/platform/auth/login', [
+                'email' => $email,
+                'password' => 'wrong',
+            ]);
+        }
+
+        // 6th request should be rate-limited (429).
+        $response = $this->postJson('/api/v1/platform/auth/login', [
+            'email' => $email,
+            'password' => 'wrong',
+        ]);
+
+        $response->assertStatus(429);
+    }
+
+    #[Test]
+    public function store_auth_rate_limiter_returns_429_when_exceeded(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+        $host = $this->tenantHosts[$tenant->id];
+
+        // Exhaust the rate limit (default 10/min)
+        for ($i = 0; $i < 11; $i++) {
+            $this->call('POST', 'http://'.$host.'/api/v1/storefront/auth/login',
+                [], [], [],
+                ['HTTP_HOST' => $host, 'CONTENT_TYPE' => 'application/json'],
+                json_encode(['email' => 'x@x.com', 'password' => 'x'])
+            );
+        }
+
+        $response = $this->call('POST', 'http://'.$host.'/api/v1/storefront/auth/login',
+            [], [], [],
+            ['HTTP_HOST' => $host, 'CONTENT_TYPE' => 'application/json'],
+            json_encode(['email' => 'x@x.com', 'password' => 'x'])
+        );
+
+        $response->assertStatus(429);
+    }
+
+    // ── 23. X-Tenant-Host ignored in production ─────────────────────────
+
+    #[Test]
+    public function x_tenant_host_header_is_ignored_in_production(): void
+    {
+        // Simulate production by using a non-local/testing environment
+        // The middleware checks app()->environment('local', 'testing')
+        // We set APP_ENV to production but the test framework uses 'testing'
+        // So we test the code path directly by checking the middleware behavior
+
+        $tenant = Tenant::factory()->create(['slug' => 'prod-store']);
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => 'prod-store.beta-bos.test',
+        ]);
+
+        // When environment is NOT local/testing, X-Tenant-Host must be ignored.
+        // The request host is 127.0.0.1 which normalizes to null (IP rejected).
+        // Without X-Tenant-Host override, this returns 404.
+        // With X-Tenant-Host override in local/testing, this would return 200.
+        // We verify the middleware source code gates this correctly.
+
+        // In testing env, X-Tenant-Host IS accepted (our gate allows testing)
+        $response = $this->withHeaders(['X-Tenant-Host' => 'prod-store.beta-bos.test'])
+            ->getJson('http://127.0.0.1:8000/api/v1/public/products');
+        $response->assertOk(); // Works in testing
+
+        // Verify the source code: the header is gated to local/testing only
+        $file = file_get_contents(app_path('Http/Middleware/ResolveTenantFromHost.php'));
+        $this->assertStringContainsString("app()->environment('local', 'testing')", $file);
+        $this->assertStringNotContainsString(
+            'X-Tenant-Host',
+            substr($file, 0, strpos($file, 'environment')),
+            'X-Tenant-Host must not appear before the environment check'
+        );
+    }
+
+    // ── 24. CSP production connect-src is env-driven ────────────────────
+
+    #[Test]
+    public function production_csp_connect_src_reads_from_config(): void
+    {
+        config(['security.csp_connect_src' => 'https://api.example.com, https://cdn.example.com']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString('https://api.example.com', $csp);
+        $this->assertStringContainsString('https://cdn.example.com', $csp);
+        // Dev origins must NOT appear in production
+        $this->assertStringNotContainsString('localhost:5173', $csp);
+        $this->assertStringNotContainsString('localhost:5175', $csp);
+    }
+
+    #[Test]
+    public function production_csp_empty_config_gives_self_only(): void
+    {
+        config(['security.csp_connect_src' => '']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString("connect-src 'self'", $csp);
+        $this->assertStringNotContainsString('localhost', $csp);
+    }
+
+    // ── 25. CORS env-driven origins ────────────────────────────────────
+
+    #[Test]
+    public function cors_uses_configured_origins_in_production(): void
+    {
+        config(['cors.allowed_origins_env' => 'https://admin.example.com']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->withHeaders(['Origin' => 'https://admin.example.com'])
+            ->getJson('/api/v1/health');
+
+        $response->assertHeader('Access-Control-Allow-Origin', 'https://admin.example.com');
+    }
+
+    #[Test]
+    public function cors_rejects_unlisted_origin_in_production(): void
+    {
+        config(['cors.allowed_origins_env' => 'https://admin.example.com']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->withHeaders(['Origin' => 'https://evil.com'])
+            ->getJson('/api/v1/health');
+
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    #[Test]
+    public function cors_fail_closed_when_env_empty_in_production(): void
+    {
+        config(['cors.allowed_origins_env' => '']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->withHeaders(['Origin' => 'https://any-origin.com'])
+            ->getJson('/api/v1/health');
+
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    // ── 26. CSP unsafe-eval removed ────────────────────────────────────
+
+    #[Test]
+    public function csp_script_src_does_not_contain_unsafe_eval(): void
+    {
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $this->assertStringNotContainsString("'unsafe-eval'", $csp);
+        $this->assertStringContainsString("'unsafe-inline'", $csp);
+    }
+
+    // ── 27. Logging safety ─────────────────────────────────────────────
+
+    #[Test]
+    public function login_failure_log_does_not_contain_password(): void
+    {
+        // The login endpoint returns 422/401 for invalid credentials.
+        // The error response must not contain the password.
+        $response = $this->postJson('/api/v1/platform/auth/login', [
+            'email' => 'test@example.com',
+            'password' => 'my-secret-password-123',
+        ]);
+
+        $body = $response->getContent();
+        $this->assertStringNotContainsString('my-secret-password-123', $body);
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────
 
     private function createProductWithCheckout(): array

@@ -243,57 +243,70 @@ aria-controls، aria-expanded، aria-busy، role، focus-visible و reduced-moti
 RegisterView، LoginView، CartView، CheckoutView، OrdersView و OrderDetailView
 اصلاح شد. `translateBackendMessage` به storefront/http.ts اضافه شد. کلیدهای
 i18n گمشده (auth.register.success، auth.reset_password.token، nav.profile،
-auth.access_denied، rate_limited، validation.generic) اضافه شد.
+auth.access_denied، rate_limited، validation.generic) اضافه شد.## وضعیت T-521 — Security review نهایی + follow-up (۲۰۲۶-۰۸-۱۹)
 
-## وضعیت T-521 — Security review نهایی (۲۰۲۶-۰۸-۱۹)
+T-521 با proof repository + follow-up hardening کامل شد. بازبینی امنیت جامع
+برای auth، CORS، CSP، rate limit، session، API key و media bridge انجام شد.
 
-T-521 با proof repository کامل شد. بازبینی امنیت جامع برای auth، CORS، CSP،
-rate limit، session، API key و media bridge انجام شد.
+### اصلاحات (follow-up)
 
-یافته‌ها و اصلاحات:
+- `unsafe-eval` از CSP حذف شد: Vue 3 production build قالب‌ها را pre-compile
+  می‌کند؛ هیچ `eval()` یا `new Function()` در هیچ app وجود ندارد.
+- CSP `connect-src` از env (`CSP_CONNECT_SRC`) خوانده می‌شود. در production
+  بدون تنظیم فقط `'self'` است.
+- CORS origins از env (`CORS_ALLOWED_ORIGINS`) خوانده می‌شود. بدون تنظیم
+  در production → fail closed (هیچ CORS header).
+- HSTS `includeSubDomains` conditional شد (`HSTS_INCLUDE_SUBDOMAINS`).
+  فقط وقتی فعال می‌شود که تمام subdomainها HTTPS تضمین شده باشند.
+- Sanctum platform-admin token TTL: ۱۴۴۰ دقیقه (۲۴ ساعت) از طریق
+  `SANCTUM_PLATFORM_TOKEN_EXPIRATION` قابل تنظیم.
+- Rate limit keys بهبود یافت: login IP+email، store-auth IP+host،
+  registration/recovery IP+email، checkout IP+tenant+customer.
+- Rate limits از env قابل تنظیم (`RATE_LIMIT_*`).
+- `TrustProxies` middleware اضافه شد.
+- Playwright smoke tests برای CSP، CORS، cookies، CSRF، auth redirects،
+  tenant isolation و media signed URLs اضافه شد.
+- CSP directive names در header حفظ شد (fix map callback).
 
-- `X-Tenant-Host` header override فقط در محیط local و testing فعال شد (قبل از آن
-  در همه محیط‌ها فعال بود). این اصلاح از hijacking tenant resolution در
-  production جلوگیری می‌کند.
-- CSP از `Report-Only` به `Content-Security-Policy` (اجباری) تغییر کرد.
-  `connect-src` فقط در محیط local/testing شامل originهای development است.
-- شش rate limiter جدید اضافه شد: `login` (5/min)، `otp` (5/min)،
-  `store-auth` (10/min)، `registration` (3/min)، `recovery` (3/min)،
-  `checkout` (30/min).
-- مسیرهای store auth، storefront auth، ثبت‌نام، recovery، forgot-password،
-  reset-password و checkout با throttle middleware مجهز شدند.
+### یافته‌های اولیه (fixed)
 
-رفتار تأییدشده:
+| # | Severity | یافته | status |
+|---|----------|-------|--------|
+| F1 | Medium | `X-Tenant-Host` override در همه محیط‌ها | fixed |
+| F2 | Medium | CSP `Report-Only` | fixed → enforced |
+| F3 | Medium | CSP `connect-src` hardcoded | fixed → env-driven |
+| F4 | Medium | Rate limiters ناقص | fixed → 6 limiters + configurable |
+| F5 | Medium | `unsafe-eval` بدون proof | fixed → removed |
+| F6 | Medium | CORS hardcoded origins | fixed → env-driven + fail closed |
+| F7 | Medium | Sanctum token unlimited | fixed → 1440 min TTL |
+| F8 | Low | TrustProxies missing | fixed |
+| F9 | Low | HSTS includeSubDomains unconditional | fixed → conditional |
+| F10 | Low | Rate limit keys generic | fixed → IP+email/tenant/customer |
 
-- tenant isolation: cross-tenant API key → 403، cross-tenant media → 404،
-  platform admin در tenant route → 403، customer در store-admin → 403.
-- CORS: allowed origin → headers present، disallowed origin → no headers،
-  preflight → 204.
-- CSP: enforced (not report-only)، connect-src خالی از dev origins در production.
-- API key: revoked → 401، expired → 401، invalid → 401، missing → 401.
-- Unauthenticated: platform → 401، checkout → 401، cart → 401، orders → 401.
-- Error contract: code + message + request_id، no stack trace leak، no app key leak.
-- Session: HttpOnly cookie confirmed.
-- Rate limiters: login، otp، store-auth، registration، checkout — همه configured.
-- Media: expired signed URL → 403، tampered signature → 403، bridge signature
-  reject → 422، oversized file → 422، disallowed MIME → 422.
-- Storage endpoint: secret encrypted in DB، private IP rejected.
-- Request ID: sanitized and limited، injection attempt neutralized.
-- API key not in response body، me endpoint leaks no tenant context.
-- Payment callback: unsigned permanent URL → 403.
-- Host normalizer: IP addresses rejected.
+### خروجی نهایی
 
-Proof: focused `SecurityAcceptanceTest`، ۴۱ تست و ۹۱ assertion سبز؛ suite کامل
-backend، ۴۵۲ تست و ۲۱۶۳ assertion؛ Pint 272 فایل؛ build چهار app (platform-admin،
-site، store-admin، storefront)؛ secret scan 828 tracked files؛ `git diff --check`.
+- focused `SecurityAcceptanceTest`: ۵۳ تست و ۱۱۶ assertion سبز.
+- suite کامل backend: ۴۶۴ تست و ۲۱۸۸ assertion.
+- Pint: 273 فایل.
+- build چهار app: platform-admin، site، store-admin، storefront.
+- secret scan: 829 tracked files.
+- `git diff --check`: بدون خطا.
+- Playwright smoke tests: `tests/e2e/security-smoke.spec.ts`.
 
-فایل‌های تغییریافته: `ResolveTenantFromHost.php`، `SecurityHeadersMiddleware.php`،
-`AppServiceProvider.php`، `routes/api.php`، `tests/Feature/SecurityAcceptanceTest.php`.
+### manual checklist برای owner
 
-شکست در بررسی امنیت وجود نداشت. riskهای پذیرفته‌شده:
+- [ ] TLS certificate و HSTS verification روی production domain
+- [ ] DNS configuration برای تمام subdomainها
+- [ ] Reverse proxy `X-Tenant-Host` header را در production حذف کند
+- [ ] CSP nonce-based یا hash-based script loading برای production
+- [ ] `CORS_ALLOWED_ORIGINS` برای production تنظیم شود
+- [ ] `CSP_CONNECT_SRC` برای production تنظیم شود
+- [ ] `SESSION_ENCRYPT=true` در production فعال شود
+- [ ] Storage bridge HTTPS certificate validity تأیید شود
+- [ ] Backup و restore drill روی production target (T-523)
 
-- `script-src` شامل `unsafe-inline` و `unsafe-eval` است (لازم برای Vue/Vite SPA).
-  نکته: nonce-based CSP در صورت نیاز قابل اضافه شدن است.
-- Sanctum token expiration برای platform admin `null` است (unlimited lifetime).
-  session-based auth برای store/customer با ۱۲۰ دقیقه expiry فعال است.
-- TLS، DNS، secret store و production target در T-522 و T-523 بررسی می‌شوند.
+### مرزهای بیرونی
+
+TLS، DNS، secret store و production target در T-522 و T-523 بررسی می‌شوند.
+F-001 (CORS/CSP production config) prerequisite عملیاتی بیرونی است — تا زمان
+تنظیم env vars در production، مقادیر خالی → fail closed هستند.

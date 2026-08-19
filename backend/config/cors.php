@@ -12,6 +12,8 @@ return [
         'http://127.0.0.1:5173',
         'http://127.0.0.1:5175',
     ],
+    // When set, overrides allowed_origins above. Comma-separated in env.
+    'allowed_origins_env' => env('CORS_ALLOWED_ORIGINS', ''),
     'allowed_origins_patterns' => [],
     'allowed_headers' => ['*'],
     'exposed_headers' => [],
