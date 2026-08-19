@@ -29,6 +29,12 @@
 | plugin SDK و webhook گسترده | قرارداد API باید پایدار شود | نیاز integration و ظرفیت پشتیبانی |
 | marketplace | رضایت و opt-in لازم دارد | پایلوت موفق و consent روشن |
 | CRM، loyalty و wallet | بعد از اثبات commerce | retention و تقاضای مشتری |
+| F-001 اتصال logging و alert عملیاتی | provider، sink و owner هنوز انتخاب نشده‌اند | پیش از pilot sign-off و پس از تعیین سرویس |
+| F-002 reconciliation commerce | refund، settlement، fee، inventory و chargeback باید با دادهٔ واقعی سنجیده شوند | پس از pilot و payment provider |
+| F-003 accounting discovery | chart of accounts، double-entry ledger و قوانین مالی نیازمند تصمیم کسب‌وکار هستند | پس از تثبیت commerce |
+| دامنه و branding | نام، دامنهٔ اصلی و wildcard هنوز انتخاب نشده است | تصمیم مالک محصول |
+| درگاه پرداخت | کشور، ارز، provider و sandbox هنوز مشخص نیست | تصمیم مالک محصول |
+| SMS، email و push | provider و credential boundary هنوز provision نشده است | تصمیم مالک محصول و عملیات |
 
 ## قالب ثبت
 

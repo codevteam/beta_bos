@@ -42,6 +42,9 @@
 16. [برنامه QA پایلوت](16-pilot-qa-plan.md)
 17. [برنامهٔ محیط production](17-production-environment-plan.md)
 18. [خط انتشار](18-deployment-pipeline.md)
+19. [برنامهٔ بازبینی امنیت T-521](19-t521-security-review-plan.md)
+20. [برنامهٔ اجرای پایلوت و وابستگی‌های بیرونی](20-pilot-execution-and-dependencies.md)
+21. [نقشهٔ commerce و accounting](21-commerce-and-accounting-roadmap.md)
 
 ## قانون مالکیت محتوا
 
@@ -65,5 +68,8 @@
 | QA پایلوت | `16-pilot-qa-plan.md` |
 | محیط production و plan | `17-production-environment-plan.md` |
 | pipeline، deploy و rollback | `18-deployment-pipeline.md` |
+| بازبینی امنیت T-521 | `19-t521-security-review-plan.md` |
+| اجرای پایلوت و سرویس‌های بیرونی | `20-pilot-execution-and-dependencies.md` |
+| commerce پس از پایلوت و accounting | `21-commerce-and-accounting-roadmap.md` |
 
 یک قاعده نباید در چند فایل مالک داشته باشد. فایل‌های دیگر فقط به آن ارجاع می‌دهند.

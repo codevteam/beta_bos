@@ -33,6 +33,31 @@
 - [x] Add translateBackendMessage to storefront http.ts for consistent error key mapping.
 - [x] Add missing i18n keys (auth.register.success, auth.reset_password.token, nav.profile, auth.access_denied, rate_limited, validation.generic).
 - [x] Add regression tests proving error states render translated text, not raw keys.
-- [x] Run focused UI tests (15/15 pass), four frontend builds, full backend suite (411 tests), Pint, secret scan, git diff --check.
+- [x] Run focused UI tests (16/16 pass), four frontend builds, full backend suite (411 tests), Pint, secret scan, git diff --check.
 - [x] Verify built output contains aria-controls, aria-expanded, aria-busy, role, focus-visible and reduced-motion.
 - [x] Complete T-520 and keep T-521 as the active next task.
+
+> Archive rule: T-501 through T-520 are archived in `tasks/archive.md`. Do not
+> reopen them unless a regression, security issue, contract change, or product
+> decision is recorded.
+
+# T-521 Checklist — Active
+
+- [ ] Read `docs/v1/19-t521-security-review-plan.md` and record the baseline.
+- [ ] Add regression tests before security fixes.
+- [ ] Review auth, session, CSRF, CORS, CSP, rate limit and API-key boundaries.
+- [ ] Review media bridge signed URL, replay, traversal and tenant isolation.
+- [ ] Run automated component/browser smoke and E2E coverage where repeatable.
+- [ ] Give the owner the manual checklist for real browser, provider and device tests.
+- [ ] Run focused tests, full backend suite, Pint, four builds and security scans.
+- [ ] Update roadmap, AGENTS.md and task proof; commit and push only T-521 files.
+
+# Next gated work
+
+- T-522: pilot tenant, seed data, domain-like topology and automated acceptance.
+- T-523: operational restore drill with real target, RPO/RTO and owner sign-off.
+- F-001/F-002/F-003 are proposed follow-up items in `tasks/plan.md` and
+  `docs/v1/10-future-and-decisions.md`; they are not active yet.
+
+`.php/php.ini` remains the user's unrelated unstaged local change. It must not
+be staged, committed, reset or deleted by an agent.
