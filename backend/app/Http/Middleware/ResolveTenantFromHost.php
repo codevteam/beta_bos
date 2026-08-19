@@ -29,12 +29,18 @@ class ResolveTenantFromHost
             $host = 'demo.beta-bos.test';
         }
 
-        $tenantHostHeader = $request->headers->get('X-Tenant-Host');
-        if ($tenantHostHeader !== null) {
-            $normalizedHeader = $this->hostNormalizer->normalize($tenantHostHeader);
+        // X-Tenant-Host allows the frontend to override the resolved host for
+        // local development where DNS wildcards may not be available. This
+        // header MUST be stripped by the reverse proxy in production to prevent
+        // tenant resolution hijacking.
+        if (app()->environment('local', 'testing')) {
+            $tenantHostHeader = $request->headers->get('X-Tenant-Host');
+            if ($tenantHostHeader !== null) {
+                $normalizedHeader = $this->hostNormalizer->normalize($tenantHostHeader);
 
-            if ($normalizedHeader !== null) {
-                $host = $normalizedHeader;
+                if ($normalizedHeader !== null) {
+                    $host = $normalizedHeader;
+                }
             }
         }
 

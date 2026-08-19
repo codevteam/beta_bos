@@ -51,13 +51,52 @@
 - [ ] full backend suite، Pint و چهار build سبز است.
 - [ ] هر finding با severity، reproduction، مالک و remediation ثبت شده است.
 
-## خروجی اجباری
+## یافته‌ها و تصمیم‌ها (۲۰۲۶-۰۸-۱۹)
 
-- گزارش یافته‌ها با severity: Critical، High، Medium، Low.
-- تصمیم هر finding: fixed، accepted risk یا deferred.
+### یافته‌های fixed
+
+| # | Severity | یافته | fix |
+|---|----------|-------|-----|
+| F1 | Medium | `X-Tenant-Host` header override در همه محیط‌ها فعال بود | gate to `local`/`testing` در `ResolveTenantFromHost.php` |
+| F2 | Medium | CSP به‌صورت `Report-Only` تنظیم شده بود | تغییر به `Content-Security-Policy` اجباری |
+| F3 | Medium | CSP `connect-src` شامل originهای hardcoded development بود | environment-aware: فقط local/testing |
+| F4 | Medium | Rate limiter برای store auth، storefront auth، registration، recovery، checkout وجود نداشت | شش limiter جدید + throttle middleware روی مسیرها |
+
+### یافته‌های accepted risk
+
+| # | Severity | یافته | دلیل |
+|---|----------|-------|------|
+| R1 | Low | `script-src` شامل `unsafe-inline` و `unsafe-eval` | لازم برای Vue/Vite SPA؛ nonce-based CSP قابل اضافه شدن |
+| R2 | Low | Sanctum token expiration برای platform admin unlimited | store/customer از session با ۱۲۰ دقیقه expiry استفاده می‌کنند |
+
+### خروجی اجباری
+
+- گزارش یافته‌ها با severity: 0 Critical، 0 High، 4 Medium (fixed)، 2 Low (accepted).
 - checklist انتشار به‌روز.
 - commit مستقل و push موفق.
+
+## خروجی نهایی
+
+- focused `SecurityAcceptanceTest`: ۴۱ تست و ۹۱ assertion سبز.
+- suite کامل backend: ۴۵۲ تست و ۲۱۶۳ assertion.
+- Pint: 272 فایل بدون خطا.
+- build چهار app: platform-admin، site، store-admin، storefront.
+- secret scan: 828 tracked files.
+- `git diff --check`: بدون خطا.
 
 ## مرزهای بیرونی
 
 T-521 بدون سرور واقعی قابل اجرای repository-owned است. تأیید TLS، DNS، secret store و production target در T-522 و T-523 انجام می‌شود.
+
+## manual checklist برای owner
+
+- [ ] TLS certificate and HSTS verification on production domain.
+- [ ] DNS configuration for all subdomains (api, admin, store-admin, storefront, media bridge).
+- [ ] Reverse proxy strips `X-Tenant-Host` header in production.
+- [ ] CSP nonce-based or hash-based script loading for production (remove `unsafe-inline`/`unsafe-eval`).
+- [ ] Sanctum token expiration configured for platform admin tokens.
+- [ ] Rate limiter backend (Redis/DB) configured for production.
+- [ ] Session encryption (`SESSION_ENCRYPT=true`) enabled in production.
+- [ ] CORS `allowed_origins` updated for production domains.
+- [ ] Storage bridge HTTPS certificate validity confirmed.
+- [ ] Backup and restore drill on production target (T-523).

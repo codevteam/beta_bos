@@ -22,19 +22,30 @@ class SecurityHeadersMiddleware
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
+        $connectSrc = "'self'";
+        if (app()->environment('local', 'testing')) {
+            $connectSrc .= ' http://localhost:5173 http://localhost:5175 http://127.0.0.1:8000';
+            $baseDomain = config('tenancy.base_domain', 'beta-bos.test');
+            if ($baseDomain !== '') {
+                $connectSrc .= ' http://panel.'.$baseDomain.':5173';
+                $connectSrc .= ' http://'.$baseDomain.':5175';
+                $connectSrc .= ' http://demo.'.$baseDomain.':5175';
+            }
+        }
+
         $csp = [
             'default-src' => "'self'",
             'script-src' => "'self' 'unsafe-inline' 'unsafe-eval'",
             'style-src' => "'self' 'unsafe-inline'",
             'img-src' => "'self' data: https:",
             'font-src' => "'self' data:",
-            'connect-src' => "'self' http://localhost:5173 http://localhost:5175 http://panel.beta-bos.test:5173 http://beta-bos.test:5175 http://demo.beta-bos.test:5175 http://127.0.0.1:8000",
+            'connect-src' => $connectSrc,
             'frame-ancestors' => "'none'",
         ];
 
         $cspDirectives = collect($csp)->map(fn ($value) => $value)->implode('; ');
 
-        $response->headers->set('Content-Security-Policy-Report-Only', $cspDirectives);
+        $response->headers->set('Content-Security-Policy', $cspDirectives);
 
         return $response;
     }

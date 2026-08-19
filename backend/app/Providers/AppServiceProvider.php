@@ -49,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->ip().'|'.$request->input('email')));
         RateLimiter::for('otp', fn (Request $request) => Limit::perMinute(5)->by($request->ip().'|'.$request->input('mobile')));
+        RateLimiter::for('store-auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(3)->by($request->ip()));
+        RateLimiter::for('recovery', fn (Request $request) => Limit::perMinute(3)->by($request->ip()));
+        RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
 
         Queue::failing(function (JobFailed $event): void {
             Log::channel('api')->critical('queue.job_failed', [

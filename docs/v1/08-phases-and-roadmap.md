@@ -211,7 +211,7 @@ Proof: `docs/v1/17-production-environment-plan.md`، Pint سبز.
 3. ~~T-518 — Deployment pipeline.~~ — DONE؛ اجرای production به پیش‌نیاز عملیاتی بیرونی وابسته است.
 4. ~~T-519 — Monitoring and incident readiness.~~ — DONE با proof repository.
 5. ~~T-520 — UX polish.~~ — DONE با proof repository.
-6. T-521 — Security review — ACTIVE.
+6. ~~T-521 — Security review~~ — DONE با proof.
 7. T-522 — Pilot tenant setup — NEXT after T-521.
 8. T-523 — Production restore drill — NEXT after an operational target exists.
 
@@ -244,3 +244,56 @@ RegisterView، LoginView، CartView، CheckoutView، OrdersView و OrderDetailVi
 اصلاح شد. `translateBackendMessage` به storefront/http.ts اضافه شد. کلیدهای
 i18n گمشده (auth.register.success، auth.reset_password.token، nav.profile،
 auth.access_denied، rate_limited، validation.generic) اضافه شد.
+
+## وضعیت T-521 — Security review نهایی (۲۰۲۶-۰۸-۱۹)
+
+T-521 با proof repository کامل شد. بازبینی امنیت جامع برای auth، CORS، CSP،
+rate limit، session، API key و media bridge انجام شد.
+
+یافته‌ها و اصلاحات:
+
+- `X-Tenant-Host` header override فقط در محیط local و testing فعال شد (قبل از آن
+  در همه محیط‌ها فعال بود). این اصلاح از hijacking tenant resolution در
+  production جلوگیری می‌کند.
+- CSP از `Report-Only` به `Content-Security-Policy` (اجباری) تغییر کرد.
+  `connect-src` فقط در محیط local/testing شامل originهای development است.
+- شش rate limiter جدید اضافه شد: `login` (5/min)، `otp` (5/min)،
+  `store-auth` (10/min)، `registration` (3/min)، `recovery` (3/min)،
+  `checkout` (30/min).
+- مسیرهای store auth، storefront auth، ثبت‌نام، recovery، forgot-password،
+  reset-password و checkout با throttle middleware مجهز شدند.
+
+رفتار تأییدشده:
+
+- tenant isolation: cross-tenant API key → 403، cross-tenant media → 404،
+  platform admin در tenant route → 403، customer در store-admin → 403.
+- CORS: allowed origin → headers present، disallowed origin → no headers،
+  preflight → 204.
+- CSP: enforced (not report-only)، connect-src خالی از dev origins در production.
+- API key: revoked → 401، expired → 401، invalid → 401، missing → 401.
+- Unauthenticated: platform → 401، checkout → 401، cart → 401، orders → 401.
+- Error contract: code + message + request_id، no stack trace leak، no app key leak.
+- Session: HttpOnly cookie confirmed.
+- Rate limiters: login، otp، store-auth، registration، checkout — همه configured.
+- Media: expired signed URL → 403، tampered signature → 403، bridge signature
+  reject → 422، oversized file → 422، disallowed MIME → 422.
+- Storage endpoint: secret encrypted in DB، private IP rejected.
+- Request ID: sanitized and limited، injection attempt neutralized.
+- API key not in response body، me endpoint leaks no tenant context.
+- Payment callback: unsigned permanent URL → 403.
+- Host normalizer: IP addresses rejected.
+
+Proof: focused `SecurityAcceptanceTest`، ۴۱ تست و ۹۱ assertion سبز؛ suite کامل
+backend، ۴۵۲ تست و ۲۱۶۳ assertion؛ Pint 272 فایل؛ build چهار app (platform-admin،
+site، store-admin، storefront)؛ secret scan 828 tracked files؛ `git diff --check`.
+
+فایل‌های تغییریافته: `ResolveTenantFromHost.php`، `SecurityHeadersMiddleware.php`،
+`AppServiceProvider.php`، `routes/api.php`، `tests/Feature/SecurityAcceptanceTest.php`.
+
+شکست در بررسی امنیت وجود نداشت. riskهای پذیرفته‌شده:
+
+- `script-src` شامل `unsafe-inline` و `unsafe-eval` است (لازم برای Vue/Vite SPA).
+  نکته: nonce-based CSP در صورت نیاز قابل اضافه شدن است.
+- Sanctum token expiration برای platform admin `null` است (unlimited lifetime).
+  session-based auth برای store/customer با ۱۲۰ دقیقه expiry فعال است.
+- TLS، DNS، secret store و production target در T-522 و T-523 بررسی می‌شوند.

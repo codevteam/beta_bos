@@ -58,26 +58,26 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Store Admin Auth (Session cookie, CSRF, API key) ──────────────────
     Route::prefix('store/auth')->middleware(['tenant.resolve', 'api.key'])->group(function (): void {
-        Route::post('/login', [StoreAuthController::class, 'login'])->middleware(['web']);
+        Route::post('/login', [StoreAuthController::class, 'login'])->middleware(['web', 'throttle:store-auth']);
         Route::post('/logout', [StoreAuthController::class, 'logout'])->middleware(['web']);
         Route::post('/rotate', [StoreAuthController::class, 'rotate'])->middleware(['web']);
     });
 
-    Route::post('/store/auth/recover', [StoreAuthController::class, 'recover'])->middleware(['tenant.resolve', 'web']);
+    Route::post('/store/auth/recover', [StoreAuthController::class, 'recover'])->middleware(['tenant.resolve', 'web', 'throttle:recovery']);
 
     // ── Store Admin Registration (no API key required) ────────────────────
-    Route::post('/store/register', [StoreAuthController::class, 'register'])->middleware('web');
+    Route::post('/store/register', [StoreAuthController::class, 'register'])->middleware(['web', 'throttle:registration']);
 
     // ── Storefront/Customer Auth (Session cookie, CSRF — no API key) ─────
     Route::prefix('storefront/auth')->middleware(['tenant.resolve'])->group(function (): void {
-        Route::post('/register', [StorefrontAuthController::class, 'register'])->middleware(['web']);
-        Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware(['web']);
+        Route::post('/register', [StorefrontAuthController::class, 'register'])->middleware(['web', 'throttle:registration']);
+        Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware(['web', 'throttle:store-auth']);
         Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware(['web']);
     });
 
     // ── Password Reset (shared) ──────────────────────────────────────────
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('web');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('web');
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware(['web', 'throttle:recovery']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware(['web', 'throttle:recovery']);
 
     // ── OTP Auth (shared, token-based) ───────────────────────────────────
     Route::post('/auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
@@ -201,7 +201,7 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Customer checkout (tenant resolved + customer auth — no API key) ──
     Route::post('/checkout', [CheckoutController::class, 'store'])
-        ->middleware(['tenant.resolve', 'auth:sanctum', 'customer']);
+        ->middleware(['tenant.resolve', 'auth:sanctum', 'customer', 'throttle:checkout']);
 
     Route::post('/payments/callback', [PaymentCallbackController::class, 'callback'])
         ->middleware(['signed', 'tenant.resolve', 'api.key'])

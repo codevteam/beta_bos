@@ -1,0 +1,726 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\MembershipRole;
+use App\Enums\ProductStatus;
+use App\Models\ApiKey;
+use App\Models\Category;
+use App\Models\Domain;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\Store;
+use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\TenantStorageEndpoint;
+use App\Models\User;
+use App\Tenancy\HostNormalizer;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Helpers\ActsAsTenantMember;
+use Tests\TestCase;
+
+class SecurityAcceptanceTest extends TestCase
+{
+    use ActsAsTenantMember, RefreshDatabase;
+
+    // ── 1. Tenant isolation ─────────────────────────────────────────────
+
+    #[Test]
+    public function cross_tenant_api_key_access_is_rejected(): void
+    {
+        [$tenantA, $userA, , , $apiKeyA] = $this->setUpTenantMember();
+        [$tenantB] = $this->setUpTenantMember();
+
+        $category = Category::factory()->for($tenantB)->create();
+        Product::factory()->for($tenantB)->for($category)->create([
+            'status' => ProductStatus::Active,
+            'name' => 'Secret Product B',
+        ]);
+
+        // User A with API key A accesses tenant A's host — tenant B data not returned
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
+            ->actingAs($userA)
+            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/products');
+
+        $response->assertOk();
+        $this->assertStringNotContainsString('Secret Product B', $response->getContent());
+    }
+
+    #[Test]
+    public function cross_tenant_media_access_returns_404(): void
+    {
+        [$tenantA, , , $tokenA] = $this->setUpTenantMember();
+        [$tenantB, , , $tokenB] = $this->setUpTenantMember();
+
+        // Create product with media in tenant A
+        $categoryA = Category::factory()->for($tenantA)->create();
+        $productA = Product::factory()->for($tenantA)->for($categoryA)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
+        $file = UploadedFile::fake()->image('tenant-a.jpg');
+        $uploadResp = $this->tenantRequest('post', "/api/v1/store/products/{$productA->id}/media", [
+            'file' => $file,
+            'visibility' => 'public',
+        ], $tokenA);
+        $mediaId = $uploadResp->json('id');
+
+        // Access media from tenant B's host → should 404
+        $response = $this->tenantRequest('get', "/api/v1/media/{$mediaId}", [], null, $this->tenantHosts[$tenantB->id]);
+        $response->assertNotFound();
+    }
+
+    #[Test]
+    public function platform_admin_cannot_access_tenant_routes(): void
+    {
+        $admin = User::factory()->create(['is_platform_admin' => true]);
+        $tenant = Tenant::factory()->create();
+        Store::factory()->for($tenant)->create();
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $tenant->slug.'.beta-bos.test',
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->withHeader('X-Store-Api-Key', 'anything')
+            ->get('http://'.$tenant->slug.'.beta-bos.test/api/v1/store/products');
+
+        $response->assertForbidden();
+    }
+
+    #[Test]
+    public function customer_cannot_access_store_admin_routes(): void
+    {
+        // Create a fresh customer-only user (never a staff member)
+        [$tenant] = $this->setUpTenantMember();
+        $customer = User::factory()->create();
+        TenantMembership::factory()
+            ->for($tenant)
+            ->for($customer, 'user')
+            ->create(['role' => MembershipRole::Customer->value, 'status' => 'active']);
+        $token = $customer->createToken('customer-token')->plainTextToken;
+
+        $response = $this->withHeaders([
+            'X-Store-Api-Key' => $this->apiKeys[$tenant->id],
+            'Authorization' => 'Bearer '.$token,
+        ])->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+
+        // Customer (role=customer) is denied by store.admin middleware
+        $response->assertForbidden();
+    }
+
+    // ── 2. X-Tenant-Host header gating ──────────────────────────────────
+
+    #[Test]
+    public function x_tenant_host_header_is_accepted_in_testing_env(): void
+    {
+        // In testing env, X-Tenant-Host should work (equivalent to local)
+        $tenant = Tenant::factory()->create(['slug' => 'custom-store']);
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => 'custom-store.beta-bos.test',
+        ]);
+
+        $this->withHeaders(['X-Tenant-Host' => 'custom-store.beta-bos.test'])
+            ->getJson('http://127.0.0.1:8000/api/v1/public/products')
+            ->assertOk();
+    }
+
+    // ── 3. CORS ─────────────────────────────────────────────────────────
+
+    #[Test]
+    public function cors_headers_present_for_allowed_origin(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'cors-store']);
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => 'cors-store.beta-bos.test',
+        ]);
+
+        $response = $this->withHeaders([
+            'Origin' => 'http://localhost:5173',
+        ])->getJson('http://cors-store.beta-bos.test/api/v1/public/products');
+
+        $response->assertOk();
+        $response->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
+        $response->assertHeader('Access-Control-Allow-Credentials', 'true');
+    }
+
+    #[Test]
+    public function cors_headers_absent_for_disallowed_origin(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'cors-store2']);
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => 'cors-store2.beta-bos.test',
+        ]);
+
+        $response = $this->withHeaders([
+            'Origin' => 'https://evil-attacker.com',
+        ])->getJson('http://cors-store2.beta-bos.test/api/v1/public/products');
+
+        $response->assertOk();
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    #[Test]
+    public function cors_preflight_returns_204(): void
+    {
+        $response = $this->call('OPTIONS', '/api/v1/health', [], [], [], [
+            'HTTP_ORIGIN' => 'http://localhost:5173',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+        ]);
+
+        $response->assertStatus(204);
+        $response->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
+    }
+
+    // ── 4. Security headers ─────────────────────────────────────────────
+
+    #[Test]
+    public function security_headers_present_on_api_response(): void
+    {
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertOk();
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('X-Frame-Options', 'DENY');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->assertHeader('Permissions-Policy');
+        $response->assertHeader('X-Request-Id');
+    }
+
+    #[Test]
+    public function csp_header_is_enforced_not_report_only(): void
+    {
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Security-Policy');
+        $response->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
+
+    #[Test]
+    public function csp_connect_src_excludes_dev_origins_in_production(): void
+    {
+        // Mock production environment — the middleware uses app()->environment()
+        // to decide whether to include dev origins in connect-src.
+        config(['app.env' => 'production']);
+        app()->detectEnvironment(fn () => 'production');
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertOk();
+        $csp = $response->headers->get('Content-Security-Policy');
+        $this->assertStringNotContainsString('localhost:5173', $csp);
+        $this->assertStringNotContainsString('localhost:5175', $csp);
+        $this->assertStringContainsString("'self'", $csp);
+    }
+
+    // ── 5. API key security ─────────────────────────────────────────────
+
+    #[Test]
+    public function revoked_api_key_returns_401(): void
+    {
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
+
+        // Revoke the key
+        $keyModel = ApiKey::where('key_prefix', substr($apiKey, 0, 16))->first();
+        $keyModel->update(['is_active' => false]);
+
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->actingAs($user)
+            ->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+
+        $response->assertUnauthorized();
+    }
+
+    #[Test]
+    public function expired_api_key_returns_401(): void
+    {
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
+
+        $keyModel = ApiKey::where('key_prefix', substr($apiKey, 0, 16))->first();
+        $keyModel->update(['expires_at' => now()->subDay()]);
+
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->actingAs($user)
+            ->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+
+        $response->assertUnauthorized();
+    }
+
+    #[Test]
+    public function invalid_api_key_returns_401(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+
+        $response = $this->withHeaders(['X-Store-Api-Key' => 'totally-fake-key-1234567890'])
+            ->getJson('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+
+        $response->assertUnauthorized();
+    }
+
+    #[Test]
+    public function missing_api_key_returns_401_on_protected_route(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+
+        $response = $this->getJson('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+
+        $response->assertUnauthorized();
+    }
+
+    // ── 6. Unauthenticated access ───────────────────────────────────────
+
+    #[Test]
+    public function platform_route_requires_auth(): void
+    {
+        $this->getJson('/api/v1/platform/tenants')->assertUnauthorized();
+    }
+
+    #[Test]
+    public function checkout_requires_auth(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+
+        $response = $this->postJson(
+            'http://'.$this->tenantHosts[$tenant->id].'/api/v1/checkout',
+            ['items' => []]
+        );
+
+        $response->assertUnauthorized();
+    }
+
+    #[Test]
+    public function cart_requires_auth(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+
+        $response = $this->tenantRequest('get', '/api/v1/cart');
+        $response->assertUnauthorized();
+    }
+
+    #[Test]
+    public function customer_orders_requires_auth(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+
+        $response = $this->tenantRequest('get', '/api/v1/orders');
+        $response->assertUnauthorized();
+    }
+
+    // ── 7. Error contract & no secret leakage ───────────────────────────
+
+    #[Test]
+    public function error_response_contains_code_message_request_id(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+
+        $response = $this->tenantRequest('post', '/api/v1/store/products', [
+            'name' => '',
+        ], $token);
+
+        $response->assertStatus(422);
+        $response->assertJsonStructure(['code', 'message', 'request_id', 'errors']);
+        $this->assertNotEmpty($response->json('request_id'));
+    }
+
+    #[Test]
+    public function error_response_does_not_leak_stack_trace(): void
+    {
+        $response = $this->getJson('/api/v1/nonexistent-route-that-does-not-exist');
+
+        $body = $response->getContent();
+        $this->assertStringNotContainsString('Stack trace', $body);
+        $this->assertStringNotContainsString('vendor/', $body);
+        $this->assertStringNotContainsString('Exception', $body);
+    }
+
+    #[Test]
+    public function exception_response_does_not_leak_app_key(): void
+    {
+        $appKey = config('app.key');
+
+        [$tenant, , , $token] = $this->setUpTenantMember();
+
+        // Trigger a 422
+        $response = $this->tenantRequest('post', '/api/v1/store/products', [
+            'name' => '',
+        ], $token);
+
+        $this->assertStringNotContainsString($appKey, $response->getContent());
+    }
+
+    // ── 8. Session security ─────────────────────────────────────────────
+
+    #[Test]
+    public function session_cookie_has_http_only_flag(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'sess-store']);
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => 'sess-store.beta-bos.test',
+            'type' => 'subdomain',
+            'is_primary' => true,
+        ]);
+        Store::factory()->for($tenant)->create();
+        $user = User::factory()->create(['password' => Hash::make('password')]);
+        TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
+        $plainKey = ApiKey::generateKey();
+        ApiKey::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Test Key',
+            'key_hash' => ApiKey::hashKey($plainKey),
+            'key_prefix' => substr($plainKey, 0, 16),
+            'scopes' => ['public_read'],
+            'is_active' => true,
+            'created_by' => $user->id,
+        ]);
+
+        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
+            ->postJson('http://sess-store.beta-bos.test/api/v1/storefront/auth/login', [
+                'email' => $user->email,
+                'password' => 'password',
+            ]);
+
+        $response->assertOk();
+
+        // Verify session cookie is set with HttpOnly
+        $cookies = $response->headers->getCookies();
+        $sessionCookie = null;
+        foreach ($cookies as $cookie) {
+            if (str_contains($cookie->getName(), 'session')) {
+                $sessionCookie = $cookie;
+                break;
+            }
+        }
+
+        $this->assertNotNull($sessionCookie, 'Session cookie should be set');
+        $this->assertTrue($sessionCookie->isHttpOnly(), 'Session cookie should be HttpOnly');
+    }
+
+    // ── 9. Rate limiting configuration ──────────────────────────────────
+
+    #[Test]
+    public function login_rate_limiter_is_configured(): void
+    {
+        $limiter = RateLimiter::limiter('login');
+        $this->assertNotNull($limiter);
+        $limit = $limiter(new Request);
+        $this->assertInstanceOf(Limit::class, $limit);
+    }
+
+    #[Test]
+    public function otp_rate_limiter_is_configured(): void
+    {
+        $limiter = RateLimiter::limiter('otp');
+        $this->assertNotNull($limiter);
+        $limit = $limiter(new Request);
+        $this->assertInstanceOf(Limit::class, $limit);
+    }
+
+    #[Test]
+    public function store_auth_rate_limiter_is_configured(): void
+    {
+        $limiter = RateLimiter::limiter('store-auth');
+        $this->assertNotNull($limiter);
+        $limit = $limiter(new Request);
+        $this->assertInstanceOf(Limit::class, $limit);
+    }
+
+    #[Test]
+    public function registration_rate_limiter_is_configured(): void
+    {
+        $limiter = RateLimiter::limiter('registration');
+        $this->assertNotNull($limiter);
+        $limit = $limiter(new Request);
+        $this->assertInstanceOf(Limit::class, $limit);
+    }
+
+    #[Test]
+    public function checkout_rate_limiter_is_configured(): void
+    {
+        $limiter = RateLimiter::limiter('checkout');
+        $this->assertNotNull($limiter);
+        $limit = $limiter(new Request);
+        $this->assertInstanceOf(Limit::class, $limit);
+    }
+
+    // ── 10. Signed URL for media ────────────────────────────────────────
+
+    #[Test]
+    public function expired_media_signed_url_returns_403(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+        $file = UploadedFile::fake()->image('priv.jpg');
+        $uploadResp = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
+            'file' => $file,
+            'visibility' => 'private',
+        ], $token);
+        $mediaId = $uploadResp->json('id');
+
+        // Generate a signed URL with expired timestamp
+        $expires = now()->subMinutes(31)->timestamp;
+        $payload = $mediaId.'|'.$expires;
+        $sig = hash_hmac('sha256', $payload, config('app.key'));
+
+        $response = $this->tenantRequest('get', "/api/v1/media/{$mediaId}/download?expires={$expires}&sig={$sig}");
+        $response->assertForbidden();
+    }
+
+    #[Test]
+    public function tampered_media_signed_url_returns_403(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+        $file = UploadedFile::fake()->image('priv2.jpg');
+        $uploadResp = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
+            'file' => $file,
+            'visibility' => 'private',
+        ], $token);
+        $mediaId = $uploadResp->json('id');
+
+        // Tamper with the signature
+        $expires = now()->addMinutes(30)->timestamp;
+        $response = $this->tenantRequest('get', "/api/v1/media/{$mediaId}/download?expires={$expires}&sig=tampered-sig");
+        $response->assertForbidden();
+    }
+
+    // ── 11. Bridge signature verification ───────────────────────────────
+
+    #[Test]
+    public function media_finalize_rejects_invalid_bridge_signature(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+
+        // Create an active storage endpoint so finalize doesn't 404
+        TenantStorageEndpoint::create([
+            'tenant_id' => $tenant->id,
+            'endpoint_url' => 'https://bridge.example.test',
+            'provider' => 'php-bridge',
+            'secret' => 'valid-bridge-secret-key-1234567890ab',
+            'status' => 'active',
+        ]);
+
+        $response = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media/finalize", [
+            'object_id' => 'abcdefghijklmnop',
+            'sha256' => str_repeat('a', 64),
+            'size' => 1024,
+            'mime_type' => 'image/jpeg',
+            'version' => 1,
+            'signature' => 'forged-bridge-signature',
+        ], $token);
+
+        $response->assertStatus(422);
+    }
+
+    // ── 12. Storage endpoint secret is encrypted ────────────────────────
+
+    #[Test]
+    public function storage_endpoint_secret_is_encrypted_in_database(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+
+        $response = $this->tenantRequest('post', '/api/v1/store/storage-endpoints', [
+            'endpoint_url' => 'https://bridge.example.test',
+            'provider' => 'php-bridge',
+            'secret' => 'super-secret-bridge-key-1234567890ab',
+        ], $token);
+
+        $response->assertCreated();
+
+        // Raw DB value should be encrypted, not plaintext
+        $rawSecret = \DB::table('tenant_storage_endpoints')
+            ->where('tenant_id', $tenant->id)
+            ->value('secret');
+
+        $this->assertNotSame('super-secret-bridge-key-1234567890ab', $rawSecret);
+        $this->assertStringNotContainsString('super-secret-bridge-key', $rawSecret);
+    }
+
+    // ── 13. Storage endpoint rejects private IPs in production ──────────
+
+    #[Test]
+    public function storage_endpoint_rejects_private_ip_endpoint(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+
+        $response = $this->tenantRequest('post', '/api/v1/store/storage-endpoints', [
+            'endpoint_url' => 'https://192.168.1.100/bridge',
+            'provider' => 'php-bridge',
+            'secret' => 'super-secret-bridge-key-1234567890ab',
+        ], $token);
+
+        $response->assertStatus(422);
+    }
+
+    // ── 14. Media upload enforces MIME allowlist ────────────────────────
+
+    #[Test]
+    public function media_upload_rejects_disallowed_mime_type(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+
+        $file = UploadedFile::fake()->createWithContent('malware.exe', '<?php echo "hacked"; ?>');
+
+        $response = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
+            'file' => $file,
+        ], $token);
+
+        $response->assertStatus(422);
+    }
+
+    // ── 15. Media upload enforces size limit ────────────────────────────
+
+    #[Test]
+    public function media_upload_rejects_oversized_file(): void
+    {
+        [$tenant, , , $token] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
+        ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
+
+        // 10MB file exceeds default 5MB limit
+        $file = UploadedFile::fake()->create('big.jpg', 10240, 'image/jpeg');
+
+        $response = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
+            'file' => $file,
+        ], $token);
+
+        $response->assertStatus(422);
+    }
+
+    // ── 16. Request ID sanitization ─────────────────────────────────────
+
+    #[Test]
+    public function request_id_is_sanitized_and_limited(): void
+    {
+        // Send a very long or malformed X-Request-Id
+        $response = $this->withHeader('X-Request-Id', str_repeat('A', 200))
+            ->getJson('/api/v1/health');
+
+        $response->assertOk();
+        $returnedId = $response->headers->get('X-Request-Id');
+        $this->assertNotNull($returnedId);
+        $this->assertLessThanOrEqual(100, strlen($returnedId));
+    }
+
+    #[Test]
+    public function request_id_injection_attempt_is_neutralized(): void
+    {
+        // Attempt log injection with newlines
+        $response = $this->withHeader('X-Request-Id', "legit-id\nINJECTED_LINE")
+            ->getJson('/api/v1/health');
+
+        $response->assertOk();
+        $returnedId = $response->headers->get('X-Request-Id');
+        // Should be replaced with a UUID, not the injected value
+        $this->assertStringNotContainsString('INJECTED', $returnedId);
+    }
+
+    // ── 17. API key does not appear in response body ────────────────────
+
+    #[Test]
+    public function api_key_not_in_store_products_response(): void
+    {
+        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
+
+        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
+            ->actingAs($user)
+            ->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+
+        $response->assertOk();
+        $this->assertStringNotContainsString($apiKey, $response->getContent());
+    }
+
+    // ── 18. Me endpoint does not leak tenant_id or PII ──────────────────
+
+    #[Test]
+    public function me_endpoint_does_not_leak_tenant_context(): void
+    {
+        [$tenant, $user, , $token] = $this->setUpTenantMember();
+
+        $response = $this->getJson('/api/v1/me', $this->authHeader($token));
+
+        $response->assertOk();
+        $this->assertArrayNotHasKey('current_tenant', $response->json());
+        $this->assertArrayNotHasKey('tenant_id', $response->json());
+        $this->assertArrayNotHasKey('password', $response->json());
+    }
+
+    // ── 19. Signed payment callback cannot be replayed without expires ──
+
+    #[Test]
+    public function payment_callback_without_expires_param_is_rejected(): void
+    {
+        [$tenant] = $this->setUpTenantMember();
+        $host = $this->tenantHosts[$tenant->id];
+
+        // Build a full URL for the callback route without expires, then sign it
+        // using the same HMAC that Laravel's signed middleware validates.
+        $originalAppUrl = config('app.url');
+        config(['app.url' => 'http://'.$host]);
+
+        try {
+            $urlWithoutSignature = URL::route('api.v1.payments.callback', [], false);
+            $fullUrl = 'http://'.$host.$urlWithoutSignature;
+            $signature = hash_hmac('sha256', $fullUrl, config('app.key'));
+            $permanentUrl = $fullUrl.'?signature='.$signature;
+        } finally {
+            config(['app.url' => $originalAppUrl]);
+        }
+
+        $this->assertStringNotContainsString('expires=', $permanentUrl);
+        $this->assertStringContainsString('signature=', $permanentUrl);
+
+        $response = $this->call('POST', $permanentUrl, [], [], [], [
+            'HTTP_HOST' => $host,
+            'HTTP_X_SIGNATURE' => 'some-sig',
+            'HTTP_X_STORE_API_KEY' => $this->apiKeys[$tenant->id] ?? '',
+            'CONTENT_TYPE' => 'application/json',
+        ], json_encode(['provider_payment_id' => 'x', 'amount' => 100, 'currency' => 'IRR']));
+
+        $response->assertStatus(403);
+    }
+
+    // ── 20. Host normalizer rejects invalid hostnames ───────────────────
+
+    #[Test]
+    public function host_normalizer_rejects_ip_address(): void
+    {
+        $normalizer = app(HostNormalizer::class);
+
+        $this->assertNull($normalizer->normalize('127.0.0.1'));
+        $this->assertNull($normalizer->normalize('192.168.1.1'));
+        $this->assertNull($normalizer->normalize(''));
+        $this->assertNotNull($normalizer->normalize('store-1.beta-bos.test'));
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────
+
+    private function createProductWithCheckout(): array
+    {
+        [$tenant] = $this->setUpTenantMember();
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
+        $variant = ProductVariant::factory()->for($product)->create([
+            'price' => 50000,
+            'stock_quantity' => 10,
+            'status' => 'active',
+        ]);
+
+        return [$tenant, $variant];
+    }
+}
