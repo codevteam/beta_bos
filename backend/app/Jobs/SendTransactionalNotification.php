@@ -12,7 +12,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class SendTransactionalNotification implements ShouldQueue
@@ -54,7 +54,12 @@ class SendTransactionalNotification implements ShouldQueue
         } catch (Throwable $e) {
             $notification->update([
                 'status' => NotificationStatus::Failed,
-                'last_error' => Str::limit($e->getMessage(), 500),
+                'last_error' => $e::class,
+            ]);
+
+            Log::channel('api')->warning('notification.delivery_failed', [
+                'notification_id' => $notification->id,
+                'exception' => $e::class,
             ]);
 
             // Let the queue retry the job up to $tries with $backoff.

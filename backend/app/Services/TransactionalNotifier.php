@@ -47,7 +47,7 @@ class TransactionalNotifier
         } catch (Throwable $e) {
             Log::warning('notification.dispatch_failed', [
                 'notification_id' => $notification->id,
-                'reason' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
         }
     }

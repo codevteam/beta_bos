@@ -36,6 +36,8 @@
 
 set -euo pipefail
 
+trap 'printf "[restore-postgres] status=failed\n" >&2' ERR
+
 if [ -z "${BACKUP_FILE:-}" ]; then
   echo "[restore-postgres] ERROR: BACKUP_FILE environment variable is required"
   exit 1

@@ -54,6 +54,53 @@
 | backup/restore package | آماده | `scripts/backup-*` و `scripts/restore-*` + `docs/v1/11-restore-drill-runbook.md` |
 | restore drill | سبز در محیط drill ایزوله | restore هر سه جزء موفق؛ RPO/RTO در `11-restore-drill-runbook.md` ثبت شده |
 
+## اجرای T-519 — monitoring و incident readiness
+
+پیاده‌سازی repository-owned برای T-519 کامل است:
+
+- `/api/v1/health` اتصال database و cache را بررسی می‌کند. در failure، فقط
+  `degraded` و وضعیت هر check را برمی‌گرداند و HTTP 503 می‌دهد.
+- `php artisan monitoring:check` هر دقیقه از scheduler اجرا می‌شود. این فرمان
+  health، failed jobs، queue backlog، paymentهای pending قدیمی، notificationهای
+  failed و freshness backupهای PostgreSQL، Redis و media را بررسی می‌کند.
+- فرمان فقط status و نام check را چاپ می‌کند. payload job، exception message،
+  credential، secret و مسیر backup را چاپ نمی‌کند. failure با exit code 1 و
+  `monitoring.alert` در log ثبت می‌شود.
+- رخداد `queue.job_failed`، شکست نهایی callback پرداخت و شکست notification با
+  class exception و شناسهٔ محدود یا fingerprint ثبت می‌شوند. request ID ورودی
+  نیز به شناسهٔ printable با طول محدود تبدیل می‌شود.
+- backup scriptها در failure status امن ثبت می‌کنند. Redis password به‌صورت
+  argument به process داده نمی‌شود و از `REDISCLI_AUTH` استفاده می‌شود.
+
+متغیرهای کنترل پایش:
+
+```text
+MONITORING_QUEUE_BACKLOG_THRESHOLD=100
+MONITORING_STALE_PAYMENT_MINUTES=15
+MONITORING_POSTGRES_BACKUP_MAX_AGE_HOURS=26
+MONITORING_REDIS_BACKUP_MAX_AGE_HOURS=192
+MONITORING_MEDIA_BACKUP_MAX_AGE_HOURS=192
+MONITORING_BACKUP_POSTGRES_DIR=/backups/postgres
+MONITORING_BACKUP_REDIS_DIR=/backups/redis
+MONITORING_BACKUP_MEDIA_DIR=/backups/media
+```
+
+در production، سه مسیر backup باید به storage جدا، encrypted و offline متصل
+باشند. نبود provider بیرونی APM/alert، Redis محلی یا target عملیاتی restore
+این proof repository را باطل نمی‌کند؛ این موارد prerequisite عملیاتی هستند.
+
+### proof T-519 در ۲۰۲۶-۰۸-۱۹
+
+- focused `MonitoringReadinessTest` و request-id: ۹ تست، ۳۲ assertion، سبز.
+- suite کامل backend: ۴۰۲ تست، ۲۰۳۷ assertion، سبز.
+- Pint: `{"tool":"pint","result":"passed"}`.
+- build چهار app با `npm run build --workspaces --if-present`: platform-admin،
+  site، store-admin و storefront همگی با Vite موفق شدند.
+- syntax check هر شش script backup/restore با `bash -n` موفق شد.
+- اجرای واقعی `monitoring:check` بدون Redis محلی، JSON امن با status `failed` و
+  exit code 1 داد؛ این failure واقعی و قابل alert است و stack trace یا secret
+  در خروجی command نیامد.
+
 ### blocker
 
 محیط drill ایزوله برای PostgreSQL، Redis و media آماده و اجرا شده است. بستهٔ

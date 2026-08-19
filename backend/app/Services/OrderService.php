@@ -137,7 +137,7 @@ class OrderService
             } catch (Throwable $e) {
                 Log::warning('Order expiry failed.', [
                     'order_id' => $order->id,
-                    'reason' => $e->getMessage(),
+                    'exception' => $e::class,
                 ]);
             } finally {
                 $context->clear();

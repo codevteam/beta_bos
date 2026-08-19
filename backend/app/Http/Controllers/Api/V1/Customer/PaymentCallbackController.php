@@ -9,6 +9,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
 use JsonException;
 
 class PaymentCallbackController extends Controller
@@ -107,6 +108,12 @@ class PaymentCallbackController extends Controller
 
     private function error(string $code, string $message, int $status, array $params, ?string $requestId): JsonResponse
     {
+        Log::channel('api')->warning('payment.callback_rejected', [
+            'request_id' => $requestId,
+            'reason_code' => $code,
+            'status' => $status,
+        ]);
+
         return response()->json([
             'code' => $code,
             'message' => $message,

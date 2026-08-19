@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\MonitoringCheckCommand;
 use App\Console\Commands\TestCommand;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthenticateApiKey;
@@ -35,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         TestCommand::class,
+        MonitoringCheckCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([

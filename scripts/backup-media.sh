@@ -22,6 +22,8 @@
 
 set -euo pipefail
 
+trap 'printf "[backup-media] status=failed\n" >&2' ERR
+
 MEDIA_SOURCE_DIR="${MEDIA_SOURCE_DIR:-./backend/storage}"
 BACKUP_DIR="${BACKUP_DIR:-./backups/media}"
 BACKUP_PREFIX="${BACKUP_PREFIX:-beta_bos_media}"

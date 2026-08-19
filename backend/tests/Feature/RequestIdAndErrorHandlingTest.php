@@ -30,6 +30,16 @@ class RequestIdAndErrorHandlingTest extends TestCase
             ->assertHeader('X-Request-Id', $clientId);
     }
 
+    public function test_unbounded_client_request_id_is_replaced(): void
+    {
+        $response = $this->withHeader('X-Request-Id', str_repeat('a', 101))
+            ->getJson('/api/v1/health')
+            ->assertOk()
+            ->assertHeader('X-Request-Id');
+
+        $this->assertNotSame(str_repeat('a', 101), $response->headers->get('X-Request-Id'));
+    }
+
     public function test_api_exception_returns_json_with_request_id(): void
     {
         [$tenant, , , $token] = $this->setUpTenantMember();

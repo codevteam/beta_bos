@@ -21,7 +21,7 @@ class LogHttpRequests
                 'request_id' => $requestId,
                 'method' => $request->method(),
                 'path' => $request->path(),
-                'error' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
 
             throw $e;

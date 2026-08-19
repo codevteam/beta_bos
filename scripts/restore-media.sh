@@ -32,6 +32,8 @@
 
 set -euo pipefail
 
+trap 'printf "[restore-media] status=failed\n" >&2' ERR
+
 if [ -z "${BACKUP_FILE:-}" ]; then
   echo "[restore-media] ERROR: BACKUP_FILE environment variable is required"
   exit 1

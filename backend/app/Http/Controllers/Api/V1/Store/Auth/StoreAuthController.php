@@ -150,7 +150,6 @@ class StoreAuthController extends Controller
         Log::info('Store api_key generated', [
             'tenant_id' => $tenant->id,
             'user_id' => $user->id,
-            'key_prefix' => $keyPrefix,
         ]);
 
         return response()->json([
@@ -212,7 +211,6 @@ class StoreAuthController extends Controller
         Log::info('Store api_key recovered', [
             'tenant_id' => $tenantId,
             'user_id' => $user->id,
-            'key_prefix' => $keyPrefix,
         ]);
 
         return response()->json([
@@ -266,8 +264,6 @@ class StoreAuthController extends Controller
 
         Log::info('Store api_key rotated', [
             'tenant_id' => $tenantId,
-            'previous_key_prefix' => $currentApiKey->key_prefix,
-            'new_key_prefix' => $keyPrefix,
         ]);
 
         return response()->json([

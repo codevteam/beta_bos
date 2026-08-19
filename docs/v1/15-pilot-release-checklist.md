@@ -94,6 +94,14 @@
 5. **Monitoring**: APM و alerting سیستم
 6. **Backup storage**: Storage offline برای backups
 
+## T-519 repository proof
+
+- [x] `/api/v1/health` dependency checks و HTTP 503 در failure
+- [x] `monitoring:check` برای health، queue، payment، notification و backup freshness
+- [x] queue failure و payment callback failure با log امن ثبت می‌شوند
+- [x] backup script failure با exit code و status امن قابل مشاهده است
+- [ ] اتصال APM، alert channel و target عملیاتی restore — prerequisite بیرونی
+
 ## امضا
 
 | نقش | نام | تاریخ | امضا |

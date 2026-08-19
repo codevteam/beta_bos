@@ -26,6 +26,8 @@
 
 set -euo pipefail
 
+trap 'printf "[backup-postgres] status=failed\n" >&2' ERR
+
 PGHOST="${PGHOST:-127.0.0.1}"
 PGPORT="${PGPORT:-5432}"
 PGUSER="${PGUSER:-beta_bos}"

@@ -26,7 +26,7 @@
 - T-516 pilot QA: DONE با proof.
 - T-517 production plan: DONE با proof.
 - T-518 deployment pipeline: **DONE** با proof repository-owned.
-- تسک فعال: T-519.
+- تسک فعال: T-520.
 - قابلیت جدید commerce ممنوع است.
 
 ## فهرست تسک‌های اجرایی
@@ -254,7 +254,7 @@
 این بخش تاریخی است و توسط **مرجع نهایی وضعیت و کار جاری** جایگزین شده است.
 
 Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-T-516 DONE با proof. T-517 DONE با proof. T-518 DONE با proof repository pipeline. تسک فعال: T-519.
+T-516 DONE با proof. T-517 DONE با proof. T-518 DONE با proof repository pipeline. T-519 DONE با proof repository monitoring. تسک فعال: T-520.
 
 قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
 به فهرست نهایی تسک‌ها اضافه شود.
@@ -318,7 +318,7 @@ blocker یا کار بعدی:
 | T-516 | DONE | End-to-end pilot QA: 397 تست (2022 assertion) سبز، 8 E2E pilot (467 assertion) سبز، build چهار app، 0 secret در bundle |
 | T-517 | DONE | Production environment plan: 17-production-environment-plan.md ایجاد شد، Pint سبز، plan کامل با proof |
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
-| T-519 | NEXT | Monitoring and incident readiness: alert، log، queue failure، payment callback و backup failure |
+| T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup failure؛ proof: ۴۰۲ تست/۲۰۳۷ assertion، Pint، build چهار app و syntax شش script |
 | T-520 | NEXT | UX polish برای site، store-admin و storefront قبل از پایلوت |
 | T-521 | NEXT | Security review نهایی برای auth، CORS، CSP، rate limit، session، API key و media bridge |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
@@ -441,7 +441,7 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-519 است: Monitoring and incident readiness.
+تسک فعلی T-520 است: UX polish برای site، store-admin و storefront.
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.

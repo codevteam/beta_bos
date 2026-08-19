@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use JsonException;
 use Throwable;
@@ -54,6 +55,10 @@ class ProcessPaymentCallback implements ShouldQueue
     {
         // Payment remains pending and order remains pending_payment.
         // No additional side effects.
+        Log::channel('api')->critical('payment.callback_failed', [
+            'callback_key' => hash('sha256', $this->payload),
+            'exception' => $e::class,
+        ]);
     }
 
     /**

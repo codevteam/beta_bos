@@ -24,6 +24,8 @@
 
 set -euo pipefail
 
+trap 'printf "[backup-redis] status=failed\n" >&2' ERR
+
 REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
 REDIS_PORT="${REDIS_PORT:-6379}"
 REDIS_PASSWORD="${REDIS_PASSWORD:-}"
@@ -32,7 +34,7 @@ BACKUP_PREFIX="${BACKUP_PREFIX:-beta_bos_redis}"
 
 REDIS_CLI_ARGS=(-h "${REDIS_HOST}" -p "${REDIS_PORT}")
 if [ -n "${REDIS_PASSWORD}" ]; then
-  REDIS_CLI_ARGS+=(-a "${REDIS_PASSWORD}")
+  export REDISCLI_AUTH="${REDIS_PASSWORD}"
 fi
 
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"

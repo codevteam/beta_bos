@@ -82,6 +82,14 @@ scheduler → API backend
 | `MAIL_MAILER` | `<from-secret-store>` | platform ops | ارسال ایمیل |
 | `MEDIA_BRIDGE_SECRET` | `<from-secret-store>` | platform ops | secret ارتباط با bridge |
 | `GATEWAY_KEY` | `<from-secret-store>` | platform ops | امضای callback پرداخت |
+| `MONITORING_QUEUE_BACKLOG_THRESHOLD` | `100` | platform ops | آستانهٔ backlog صف |
+| `MONITORING_STALE_PAYMENT_MINUTES` | `15` | platform ops | سن payment pending برای alarm |
+| `MONITORING_POSTGRES_BACKUP_MAX_AGE_HOURS` | `26` | platform ops | حداکثر عمر backup روزانه |
+| `MONITORING_REDIS_BACKUP_MAX_AGE_HOURS` | `192` | platform ops | حداکثر عمر backup Redis |
+| `MONITORING_MEDIA_BACKUP_MAX_AGE_HOURS` | `192` | platform ops | حداکثر عمر backup هفتگی media |
+| `MONITORING_BACKUP_POSTGRES_DIR` | `/backups/postgres` | platform ops | مسیر mount شدهٔ backup |
+| `MONITORING_BACKUP_REDIS_DIR` | `/backups/redis` | platform ops | مسیر mount شدهٔ backup |
+| `MONITORING_BACKUP_MEDIA_DIR` | `/backups/media` | platform ops | مسیر mount شدهٔ backup |
 
 ### Storage Bridge
 
@@ -232,6 +240,18 @@ direct access به پورت backend، PostgreSQL و Redis از بیرون مجا
 - escalation path مشخص باشد (از ops به team lead).
 - هر alarm باید قابل ردیابی باشد.
 
+### اجرای repository پایش
+
+- scheduler فرمان `php artisan monitoring:check` را هر دقیقه اجرا می‌کند.
+- health failure، failed job، backlog بالاتر از threshold، payment pending قدیمی،
+  notification failed و backup missing/stale باعث exit code 1 می‌شوند.
+- `queue.job_failed`، `payment.callback_failed` و `notification.delivery_failed`
+  فقط metadata امن ثبت می‌کنند. payload، exception message، credential و
+  storage path وارد log یا خروجی پایش نمی‌شود.
+- external log aggregation باید `monitoring.alert`، `health.check_failed` و
+  `backup-*: status=failed` را به channel alert وصل کند. اتصال APM، channel و
+  target عملیاتی هنوز مسئولیت platform ops است.
+
 ## ۹. backup و restore
 
 ### backup
@@ -297,7 +317,7 @@ direct access به پورت backend، PostgreSQL و Redis از بیرون مجا
 | ۲ | DNS records و wildcard | blocker | قبل از انتشار لازم است |
 | ۳ | Secret store ( Vault یا مشابه) | blocker | قبل از انتشار لازم است |
 | ۴ | Production restore drill روی target عملیاتی | blocker | T-523 |
-| ۵ | Monitoring و alerting سیستم | high | T-519 |
+| ۵ | Monitoring و alerting سیستم | operational prerequisite | پایش repository در T-519 آماده است؛ اتصال APM و alert channel بیرونی باقی است |
 | ۶ | Deployment adapter خارجی | operational prerequisite | T-518 repository pipeline انجام شد؛ تنظیم target و secret store بیرونی لازم است |
 | ۷ | Security review نهایی | high | T-521 |
 | ۸ | Backup storage offline و encrypted | high | قبل از انتشار لازم است |

@@ -36,6 +36,8 @@
 
 set -euo pipefail
 
+trap 'printf "[restore-redis] status=failed\n" >&2' ERR
+
 if [ -z "${BACKUP_FILE:-}" ]; then
   echo "[restore-redis] ERROR: BACKUP_FILE environment variable is required"
   exit 1
@@ -60,7 +62,7 @@ REDIS_DIR="${REDIS_DIR:-/data}"
 
 REDIS_CLI_ARGS=(-h "${REDIS_HOST}" -p "${REDIS_PORT}")
 if [ -n "${REDIS_PASSWORD}" ]; then
-  REDIS_CLI_ARGS+=(-a "${REDIS_PASSWORD}")
+  export REDISCLI_AUTH="${REDIS_PASSWORD}"
 fi
 
 echo "[restore-redis] source=${BACKUP_FILE}"
