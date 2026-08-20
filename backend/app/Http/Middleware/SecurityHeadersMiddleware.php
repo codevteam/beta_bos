@@ -8,6 +8,22 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeadersMiddleware
 {
+    /**
+     * CSP directives that must always be present regardless of env overrides.
+     * These prevent structural weakening of the policy.
+     */
+    private const REQUIRED_DIRECTIVES = [
+        'default-src',
+        'frame-ancestors',
+    ];
+
+    /**
+     * Patterns that must never appear in any CSP directive value.
+     */
+    private const FORBIDDEN_PATTERNS = [
+        "'unsafe-eval'",
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -19,8 +35,6 @@ class SecurityHeadersMiddleware
         $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
 
         if ($request->isSecure()) {
-            // Only includeSubDomains when explicitly enabled; not all subdomains
-            // may serve HTTPS behind the same termination point.
             $hsts = 'max-age=31536000';
             if (config('security.hsts_include_subdomains', false)) {
                 $hsts .= '; includeSubDomains';
@@ -29,49 +43,112 @@ class SecurityHeadersMiddleware
         }
 
         // ── CSP ───────────────────────────────────────────────────────────
-        // unsafe-eval is NOT required: Vue 3 production builds pre-compile
-        // templates via Vite; no eval() or new Function() exists in any app.
-        //
-        // CSP_HEADER env overrides the entire CSP string so that the API and
-        // SPA responses share an identical policy.  When unset, the directive
-        // map is built from individual config values.
-        $envCsp = trim((string) env('CSP_HEADER', ''));
+        // The CSP is built structurally from env-driven origins.  A full
+        // CSP_HEADER override is NOT supported because it could remove
+        // default-src, frame-ancestors or introduce unsafe-eval.
+        $csp = $this->buildCspDirectives();
 
-        if ($envCsp !== '') {
-            $cspDirectives = $envCsp;
-        } else {
-            $connectSrc = $this->buildConnectSrc();
-
-            $csp = [
-                'default-src' => "'self'",
-                'script-src' => "'self' 'unsafe-inline'",
-                'style-src' => "'self' 'unsafe-inline'",
-                'img-src' => "'self' data: https:",
-                'font-src' => "'self' data:",
-                'connect-src' => $connectSrc,
-                'frame-ancestors' => "'none'",
-            ];
-
-            $cspDirectives = collect($csp)->map(fn ($value, $key) => $key.' '.$value)->implode('; ');
-        }
-
-        $response->headers->set('Content-Security-Policy', $cspDirectives);
+        $response->headers->set('Content-Security-Policy', $csp);
 
         return $response;
     }
 
     /**
-     * Build the CSP connect-src directive value.
+     * Build the CSP header string from individual directives.
      *
-     * In production, origins come from the CSP_CONNECT_SRC env var.
+     * Origins for connect-src, style-src and font-src are read from
+     * environment variables so the policy stays environment-driven
+     * without allowing structural overrides.
+     */
+    private function buildCspDirectives(): string
+    {
+        $csp = [
+            'default-src' => "'self'",
+            'script-src' => "'self' 'unsafe-inline'",
+            'style-src' => $this->buildStyleSrc(),
+            'img-src' => "'self' data: https:",
+            'font-src' => $this->buildFontSrc(),
+            'connect-src' => $this->buildConnectSrc(),
+            'frame-ancestors' => "'none'",
+        ];
+
+        $directives = collect($csp)
+            ->map(fn ($value, $key) => $key.' '.$value)
+            ->implode('; ');
+
+        // Safety: reject forbidden patterns.
+        foreach (self::FORBIDDEN_PATTERNS as $pattern) {
+            if (str_contains($directives, $pattern)) {
+                abort(500, "CSP contains forbidden pattern: {$pattern}");
+            }
+        }
+
+        // Safety: ensure required directives are present.
+        foreach (self::REQUIRED_DIRECTIVES as $directive) {
+            if (! str_contains($directives, $directive.' ')) {
+                abort(500, "CSP missing required directive: {$directive}");
+            }
+        }
+
+        return $directives;
+    }
+
+    /**
+     * Build style-src directive value.
+     *
+     * CSP_STYLE_SRC env: comma-separated origins to append.
+     */
+    private function buildStyleSrc(): string
+    {
+        $parts = ["'self'", "'unsafe-inline'"];
+
+        $envOrigins = trim((string) env('CSP_STYLE_SRC', ''));
+        if ($envOrigins !== '') {
+            foreach (explode(',', $envOrigins) as $origin) {
+                $origin = trim($origin);
+                if ($origin !== '' && ! in_array($origin, $parts, true)) {
+                    $parts[] = $origin;
+                }
+            }
+        }
+
+        return implode(' ', $parts);
+    }
+
+    /**
+     * Build font-src directive value.
+     *
+     * CSP_FONT_SRC env: comma-separated origins to append.
+     */
+    private function buildFontSrc(): string
+    {
+        $parts = ["'self'", 'data:'];
+
+        $envOrigins = trim((string) env('CSP_FONT_SRC', ''));
+        if ($envOrigins !== '') {
+            foreach (explode(',', $envOrigins) as $origin) {
+                $origin = trim($origin);
+                if ($origin !== '' && ! in_array($origin, $parts, true)) {
+                    $parts[] = $origin;
+                }
+            }
+        }
+
+        return implode(' ', $parts);
+    }
+
+    /**
+     * Build connect-src directive value.
+     *
+     * CSP_CONNECT_SRC env: comma-separated origins to append.
      * In local/testing, development origins are appended automatically.
      */
     private function buildConnectSrc(): string
     {
         $parts = ["'self'"];
 
-        // Environment-driven production origins.
-        $envOrigins = trim((string) config('security.csp_connect_src', ''));
+        // Environment-driven origins (read from config so tests can override).
+        $envOrigins = trim((string) config('security.csp_connect_src', env('CSP_CONNECT_SRC', '')));
         if ($envOrigins !== '') {
             foreach (explode(',', $envOrigins) as $origin) {
                 $origin = trim($origin);

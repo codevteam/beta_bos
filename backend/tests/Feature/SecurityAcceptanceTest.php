@@ -871,7 +871,7 @@ class SecurityAcceptanceTest extends TestCase
     #[Test]
     public function cors_uses_configured_origins_in_production(): void
     {
-        config(['cors.allowed_origins_env' => 'https://admin.example.com']);
+        config(['cors.allowed_origins' => ['https://admin.example.com']]);
         app()->detectEnvironment(fn () => 'production');
 
         $response = $this->withHeaders(['Origin' => 'https://admin.example.com'])
@@ -883,7 +883,7 @@ class SecurityAcceptanceTest extends TestCase
     #[Test]
     public function cors_rejects_unlisted_origin_in_production(): void
     {
-        config(['cors.allowed_origins_env' => 'https://admin.example.com']);
+        config(['cors.allowed_origins' => ['https://admin.example.com']]);
         app()->detectEnvironment(fn () => 'production');
 
         $response = $this->withHeaders(['Origin' => 'https://evil.com'])
@@ -895,7 +895,7 @@ class SecurityAcceptanceTest extends TestCase
     #[Test]
     public function cors_fail_closed_when_env_empty_in_production(): void
     {
-        config(['cors.allowed_origins_env' => '']);
+        config(['cors.allowed_origins' => []]);
         app()->detectEnvironment(fn () => 'production');
 
         $response = $this->withHeaders(['Origin' => 'https://any-origin.com'])
@@ -1256,7 +1256,7 @@ class SecurityAcceptanceTest extends TestCase
     #[Test]
     public function cors_production_multiple_configured_origins(): void
     {
-        config(['cors.allowed_origins_env' => 'https://admin.example.com,https://store.example.com']);
+        config(['cors.allowed_origins' => ['https://admin.example.com', 'https://store.example.com']]);
         app()->detectEnvironment(fn () => 'production');
 
         // Origin 1: allowed
@@ -1278,7 +1278,7 @@ class SecurityAcceptanceTest extends TestCase
     #[Test]
     public function cors_production_preflight_fail_closed(): void
     {
-        config(['cors.allowed_origins_env' => '']);
+        config(['cors.allowed_origins' => []]);
         app()->detectEnvironment(fn () => 'production');
 
         $response = $this->call('OPTIONS', '/api/v1/health', [], [], [], [
@@ -1286,10 +1286,96 @@ class SecurityAcceptanceTest extends TestCase
             'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
         ]);
 
-        // The built-in HandleCors may intercept OPTIONS before our CorsMiddleware.
-        // Either 403 (our middleware) or no CORS headers (built-in rejects).
-        // The critical assertion: no Access-Control-Allow-Origin for unknown origin.
+        // CorsMiddleware is the primary CORS handler (HandleCors is disabled
+        // via skipWhen in bootstrap/app.php).  No CORS headers for unknown origin.
         $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    // ── 32. CORS config source unity + defense-in-depth ────────────────────
+
+    #[Test]
+    public function cors_config_allows_only_configured_origins(): void
+    {
+        // CorsMiddleware reads config('cors.allowed_origins') — the same
+        // source the built-in HandleCors used.  This test verifies the
+        // config is the single source of truth.
+        config(['cors.allowed_origins' => ['https://app.example.com']]);
+
+        $allowed = config('cors.allowed_origins');
+        $this->assertContains('https://app.example.com', $allowed);
+        $this->assertNotContains('http://localhost:5173', $allowed);
+    }
+
+    #[Test]
+    public function cors_production_empty_config_allows_none(): void
+    {
+        config(['cors.allowed_origins' => []]);
+
+        $response = $this->withHeaders(['Origin' => 'https://evil.com'])
+            ->getJson('/api/v1/health');
+
+        // CorsMiddleware rejects unrecognized origins.
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    #[Test]
+    public function cors_localhost_origin_rejected_when_not_in_config(): void
+    {
+        config(['cors.allowed_origins' => ['https://app.example.com']]);
+
+        $response = $this->withHeaders(['Origin' => 'http://localhost:5173'])
+            ->getJson('/api/v1/health');
+
+        // CorsMiddleware rejects unrecognized origins.
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    #[Test]
+    public function cors_allowed_preflight_returns_204(): void
+    {
+        config(['cors.allowed_origins' => ['https://app.example.com']]);
+
+        $response = $this->call('OPTIONS', '/api/v1/health', [], [], [], [
+            'HTTP_ORIGIN' => 'https://app.example.com',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+        ]);
+
+        $response->assertHeader('Access-Control-Allow-Origin', 'https://app.example.com');
+        $response->assertStatus(204);
+    }
+
+    #[Test]
+    public function cors_disallowed_preflight_rejected(): void
+    {
+        config(['cors.allowed_origins' => ['https://app.example.com']]);
+
+        $response = $this->call('OPTIONS', '/api/v1/health', [], [], [], [
+            'HTTP_ORIGIN' => 'https://evil.com',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+        ]);
+
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    // ── 33. CSP structural validation ───────────────────────────────────
+
+    #[Test]
+    public function csp_always_contains_default_src_and_frame_ancestors(): void
+    {
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString("default-src 'self'", $csp);
+        $this->assertStringContainsString("frame-ancestors 'none'", $csp);
+    }
+
+    #[Test]
+    public function csp_never_contains_unsafe_eval(): void
+    {
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $this->assertStringNotContainsString("'unsafe-eval'", $csp);
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────

@@ -19,6 +19,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
@@ -41,6 +42,13 @@ return Application::configure(basePath: dirname(__DIR__))
         MonitoringCheckCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
+        // CorsMiddleware is the primary CORS handler, registered in
+        // the global stack BEFORE HandleCors so it intercepts OPTIONS
+        // preflight and strips bad headers for disallowed origins.
+        // HandleCors remains active as defense-in-depth for actual requests.
+        // Both read from config('cors.allowed_origins').
+        $middleware->prepend(CorsMiddleware::class);
+
         $middleware->alias([
             'tenant.resolve' => ResolveTenantFromHost::class,
             'bootstrap.api.key' => BootstrapApiKey::class,
@@ -54,8 +62,6 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->appendToGroup('api', TrustProxies::class);
-        $middleware->appendToGroup('api', CorsMiddleware::class);
-        $middleware->appendToGroup('web', CorsMiddleware::class);
         $middleware->appendToGroup('api', GenerateRequestId::class);
         $middleware->appendToGroup('api', EnsureFrontendRequestsAreStateful::class);
         $middleware->appendToGroup('api', EncryptCookies::class);

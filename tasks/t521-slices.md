@@ -11,7 +11,7 @@
 | T-521-A | اجرای واقعی browser و Playwright | DONE (10/10 green) |
 | T-521-B | قرارداد request ID و log correlation | DONE در commit 61fcc06 |
 | T-521-C | rate-limit identity و 429 | DONE در commit 61fcc06 |
-| T-521-D | CSP/CORS و production config | DONE repository-owned؛ manual config باقی است |
+| T-521-D | CSP/CORS و production config | DONE env-driven production fail-closed |
 | T-521-E | media tenant isolation و signed URL | DONE در commit 61fcc06 |
 | T-521-F | جمع‌بندی نهایی و بستن T-521 | NEXT بعد از A |
 
@@ -108,12 +108,45 @@ cd backend && \
 Prompt هر slice باید کوتاه باشد و فقط همان slice را درخواست کند. از promptهای
 ترکیبی برای auth، media، CSP، frontend و deployment استفاده نشود.
 
-## Known gaps (resolved in T-521-A)
+## Known gaps (resolved in T-521-A + hardening)
 
 CSP and CORS gaps documented in T-521-A were fixed:
 1. connect-src now includes all SPA origins + API origin (environment-driven)
 2. style-src includes Google Fonts origin (https://fonts.googleapis.com)
 3. font-src includes Google Fonts static assets (https://fonts.gstatic.com)
-4. CorsMiddleware added to web group for Sanctum CSRF cookie endpoint
-5. config/cors.php allowed_origins expanded for built-in HandleCors
-6. CSP_HEADER env ensures API and SPA share identical CSP string
+4. CorsMiddleware runs in global middleware BEFORE HandleCors as primary handler
+5. HandleCors remains active as defense-in-depth (same config source)
+6. CSP built structurally from env-driven origins (no full-header override)
+7. SecurityHeadersMiddleware validates required directives (default-src, frame-ancestors)
+8. FORBIDDEN_PATTERNS blocks unsafe-eval in CSP
+
+## CSP/CORS Hardening (after T-521-A)
+
+**Goal**: Production CORS/CSP must be env-driven, fail-closed, and structurally validated.
+
+### Architecture
+
+- **CorsMiddleware** (global, before HandleCors): Primary CORS handler.
+  - Intercepts OPTIONS preflight before HandleCors
+  - Strips CORS headers for disallowed origins (defense-in-depth)
+  - Reads from `config('cors.allowed_origins')`
+- **HandleCors** (global, after CorsMiddleware): Defense-in-depth.
+  - Reads from same config source
+  - Skipped for OPTIONS (CorsMiddleware returns first)
+- **SecurityHeadersMiddleware** (api group): CSP built structurally.
+  - Required directives: `default-src`, `frame-ancestors`
+  - Forbidden patterns: `unsafe-eval`
+  - Origins from env: `CSP_CONNECT_SRC`, `CSP_STYLE_SRC`, `CSP_FONT_SRC`
+
+### Production behavior
+
+- `config/cors.php`: `allowed_origins` from `CORS_ALLOWED_ORIGINS` env
+- Empty env = empty array = fail closed (no CORS headers for any origin)
+- CSP: `connect-src` from `CSP_CONNECT_SRC` env; local/testing adds dev origins
+- SecurityHeadersMiddleware validates CSP structurally (no full-header override)
+
+### Focused tests (22 passed)
+
+- CORS: production allow/reject, OPTIONS preflight, multiple origins
+- CSP: production env-driven, fail-closed, no unsafe-eval, structural validation
+- Defense-in-depth: CorsMiddleware strips HandleCors headers for disallowed origins

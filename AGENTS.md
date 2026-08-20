@@ -296,7 +296,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 PARTIAL با proof (T-521-A: 10/10 real Playwright browser tests green, 22.2s; CSP/CORS fixes applied; T-521-F pending). T-522 NEXT. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 PARTIAL با proof (T-521-A: 10/10 Playwright browser tests green + 22 focused CORS/CSP security tests green; CSP/CORS hardened env-driven fail-closed; T-521-F pending). T-522 NEXT. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
