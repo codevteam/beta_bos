@@ -55,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->appendToGroup('api', TrustProxies::class);
         $middleware->appendToGroup('api', CorsMiddleware::class);
+        $middleware->appendToGroup('web', CorsMiddleware::class);
         $middleware->appendToGroup('api', GenerateRequestId::class);
         $middleware->appendToGroup('api', EnsureFrontendRequestsAreStateful::class);
         $middleware->appendToGroup('api', EncryptCookies::class);

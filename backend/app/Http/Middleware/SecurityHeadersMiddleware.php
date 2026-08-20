@@ -31,19 +31,29 @@ class SecurityHeadersMiddleware
         // ── CSP ───────────────────────────────────────────────────────────
         // unsafe-eval is NOT required: Vue 3 production builds pre-compile
         // templates via Vite; no eval() or new Function() exists in any app.
-        $connectSrc = $this->buildConnectSrc();
+        //
+        // CSP_HEADER env overrides the entire CSP string so that the API and
+        // SPA responses share an identical policy.  When unset, the directive
+        // map is built from individual config values.
+        $envCsp = trim((string) env('CSP_HEADER', ''));
 
-        $csp = [
-            'default-src' => "'self'",
-            'script-src' => "'self' 'unsafe-inline'",
-            'style-src' => "'self' 'unsafe-inline'",
-            'img-src' => "'self' data: https:",
-            'font-src' => "'self' data:",
-            'connect-src' => $connectSrc,
-            'frame-ancestors' => "'none'",
-        ];
+        if ($envCsp !== '') {
+            $cspDirectives = $envCsp;
+        } else {
+            $connectSrc = $this->buildConnectSrc();
 
-        $cspDirectives = collect($csp)->map(fn ($value, $key) => $key.' '.$value)->implode('; ');
+            $csp = [
+                'default-src' => "'self'",
+                'script-src' => "'self' 'unsafe-inline'",
+                'style-src' => "'self' 'unsafe-inline'",
+                'img-src' => "'self' data: https:",
+                'font-src' => "'self' data:",
+                'connect-src' => $connectSrc,
+                'frame-ancestors' => "'none'",
+            ];
+
+            $cspDirectives = collect($csp)->map(fn ($value, $key) => $key.' '.$value)->implode('; ');
+        }
 
         $response->headers->set('Content-Security-Policy', $cspDirectives);
 

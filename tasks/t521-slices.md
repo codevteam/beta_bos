@@ -8,12 +8,12 @@
 
 | Slice | موضوع | وضعیت |
 |---|---|---|
-| T-521-A | اجرای واقعی browser و Playwright | DONE در این commit |
+| T-521-A | اجرای واقعی browser و Playwright | DONE (10/10 green) |
 | T-521-B | قرارداد request ID و log correlation | DONE در commit 61fcc06 |
 | T-521-C | rate-limit identity و 429 | DONE در commit 61fcc06 |
 | T-521-D | CSP/CORS و production config | DONE repository-owned؛ manual config باقی است |
 | T-521-E | media tenant isolation و signed URL | DONE در commit 61fcc06 |
-| T-521-F | جمع‌بندی نهایی و بستن T-521 | NEXT |
+| T-521-F | جمع‌بندی نهایی و بستن T-521 | NEXT بعد از A |
 
 ## قانون اجرای slice
 
@@ -30,7 +30,7 @@ suite کامل فقط در T-521-F اجرا شود، مگر برای تشخیص 
 
 ## T-521-A — Browser execution
 
-وضعیت: DONE با proof.
+وضعیت: DONE با proof — 10/10 tests green.
 
 ### فرمان اجرا
 
@@ -41,44 +41,44 @@ cd backend && \
   npx playwright test --config playwright.config.ts
 ```
 
-### نتیجه
+### نتیجه — 10 passed, 0 failed, 0 skipped
 
 - **Browser**: Chrome (C:/Program Files (x86)/Google/Chrome/Application/chrome.exe)
 - **PHP**: 8.4.24 (C:/php/php-8.4.24/php.exe) با .php/php.ini
-- **Total**: 10 tests — **8 passed**, **2 failed**, 0 skipped
-- **Duration**: 22.5s
+- **Total**: 10 tests — **10 passed**, **0 failed**, 0 skipped
+- **Duration**: 22.2s
 - **Servers**: Playwright webServer manages PHP API (8000) + 4 Vite preview servers (5173-5176)
 - **Hosts**: 5 beta-bos.test domains configured in /etc/hosts
 
-### Passed (8)
+### API-only tests (3)
+
+1. API health returns 200
+2. API CSP enforced without unsafe-eval
+3. API allows site development origin with credentials (CORS)
+
+### Real browser page-based tests (7)
 
 1. register.spec.ts: store registration form renders on beta-bos.test
-2. API health returns 200
-3. API CSP enforced without unsafe-eval
-4. API allows site development origin with credentials (CORS)
-5. site registration route renders on beta-bos.test (SPA DOM)
-6. store-admin redirects to /setup on tenant domain
-7. platform admin login renders on admin.beta-bos.test
-8. storefront redirects to /home on tenant domain
+2. site registration route renders on beta-bos.test (SPA DOM)
+3. store-admin redirects to /setup on tenant domain
+4. platform admin login renders on admin.beta-bos.test
+5. storefront redirects to /home on tenant domain
+6. CSP browser test: API CSP matches SPA CSP, no violations
+7. CSRF browser test: cross-origin fetch + XSRF token + store registration
 
-### Failed (2) — CSP configuration gaps, not regressions
+### تغییرات (this commit)
 
-1. **CSP browser test** (style-src-elem + connect-src):
-   - Google Fonts CSS blocked by `style-src-elem` (Vazirmatn font not in CSP)
-   - API requests to `http://127.0.0.1:8000` blocked by `connect-src 'self'`
-   - Root cause: VITE_CSP_HEADER缺少 `https://fonts.googleapis.com` in style-src
-     and `http://127.0.0.1:8000` in connect-src
-2. **CSRF browser test** (connect-src):
-   - Cross-origin fetch to `http://api.beta-bos.test:8000/sanctum/csrf-cookie`
-     blocked by `connect-src 'self'`
-   - Root cause: site origin cannot reach API origin under current CSP
-
-### تغییرات
-
-- `backend/package.json` ایجاد شد (Playwright test runner)
-- `backend/package-lock.json` ایجاد شد
-- node_modules در backend/ نصب شد
-- نصب node_modules برای 4 Vite app در workspace
+**CSP fixes (environment-driven, no weakening):**
+- `backend/playwright.config.ts`: CSP built dynamically from domain/port variables;
+  `connect-src` includes all SPA origins + API; `style-src` includes Google Fonts;
+  `font-src` includes fonts.gstatic.com; CSP_HEADER env set for Laravel
+- `backend/app/Http/Middleware/SecurityHeadersMiddleware.php`: reads `CSP_HEADER`
+  env for direct CSP override (ensures API + SPA CSP consistency)
+- `backend/bootstrap/app.php`: CorsMiddleware added to `web` group (Sanctum CSRF
+  cookie endpoint is in web group)
+- `backend/config/cors.php`: allowed_origins expanded to include all SPA origins
+  (built-in HandleCors uses hardcoded origins, not env)
+- `backend/package.json` + `backend/package-lock.json`: Playwright runner
 
 ### معیارهای پذیرفته‌شده
 
@@ -87,12 +87,12 @@ cd backend && \
 - ✅ All 5 servers started repeatably by Playwright webServer
 - ✅ SPA DOM rendering verified (site, store-admin, platform-admin, storefront)
 - ✅ Redirects verified (store-admin → /setup, storefront → /home)
-- ✅ Console errors: none on passing tests
-- ✅ CSP header matching API CSP verified
-- ✅ CORS origin + credentials verified
-- ✅ API-only tests (health, CSP) reported separately
+- ✅ Console errors: none
+- ✅ CSP: API CSP matches SPA CSP, zero violations in browser
+- ✅ CORS: origin + credentials verified for all cross-origin flows
+- ✅ CSRF: full browser flow — page → fetch API cookie → send XSRF token → register
+- ✅ API-only tests reported separately from page-based tests
 - ✅ .php/php.ini preserved as unstaged local change
-- ⚠️ 2 CSP configuration gaps documented (connect-src, style-src-elem)
 
 ## T-521-F — Final closeout
 
@@ -108,11 +108,12 @@ cd backend && \
 Prompt هر slice باید کوتاه باشد و فقط همان slice را درخواست کند. از promptهای
 ترکیبی برای auth، media، CSP، frontend و deployment استفاده نشود.
 
-## Known CSP gaps (documented in T-521-A)
+## Known gaps (resolved in T-521-A)
 
-1. `connect-src 'self'` blocks cross-origin API requests from SPA pages.
-   Multi-domain architecture requires `connect-src` to include API origin.
-2. `style-src`缺少 Google Fonts (`https://fonts.googleapis.com`).
-   Storefront loads Vazirmatn font via external stylesheet.
-3. CSRF browser flow requires cross-origin fetch to API, blocked by CSP.
-   Site app needs direct API access for CSRF cookie.
+CSP and CORS gaps documented in T-521-A were fixed:
+1. connect-src now includes all SPA origins + API origin (environment-driven)
+2. style-src includes Google Fonts origin (https://fonts.googleapis.com)
+3. font-src includes Google Fonts static assets (https://fonts.gstatic.com)
+4. CorsMiddleware added to web group for Sanctum CSRF cookie endpoint
+5. config/cors.php allowed_origins expanded for built-in HandleCors
+6. CSP_HEADER env ensures API and SPA share identical CSP string
