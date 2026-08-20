@@ -39,7 +39,6 @@ return [
             'http://127.0.0.1:5176',
         ]),
 
-    'allowed_origins_env' => $env,
     'allowed_origins_patterns' => [],
     'allowed_headers' => ['*'],
     'exposed_headers' => [],

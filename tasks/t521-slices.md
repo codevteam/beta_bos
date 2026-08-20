@@ -145,8 +145,23 @@ CSP and CORS gaps documented in T-521-A were fixed:
 - CSP: `connect-src` from `CSP_CONNECT_SRC` env; local/testing adds dev origins
 - SecurityHeadersMiddleware validates CSP structurally (no full-header override)
 
-### Focused tests (22 passed)
+### Focused tests (31 passed)
 
-- CORS: production allow/reject, OPTIONS preflight, multiple origins
-- CSP: production env-driven, fail-closed, no unsafe-eval, structural validation
-- Defense-in-depth: CorsMiddleware strips HandleCors headers for disallowed origins
+- **Fresh-process CORS (9)**: Production env verification in separate PHP processes
+  - single origin allows configured, rejects unknown
+  - empty env allows no origin (fail-closed)
+  - localhost/127.0.0.1 rejected when not configured
+  - OPTIONS preflight: allowed returns headers, disallowed bare 204, no-origin bare 204
+  - multiple origins allow listed, reject unlisted
+- **In-process CORS/CSP (22)**: Production allow/reject, OPTIONS preflight, CSP structural
+- **Playwright browser (10)**: All green with no CSP violations
+
+### Verification results
+
+- ✅ Fresh-process: CORS env-driven in separate PHP processes (not same-process config override)
+- ✅ Middleware order: CorsMiddleware (global pos 0) → HandleCors (global pos 4)
+- ✅ Strip list: all Access-Control-* headers removed for disallowed origins
+- ✅ CSP origin validation: rejects wildcards, javascript:; allows http(s)://host[:port]
+- ✅ CSP forbidden patterns: unsafe-eval blocked globally, data: not blocked (legitimate in img/font-src)
+- ✅ Pint: 275 files, 0 violations
+- ✅ Playwright: 10/10 green, 21.8s

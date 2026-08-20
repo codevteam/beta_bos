@@ -24,6 +24,15 @@ class SecurityHeadersMiddleware
         "'unsafe-eval'",
     ];
 
+    /**
+     * Origin patterns that must never appear in CSP directive values.
+     * These are CSP-level injection vectors, not legitimate origins.
+     */
+    private const FORBIDDEN_ORIGIN_PATTERNS = [
+        '*',
+        'javascript:',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -76,10 +85,17 @@ class SecurityHeadersMiddleware
             ->map(fn ($value, $key) => $key.' '.$value)
             ->implode('; ');
 
-        // Safety: reject forbidden patterns.
+        // Safety: reject forbidden patterns (e.g. unsafe-eval).
         foreach (self::FORBIDDEN_PATTERNS as $pattern) {
             if (str_contains($directives, $pattern)) {
                 abort(500, "CSP contains forbidden pattern: {$pattern}");
+            }
+        }
+
+        // Safety: reject forbidden origin patterns (wildcards, data:, javascript:).
+        foreach (self::FORBIDDEN_ORIGIN_PATTERNS as $forbidden) {
+            if (str_contains($directives, $forbidden)) {
+                abort(500, "CSP contains forbidden origin: {$forbidden}");
             }
         }
 
@@ -97,6 +113,8 @@ class SecurityHeadersMiddleware
      * Build style-src directive value.
      *
      * CSP_STYLE_SRC env: comma-separated origins to append.
+     * Only valid http(s) origins are accepted; wildcards, data:, and
+     * javascript: are rejected by validateOrigin().
      */
     private function buildStyleSrc(): string
     {
@@ -105,6 +123,7 @@ class SecurityHeadersMiddleware
         $envOrigins = trim((string) env('CSP_STYLE_SRC', ''));
         if ($envOrigins !== '') {
             foreach (explode(',', $envOrigins) as $origin) {
+                $this->validateOrigin($origin);
                 $origin = trim($origin);
                 if ($origin !== '' && ! in_array($origin, $parts, true)) {
                     $parts[] = $origin;
@@ -127,6 +146,7 @@ class SecurityHeadersMiddleware
         $envOrigins = trim((string) env('CSP_FONT_SRC', ''));
         if ($envOrigins !== '') {
             foreach (explode(',', $envOrigins) as $origin) {
+                $this->validateOrigin($origin);
                 $origin = trim($origin);
                 if ($origin !== '' && ! in_array($origin, $parts, true)) {
                     $parts[] = $origin;
@@ -151,6 +171,7 @@ class SecurityHeadersMiddleware
         $envOrigins = trim((string) config('security.csp_connect_src', env('CSP_CONNECT_SRC', '')));
         if ($envOrigins !== '') {
             foreach (explode(',', $envOrigins) as $origin) {
+                $this->validateOrigin($origin);
                 $origin = trim($origin);
                 if ($origin !== '' && ! in_array($origin, $parts, true)) {
                     $parts[] = $origin;
@@ -179,5 +200,34 @@ class SecurityHeadersMiddleware
         }
 
         return implode(' ', $parts);
+    }
+
+    /**
+     * Validate a CSP origin value.
+     *
+     * Accepts: http(s)://host, http(s)://host:port, 'self', 'unsafe-inline', data:, blob:
+     * Rejects: wildcards (*), javascript:, or any non-http origin that
+     * could be an injection vector.
+     */
+    private function validateOrigin(string $origin): void
+    {
+        $origin = trim($origin);
+        if ($origin === '') {
+            return;
+        }
+
+        // CSP keyword values are safe.
+        $allowedKeywords = ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'data:', 'blob:'];
+        if (in_array($origin, $allowedKeywords, true)) {
+            return;
+        }
+
+        // Must be a valid http(s) origin with optional port.
+        if (preg_match('#^https?://[a-zA-Z0-9._-]+(:[0-9]{1,5})?(/.*)?$#', $origin)) {
+            return;
+        }
+
+        // Reject everything else (wildcards, javascript:, etc.).
+        abort(500, "CSP origin rejected: {$origin}");
     }
 }

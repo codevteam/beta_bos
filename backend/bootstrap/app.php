@@ -6,6 +6,8 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\BootstrapApiKey;
 use App\Http\Middleware\CorsMiddleware;
+// HandleCors is auto-registered by the framework as global middleware
+// (position 4) and serves as defense-in-depth after CorsMiddleware.
 use App\Http\Middleware\GenerateRequestId;
 use App\Http\Middleware\LogHttpRequests;
 use App\Http\Middleware\RequireCustomer;
@@ -19,7 +21,6 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
