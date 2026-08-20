@@ -43,7 +43,12 @@
 
 # T-521 Checklist — Active
 
+- [ ] Read `tasks/t521-slices.md`; current slice is T-521-A only.
 - [ ] Read `docs/v1/19-t521-security-review-plan.md` and record the baseline.
+- [ ] T-521-A: detect installed Chrome/Edge and run real Playwright browser tests.
+- [ ] T-521-A: report passed, failed, skipped, duration and exact command.
+- [ ] T-521-A: do not rework completed auth/media/CSP/rate-limit code without a regression.
+- [ ] T-521-F: after A passes, perform one final closeout and full verification.
 - [ ] Add regression tests before security fixes.
 - [ ] Review auth, session, CSRF, CORS, CSP, rate limit and API-key boundaries.
 - [ ] Review media bridge signed URL, replay, traversal and tenant isolation.

@@ -16,21 +16,20 @@
 
 ## ترتیب اجرایی
 
+### تقسیم T-521
+
+T-521 به sliceهای کوچک در `tasks/t521-slices.md` تقسیم شده است. وضعیت جاری فقط
+`T-521-A` است. عامل نباید هم‌زمان auth، media، CSP، rate limit و browser را
+بازبینی کند.
+
 ### T-521 — Security review نهایی
 
 مرجع تفصیلی: `docs/v1/19-t521-security-review-plan.md`
 
-1. inventory و boundaryهای auth، CORS، CSP، session، API key و media bridge را
-   ثبت کن.
-2. auth و tenant isolation را با تست regression بررسی کن.
-3. browser security headers، CORS preflight، CSRF، cookie و rate limit را تست
-   کن.
-4. media bridge را برای path traversal، signed URL، replay، tenant crossing و
-   credential leakage بررسی کن.
-5. dependency، workflow و secret boundary را audit کن.
-6. هر نقص را با severity، reproduction، impact و fix ثبت کن.
-7. focused test، suite کامل، Pint، build و security scan را با خروجی واقعی
-   اجرا کن؛ سپس فقط فایل‌های T-521 را commit و push کن.
+1. ابتدا فقط `T-521-A` را اجرا کن: browser و Playwright.
+2. sliceهای B تا E قبلاً تحویل شده‌اند؛ آن‌ها را تکرار نکن، مگر regression
+   قابل بازتولید وجود داشته باشد.
+3. پس از موفقیت A، فقط `T-521-F` را اجرا کن: closeout و proof نهایی.
 
 ### T-522 — Pilot tenant setup
 
