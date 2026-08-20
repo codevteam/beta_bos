@@ -1378,6 +1378,191 @@ class SecurityAcceptanceTest extends TestCase
         $this->assertStringNotContainsString("'unsafe-eval'", $csp);
     }
 
+    // ── 34. CSP origin validation (validateOrigin) ─────────────────────
+
+    private function cspConnectSrc(): string
+    {
+        $response = $this->getJson('/api/v1/health');
+
+        return $response->headers->get('Content-Security-Policy', '');
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_data_scheme(): void
+    {
+        config(['security.csp_connect_src' => 'data:text/html']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_blob_scheme(): void
+    {
+        config(['security.csp_connect_src' => 'blob:https://example.com']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_javascript_scheme(): void
+    {
+        config(['security.csp_connect_src' => 'javascript:void(0)']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_wildcard(): void
+    {
+        config(['security.csp_connect_src' => '*']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_unsafe_eval(): void
+    {
+        config(['security.csp_connect_src' => "'unsafe-eval'"]);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_path(): void
+    {
+        config(['security.csp_connect_src' => 'https://example.com/api/v1']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_query_string(): void
+    {
+        config(['security.csp_connect_src' => 'https://example.com?q=1']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_fragment(): void
+    {
+        config(['security.csp_connect_src' => 'https://example.com#section']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_credentials(): void
+    {
+        config(['security.csp_connect_src' => 'https://user:pass@example.com']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_whitespace(): void
+    {
+        config(['security.csp_connect_src' => 'https://exam ple.com']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_malformed_port(): void
+    {
+        config(['security.csp_connect_src' => 'https://example.com:99999']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_rejects_port_zero(): void
+    {
+        config(['security.csp_connect_src' => 'https://example.com:0']);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertStatus(500);
+    }
+
+    #[Test]
+    public function csp_origin_validation_allows_valid_http_origin(): void
+    {
+        config(['security.csp_connect_src' => 'http://example.com']);
+
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $response->assertOk();
+        $this->assertStringContainsString('http://example.com', $csp);
+    }
+
+    #[Test]
+    public function csp_origin_validation_allows_valid_https_origin(): void
+    {
+        config(['security.csp_connect_src' => 'https://api.example.com']);
+
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $response->assertOk();
+        $this->assertStringContainsString('https://api.example.com', $csp);
+    }
+
+    #[Test]
+    public function csp_origin_validation_allows_valid_origin_with_port(): void
+    {
+        config(['security.csp_connect_src' => 'https://example.com:8443']);
+
+        $response = $this->getJson('/api/v1/health');
+        $csp = $response->headers->get('Content-Security-Policy');
+
+        $response->assertOk();
+        $this->assertStringContainsString('https://example.com:8443', $csp);
+    }
+
+    #[Test]
+    public function csp_origin_validation_allows_self_keyword(): void
+    {
+        config(['security.csp_connect_src' => "'self'"]);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertOk();
+    }
+
+    #[Test]
+    public function csp_origin_validation_allows_unsafe_inline_keyword(): void
+    {
+        config(['security.csp_connect_src' => "'unsafe-inline'"]);
+
+        $response = $this->getJson('/api/v1/health');
+
+        $response->assertOk();
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────
 
     private function createMediaAsset(Tenant $tenant, string $visibility, string $name): MediaAsset

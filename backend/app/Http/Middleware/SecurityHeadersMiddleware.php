@@ -26,12 +26,23 @@ class SecurityHeadersMiddleware
 
     /**
      * Origin patterns that must never appear in CSP directive values.
-     * These are CSP-level injection vectors, not legitimate origins.
+     *
+     * These are checked against the final CSP string via str_contains().
+     * Note: 'data:' and 'blob:' are NOT listed here because they appear
+     * in legitimate hardcoded directives (img-src, font-src).  They are
+     * rejected at the per-origin level in validateOrigin() instead.
      */
     private const FORBIDDEN_ORIGIN_PATTERNS = [
         '*',
         'javascript:',
     ];
+
+    /**
+     * CSP keyword values that are allowed in directive sources.
+     * These are NOT origins — they are CSP keywords handled separately
+     * from validateOrigin().
+     */
+    private const CSP_KEYWORDS = ["'self'", "'unsafe-inline'"];
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -92,7 +103,7 @@ class SecurityHeadersMiddleware
             }
         }
 
-        // Safety: reject forbidden origin patterns (wildcards, data:, javascript:).
+        // Safety: reject forbidden origin patterns (wildcards, javascript:).
         foreach (self::FORBIDDEN_ORIGIN_PATTERNS as $forbidden) {
             if (str_contains($directives, $forbidden)) {
                 abort(500, "CSP contains forbidden origin: {$forbidden}");
@@ -113,8 +124,7 @@ class SecurityHeadersMiddleware
      * Build style-src directive value.
      *
      * CSP_STYLE_SRC env: comma-separated origins to append.
-     * Only valid http(s) origins are accepted; wildcards, data:, and
-     * javascript: are rejected by validateOrigin().
+     * Only valid http(s) origins are accepted.
      */
     private function buildStyleSrc(): string
     {
@@ -205,9 +215,15 @@ class SecurityHeadersMiddleware
     /**
      * Validate a CSP origin value.
      *
-     * Accepts: http(s)://host, http(s)://host:port, 'self', 'unsafe-inline', data:, blob:
-     * Rejects: wildcards (*), javascript:, or any non-http origin that
-     * could be an injection vector.
+     * The security policy is:
+     *   - ONLY http:// or https:// origins with optional port are allowed
+     *   - CSP keywords 'self' and 'unsafe-inline' are handled separately
+     *   - ALL other values are rejected: data:, blob:, javascript:,
+     *     unsafe-eval, wildcards (*), paths, query strings, fragments,
+     *     credentials, whitespace, malformed ports
+     *
+     * This method is called for env-driven origins.  Hardcoded CSP values
+     * (like img-src data:) are not subject to this validation.
      */
     private function validateOrigin(string $origin): void
     {
@@ -216,18 +232,38 @@ class SecurityHeadersMiddleware
             return;
         }
 
-        // CSP keyword values are safe.
-        $allowedKeywords = ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'data:', 'blob:'];
-        if (in_array($origin, $allowedKeywords, true)) {
+        // CSP keywords handled separately from origin validation.
+        if (in_array($origin, self::CSP_KEYWORDS, true)) {
             return;
         }
 
-        // Must be a valid http(s) origin with optional port.
-        if (preg_match('#^https?://[a-zA-Z0-9._-]+(:[0-9]{1,5})?(/.*)?$#', $origin)) {
-            return;
+        // MUST be a valid http(s) origin: scheme://host or scheme://host:port
+        // - No paths (/), query strings (?), fragments (#)
+        // - No credentials (user:pass@)
+        // - No whitespace
+        // - Port must be 1-65535 (1-5 digits)
+        // - Host must be a valid hostname (alphanumeric, dots, hyphens)
+        if (preg_match('#^https?://[a-zA-Z0-9]([a-zA-Z0-9._-]*[a-zA-Z0-9])?(:([1-9][0-9]{0,4}))?$#', $origin)) {
+            $port = $this->extractPort($origin);
+            if ($port === null || ($port >= 1 && $port <= 65535)) {
+                return;
+            }
         }
 
-        // Reject everything else (wildcards, javascript:, etc.).
+        // Reject everything else: data:, blob:, javascript:,
+        // unsafe-eval, wildcards, paths, malformed origins, etc.
         abort(500, "CSP origin rejected: {$origin}");
+    }
+
+    /**
+     * Extract the port number from an origin, or null if none.
+     */
+    private function extractPort(string $origin): ?int
+    {
+        if (preg_match('#^https?://[^:]+:(\d+)$#', $origin, $matches)) {
+            return (int) $matches[1];
+        }
+
+        return null;
     }
 }

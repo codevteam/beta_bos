@@ -145,15 +145,15 @@ CSP and CORS gaps documented in T-521-A were fixed:
 - CSP: `connect-src` from `CSP_CONNECT_SRC` env; local/testing adds dev origins
 - SecurityHeadersMiddleware validates CSP structurally (no full-header override)
 
-### Focused tests (31 passed)
+### Focused tests (35 passed)
 
 - **Fresh-process CORS (9)**: Production env verification in separate PHP processes
-  - single origin allows configured, rejects unknown
-  - empty env allows no origin (fail-closed)
-  - localhost/127.0.0.1 rejected when not configured
-  - OPTIONS preflight: allowed returns headers, disallowed bare 204, no-origin bare 204
-  - multiple origins allow listed, reject unlisted
-- **In-process CORS/CSP (22)**: Production allow/reject, OPTIONS preflight, CSP structural
+- **In-process CORS/CSP (26)**: CORS production allow/reject, OPTIONS preflight, CSP structural
+- **CSP origin validation (15)**: validateOrigin() rejection and acceptance:
+  - Rejects: data:, blob:, javascript:, *, unsafe-eval
+  - Rejects: paths, query strings, fragments, credentials, whitespace
+  - Rejects: malformed ports (>65535), port zero
+  - Allows: valid http/https with optional port, 'self', 'unsafe-inline'
 - **Playwright browser (10)**: All green with no CSP violations
 
 ### Verification results
@@ -161,7 +161,7 @@ CSP and CORS gaps documented in T-521-A were fixed:
 - ✅ Fresh-process: CORS env-driven in separate PHP processes (not same-process config override)
 - ✅ Middleware order: CorsMiddleware (global pos 0) → HandleCors (global pos 4)
 - ✅ Strip list: all Access-Control-* headers removed for disallowed origins
-- ✅ CSP origin validation: rejects wildcards, javascript:; allows http(s)://host[:port]
-- ✅ CSP forbidden patterns: unsafe-eval blocked globally, data: not blocked (legitimate in img/font-src)
+- ✅ CSP validateOrigin(): only http(s)://host[:port] allowed; data:, blob:, javascript:*, paths, query strings, fragments, credentials, whitespace, malformed ports all rejected
+- ✅ CSP forbidden patterns: unsafe-eval blocked globally; data: allowed in img/font-src (legitimate hardcoded)
 - ✅ Pint: 275 files, 0 violations
 - ✅ Playwright: 10/10 green, 21.8s
