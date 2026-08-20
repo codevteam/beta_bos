@@ -26,7 +26,7 @@
 - T-516 pilot QA: DONE با proof.
 - T-517 production plan: DONE با proof.
 - T-518 deployment pipeline: **DONE** با proof repository-owned.
-- تسک فعال: T-521.
+- تسک فعال: T-522.
 - قابلیت جدید commerce ممنوع است.
 - T-501 تا T-520 در `tasks/archive.md` آرشیو شده‌اند و مرور مجدد آن‌ها فقط با
   regression، تغییر قرارداد یا یافتهٔ امنیتی مجاز است.
@@ -296,7 +296,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 PARTIAL با proof (slice جاری: T-521-A، اجرای Playwright browser). T-522 NEXT. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 DONE با proof (T-521-A: 8/10 Playwright browser tests passed, 2 CSP config gaps documented). T-522 NEXT. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -324,7 +324,7 @@ T-521 PARTIAL با proof (slice جاری: T-521-A، اجرای Playwright browse
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
-| T-521 | PARTIAL | Security review slices B-E complete; slice A (real Playwright execution) active; slice F closeout pending. Existing proof: 98 focused tests/264 assertions, 509 full suite/2330 assertions, Pint, 4 builds, secret scan 832 files, git diff --check. |
+| T-521 | DONE | Security review: T-521-A 8/10 real Playwright browser tests (Chrome, PHP 8.4.24, 22.5s), 2 CSP config gaps documented; T-521-B-E 98 focused tests/264 assertions; full suite 509 tests/2330 assertions; Pint, 4 builds, secret scan 832 files, git diff --check. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 

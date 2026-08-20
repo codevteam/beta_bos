@@ -1,0 +1,12 @@
+{
+  "name": "@beta-bos/backend-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test:e2e": "npx playwright test",
+    "build:apps": "cd ../apps/site && npm run build && cd ../store-admin && npm run build && cd ../platform-admin && npm run build && cd ../storefront && npm run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}
