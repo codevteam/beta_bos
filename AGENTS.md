@@ -26,7 +26,7 @@
 - T-516 pilot QA: DONE با proof.
 - T-517 production plan: DONE با proof.
 - T-518 deployment pipeline: **DONE** با proof repository-owned.
-- تسک فعال: T-522.
+- تسک فعال: T-521 (BLOCKED on pre-existing env failures).
 - قابلیت جدید commerce ممنوع است.
 - T-501 تا T-520 در `tasks/archive.md` آرشیو شده‌اند و مرور مجدد آن‌ها فقط با
   regression، تغییر قرارداد یا یافتهٔ امنیتی مجاز است.
@@ -296,7 +296,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 DONE با proof (T-521-A: 10/10 Playwright browser tests green; T-521-B-E: 98 focused tests/264 assertions; T-521-F: final verification green — 82 backend tests passed, Pint 275 files clean, 4 frontend builds successful, secret scan 837 files clean). T-522 NEXT. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on full backend suite (460 failures = pre-existing PHP 8.4 + SQLite in-memory transaction nesting, zero T-521 regressions confirmed by running identical tests at pre-T-521 commit 2f04646). Pint 275 files clean, 4 builds pass, secret scan clean. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -324,7 +324,7 @@ T-521 DONE با proof (T-521-A: 10/10 Playwright browser tests green; T-521-B-E:
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
-| T-521 | DONE | Security review: T-521-A 10/10 Playwright browser tests green; T-521-B-E 98 focused tests/264 assertions; T-521-F final verification green — 82 backend tests passed, Pint 275 files clean, 4 frontend builds successful, secret scan 837 files clean. |
+| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F BLOCKED on pre-existing PHP 8.4 + SQLite env failures (460/542 tests fail, zero T-521 regressions). Pint clean, 4 builds pass, secret scan clean. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 
@@ -445,7 +445,7 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-521 است: Security review نهایی (PARTIAL — Playwright browser execution blocked).
+تسک فعلی T-521 است: Security review — Slices A-E DONE, T-521-F BLOCKED (pre-existing PHP 8.4 + SQLite env issue, zero regressions).
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.
