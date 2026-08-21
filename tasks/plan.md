@@ -80,7 +80,7 @@ callback idempotency و media bridge. اگر framework تست موجود نیس�
 - T-521-F به‌دلیل اجبار SQLite in-memory در `backend/phpunit.xml` و خطاهای
   transaction nesting در full backend suite مسدود است.
 - runtime واقعی پروژه PostgreSQL 16 و Redis 7 است؛ SQLite runtime نیست.
-- T-524 فعلاً `PROPOSED/PARKED` است و باید محیط تست را به PostgreSQL اختصاصی
+- T-524-A DONE است: PostgreSQL test DB provisioning، safety checks و runtime proof (0 PDO errors). T-524-B PROPOSED: migrate full suite.
   منتقل کند.
 - Unit testهای واقعی باید بدون database بمانند. Feature/Integration testها
   باید روی دیتابیس جداگانهٔ `beta_bos_test` اجرا شوند.

@@ -6,17 +6,35 @@
 #   DB_HOST       PostgreSQL host (default: 127.0.0.1)
 #   DB_PORT       PostgreSQL port (default: 5432)
 #   DB_USERNAME   PostgreSQL user (default: beta_bos)
-#   DB_PASSWORD   PostgreSQL password (required, no default — will fail if unset)
+#   DB_PASSWORD   PostgreSQL password (REQUIRED — no default)
 #
 # This script:
 #   1. Enforces safety: DB_DATABASE must be beta_bos_test, APP_ENV must not be production
 #   2. Creates beta_bos_test if it doesn't exist
-#   3. Runs migrations against it
-#   4. Reports the result
+#   3. Exports all DB variables so Laravel resolves them (not .env)
+#   4. Runs migrations against beta_bos_test
+#   5. Verifies via PostgreSQL that the migration targeted the correct database
+#   6. Verifies beta_bos was NOT touched
 
 set -euo pipefail
 
-# ── Safety checks ────────────────────────────────────────────────────────
+# ── Locate PHP binary ───────────────────────────────────────────────────
+
+PHP_BIN="${PHP_BIN:-}"
+if [ -z "$PHP_BIN" ]; then
+    if [ -x "C:/php/php-8.4.24/php.exe" ]; then
+        PHP_BIN="C:/php/php-8.4.24/php.exe"
+    elif command -v php >/dev/null 2>&1; then
+        PHP_BIN="$(command -v php)"
+    else
+        echo "ERROR: PHP binary not found. Set PHP_BIN env var."
+        exit 1
+    fi
+fi
+
+PHP_INI="${PHP_INI:-../.php/php.ini}"
+
+# ── Safety checks ───────────────────────────────────────────────────────
 
 # Must not run against production.
 if [ "${APP_ENV:-}" = "production" ]; then
@@ -26,12 +44,12 @@ fi
 
 # Database name must be beta_bos_test — never allow beta_bos or arbitrary names.
 TEST_DB="${DB_DATABASE:-beta_bos_test}"
-if [ "${TEST_DB}" != "beta_bos_test" ]; then
-    echo "SAFETY: DB_DATABASE must be beta_bos_test. Got: ${TEST_DB}"
+if [ "$TEST_DB" != "beta_bos_test" ]; then
+    echo "SAFETY: DB_DATABASE must be beta_bos_test. Got: $TEST_DB"
     exit 1
 fi
 
-# ── Configuration ────────────────────────────────────────────────────────
+# ── Configuration ───────────────────────────────────────────────────────
 
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-5432}"
@@ -49,10 +67,12 @@ export PGPASSWORD="${DB_PASSWORD}"
 echo "Setting up test database: ${TEST_DB}"
 echo "  Host: ${DB_HOST}:${DB_PORT}"
 echo "  User: ${DB_USER}"
+echo "  (password not shown)"
 
-# ── Connectivity check ───────────────────────────────────────────────────
+# ── Connectivity check ──────────────────────────────────────────────────
 
-if ! psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d postgres -c "SELECT 1" > /dev/null 2>&1; then
+if ! psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d postgres \
+    -c "SELECT 1" > /dev/null 2>&1; then
     echo "ERROR: Cannot connect to PostgreSQL at ${DB_HOST}:${DB_PORT}"
     echo "Start Docker: docker compose -p beta-bos-core -f docker-compose.core.yml up -d postgres"
     exit 1
@@ -63,7 +83,7 @@ fi
 DB_EXISTS=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d postgres -tAc \
     "SELECT 1 FROM pg_database WHERE datname='${TEST_DB}'" 2>/dev/null)
 
-if [ "${DB_EXISTS}" != "1" ]; then
+if [ "$DB_EXISTS" != "1" ]; then
     echo "Creating database ${TEST_DB}..."
     psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d postgres \
         -c "CREATE DATABASE ${TEST_DB} OWNER ${DB_USER}" > /dev/null
@@ -72,18 +92,94 @@ else
     echo "Database ${TEST_DB} already exists."
 fi
 
+# ── Verify beta_bos still exists and was not touched ────────────────────
+
+DEV_DB_EXISTS=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d postgres -tAc \
+    "SELECT 1 FROM pg_database WHERE datname='beta_bos'" 2>/dev/null)
+
+if [ "$DEV_DB_EXISTS" != "1" ]; then
+    echo "WARNING: Development database beta_bos does not exist."
+fi
+
+# Count existing tables in beta_bos BEFORE migration (to compare after)
+DEV_TABLE_COUNT=0
+if [ "$DEV_DB_EXISTS" = "1" ]; then
+    DEV_TABLE_COUNT=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d beta_bos -tAc \
+        "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'" 2>/dev/null || echo "0")
+fi
+
+# ── Export all database variables for Laravel ────────────────────────────
+# Laravel reads config/database.php which resolves from env.
+# We MUST export these so artisan migrate uses beta_bos_test, not .env's beta_bos.
+
+export APP_ENV=testing
+export DB_CONNECTION=pgsql
+export DB_HOST="${DB_HOST}"
+export DB_PORT="${DB_PORT}"
+export DB_DATABASE="${TEST_DB}"
+export DB_USERNAME="${DB_USER}"
+export DB_PASSWORD="${DB_PASSWORD}"
+
+# ── Pre-migration verification ──────────────────────────────────────────
+
+PRE_MIGRATION_DB=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${TEST_DB}" -tAc \
+    "SELECT current_database()" 2>/dev/null)
+
+if [ "$PRE_MIGRATION_DB" != "${TEST_DB}" ]; then
+    echo "ERROR: Pre-migration check failed. Connected to: ${PRE_MIGRATION_DB}"
+    exit 1
+fi
+
 # ── Run migrations ──────────────────────────────────────────────────────
 
 echo "Running migrations against ${TEST_DB}..."
 cd "$(dirname "$0")/.."
-C:/php/php-8.4.24/php.exe -c ../.php/php.ini artisan migrate \
+
+"${PHP_BIN}" -c "${PHP_INI}" artisan migrate \
     --force --database=pgsql 2>&1
+
+# ── Post-migration verification ─────────────────────────────────────────
+
+# 1. Verify the test database still exists and was the target
+POST_DB=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${TEST_DB}" -tAc \
+    "SELECT current_database()" 2>/dev/null)
+
+if [ "$POST_DB" != "${TEST_DB}" ]; then
+    echo "ERROR: Post-migration verification failed. Database is: ${POST_DB}"
+    exit 1
+fi
+
+# 2. Verify migrations table exists in beta_bos_test
+HAS_MIGRATIONS=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${TEST_DB}" -tAc \
+    "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'migrations'" 2>/dev/null)
+
+if [ "$HAS_MIGRATIONS" != "1" ]; then
+    echo "ERROR: migrations table not found in ${TEST_DB}. Migration may have failed."
+    exit 1
+fi
+
+MIGRATION_COUNT=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${TEST_DB}" -tAc \
+    "SELECT count(*) FROM public.migrations" 2>/dev/null)
+
+# 3. Verify beta_bos was NOT touched
+if [ "$DEV_DB_EXISTS" = "1" ]; then
+    POST_DEV_TABLE_COUNT=$(psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d beta_bos -tAc \
+        "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'" 2>/dev/null || echo "0")
+
+    if [ "$POST_DEV_TABLE_COUNT" != "$DEV_TABLE_COUNT" ]; then
+        echo "ERROR: beta_bos was modified during setup! Before: ${DEV_TABLE_COUNT} tables, After: ${POST_DEV_TABLE_COUNT}"
+        exit 1
+    fi
+fi
 
 echo ""
 echo "Test database ready: ${TEST_DB}"
+echo "  Migrations applied: ${MIGRATION_COUNT}"
+echo "  Driver: pgsql"
+echo "  Environment: testing"
+echo "  beta_bos: not modified"
+echo ""
 echo "Run tests with:"
-echo "  set DB_HOST=${DB_HOST}"
-echo "  set DB_PORT=${DB_PORT}"
-echo "  set DB_USERNAME=${DB_USER}"
-echo "  set DB_PASSWORD=<your-password>"
 echo "  C:\\php\\php-8.4.24\\php.exe -c ..\\.php\\php.ini vendor\\bin\\phpunit --configuration phpunit.pgsql.xml"
+
+unset PGPASSWORD

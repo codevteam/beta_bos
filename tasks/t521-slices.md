@@ -153,12 +153,15 @@ New T-521 test files (66 - 63 = 3):
 
 | # | Blocker | Scope | Fix task | Status |
 |---|---|---|---|---|
-| 1 | PHP 8.4 + SQLite transaction nesting | 422 backend test errors | T-524 (PROPOSED) | **OPEN** |
+| 1 | PHP 8.4 + SQLite transaction nesting | 422 backend test errors | T-524-A DONE (0 PDO errors on PostgreSQL); 235 pre-existing failures from missing PLATFORM_BASE_DOMAIN | **PARTIALLY RESOLVED** |
 | 2 | ~~register.spec.ts test bugs + hosts entry~~ | ~~2 Playwright failures~~ | Fixed in this commit | **RESOLVED** |
 
-**Blocker 1 (OPEN):** PHP 8.4 changed SQLite transaction handling.
+**Blocker 1 (PARTIALLY RESOLVED):** PHP 8.4 changed SQLite transaction handling.
 `RefreshDatabase` wraps tests in a transaction; controllers using
 `DB::transaction()` attempt a nested `BEGIN` which SQLite in-memory rejects.
+T-524-A resolved the PDO errors (0 on PostgreSQL). However, 235 tests
+fail on PostgreSQL due to missing `PLATFORM_BASE_DOMAIN` env var in test
+config — a pre-existing configuration gap, not a T-521 regression.
 
 **Blocker 2 (RESOLVED):** register.spec.ts had three bugs (wrong app URL,
 wrong port, wrong request method) plus missing hosts entry. All fixed.

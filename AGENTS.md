@@ -296,7 +296,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on one blocker: PHP 8.4 + SQLite transaction nesting (422 backend errors, T-524 PROPOSED). Playwright 11/11 green. Zero T-521 regressions confirmed. Pint clean, 4 builds pass, secret scan clean. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on pre-existing env config failures (PLATFORM_BASE_DOMAIN missing from test env, 235 failures). SQLite nesting resolved by T-524-A (0 PDO errors on PostgreSQL). Playwright 11/11 green. Zero T-521 regressions confirmed. Pint clean, 4 builds pass. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -327,7 +327,7 @@ T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on one blo
 | T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F BLOCKED on PHP 8.4+SQLite nesting (422 errors, T-524 PROPOSED). Playwright 11/11 green. Zero regressions. Pint clean, 4 builds, secret scan clean. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
-| T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation (T-524-B PROPOSED: full suite migration) |
+| T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation; runtime proof: 544 tests/1143 assertions, 0 PDO errors (was 422 on SQLite), 295 passed (was 82). 235 pre-existing failures from missing PLATFORM_BASE_DOMAIN config. T-524-B PROPOSED: add env vars + migrate full suite |
 
 ### دستور اجرای T-509
 
