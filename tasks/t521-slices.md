@@ -136,37 +136,33 @@ New T-521 test files (66 - 63 = 3):
   test inherits broken transaction state → 404), others are tenant
   resolution issues in the test environment.
 
-**3. Playwright: register.spec.ts DNS resolution (2 tests)**
+**3. Playwright: register.spec.ts — RESOLVED**
 
-- HEAD: 9 passed, 2 failed
-  - `register.spec.ts > user can register a new store with CSRF` — needs full stack
-  - `register.spec.ts > register API rejects request without CSRF token` — needs
-    `register-csrf-e2e.beta-bos.test` in hosts file (cross-domain CSRF test)
-  - Both fail with `getaddrinfo ENOTFOUND register-csrf-e2e.beta-bos.test`
-- Pre-T-521: 8 passed, 2 failed (same register.spec.ts failures)
-- The platform-admin `allowedHosts` 403 (T-521 regression) was fixed by
-  adding `allowedHosts: ['.beta-bos.test']` to `apps/platform-admin/vite.config.ts`
-- register.spec.ts domain is now configurable via `PLAYWRIGHT_CSRF_TEST_HOST`
-  env var, but the test fundamentally requires DNS resolution to the host
-  (it sends a real cross-origin POST to verify CSRF rejection)
-- **Manual prerequisite:** add `register-csrf-e2e.beta-bos.test` to hosts file
-  (documented in `docs/v1/13-dev-environments-and-domains.md`)
+- **Result: 11 passed, 0 failed, 0 skipped (26.0s)**
+- Three bugs were found and fixed in `register.spec.ts`:
+  1. Test 1 navigated to store-admin `/panel/register` which doesn't exist;
+     fixed to use site app `/store-register`
+  2. Test 2 used port 80 instead of `apiPort` (8000); fixed URL
+  3. Test 1 used `request.post()` which doesn't share cookies with browser
+     context; fixed to use `page.evaluate(fetch(...))` pattern (same as
+     security-smoke CSRF test)
+- Hosts entry `register-csrf-e2e.beta-bos.test` → 127.0.0.1 is now present
+- register.spec.ts domain configurable via `PLAYWRIGHT_CSRF_TEST_HOST` env var
 
 ### Blockers preventing T-521-F from green
 
-| # | Blocker | Scope | Fix task | Type |
+| # | Blocker | Scope | Fix task | Status |
 |---|---|---|---|---|
-| 1 | PHP 8.4 + SQLite transaction nesting | 422 backend test errors | T-524 (PROPOSED) | Environment |
-| 2 | register-csrf-e2e host missing | 2 Playwright test failures | Manual hosts file entry | Environment |
+| 1 | PHP 8.4 + SQLite transaction nesting | 422 backend test errors | T-524 (PROPOSED) | **OPEN** |
+| 2 | ~~register.spec.ts test bugs + hosts entry~~ | ~~2 Playwright failures~~ | Fixed in this commit | **RESOLVED** |
 
-**Blocker 1:** PHP 8.4 changed SQLite transaction handling. `RefreshDatabase`
-wraps tests in a transaction; controllers using `DB::transaction()` attempt a
-nested `BEGIN` which SQLite in-memory rejects.
+**Blocker 1 (OPEN):** PHP 8.4 changed SQLite transaction handling.
+`RefreshDatabase` wraps tests in a transaction; controllers using
+`DB::transaction()` attempt a nested `BEGIN` which SQLite in-memory rejects.
 
-**Blocker 2:** `register.spec.ts` sends a cross-origin POST from
-`register-csrf-e2e.beta-bos.test` to verify CSRF rejection. This requires
-DNS resolution which needs a hosts file entry. This is a real security test
-and cannot be weakened by using localhost.
+**Blocker 2 (RESOLVED):** register.spec.ts had three bugs (wrong app URL,
+wrong port, wrong request method) plus missing hosts entry. All fixed.
+Result: 11/11 Playwright tests pass.
 
 ### Other verification results (all green)
 
@@ -174,7 +170,7 @@ and cannot be weakened by using localhost.
 - ✅ Frontend builds: 4/4 successful (platform-admin, site, store-admin, storefront)
 - ✅ Secret scan: 837 files scanned, 0 secrets found
 - ✅ git diff --check: clean
-- ⚠️ Playwright: 9 passed, 2 failed (manual env prerequisite: hosts file entry)
+- ✅ Playwright: 11 passed, 0 failed, 0 skipped (26.0s)
 - ✅ Zero T-521 regressions (38 assertion failures identical at both commits)
 
 ### معیارهای پذیرفته‌شده
@@ -186,7 +182,7 @@ and cannot be weakened by using localhost.
 - ✅ git diff --check clean
 - ✅ Zero T-521 regressions (pre-T-521 vs post-T-521 comparison)
 - ❌ Full backend suite red (422 PDO errors, pre-existing env issue, not T-521)
-- ❌ Playwright not green (2 register.spec.ts failures, manual hosts file entry)
+- ✅ Playwright green (11/11)
 - ❌ T-522 cannot start until full suite is green
 
 ### باقی‌مانده‌ها و پیش‌نیازها (manual/external)

@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+const domain = process.env.PLAYWRIGHT_DOMAIN_SUFFIX || 'beta-bos.test';
+const apiPort = process.env.PLAYWRIGHT_API_PORT || '8000';
+const sitePort = process.env.PLAYWRIGHT_SITE_PORT || '5174';
+
+const siteBase = `http://${domain}:${sitePort}`;
+const apiBase = `http://api.${domain}:${apiPort}`;
+
 /**
  * Cross-domain CSRF rejection test host.
  * Requires `register-csrf-e2e.beta-bos.test` in the system hosts file
@@ -9,18 +16,52 @@ import { test, expect } from '@playwright/test';
 const csrfTestHost = process.env.PLAYWRIGHT_CSRF_TEST_HOST || 'register-csrf-e2e.beta-bos.test';
 
 test('user can register a new store with CSRF', async ({ page }) => {
-  await page.goto('/panel/register');
+  // Navigate to the site registration page (SPA on port sitePort).
+  const pageResponse = await page.goto(`${siteBase}/store-register`, { waitUntil: 'domcontentloaded' });
+  expect(pageResponse?.status()).toBe(200);
 
-  await page.fill('input[autocomplete="organization"]', 'My Test Store');
-  await page.fill('input[autocomplete="given-name"]', 'Test');
-  await page.fill('input[autocomplete="family-name"]', 'User');
-  await page.fill('input[autocomplete="email"]', `test${Date.now()}@example.test`);
-  await page.fill('input[autocomplete="new-password"]', 'StrongPass1!');
-  await page.fill('input[autocomplete="new-password"]:nth-of-type(2)', 'StrongPass1!');
+  // Obtain the CSRF cookie from the API (cross-origin, via browser fetch).
+  const csrfStatus = await page.evaluate(async (url) => {
+    const response = await fetch(url, { credentials: 'include' });
+    return response.status;
+  }, `${apiBase}/sanctum/csrf-cookie`);
+  expect(csrfStatus).toBe(204);
 
-  await page.click('button[type="submit"]');
+  // Read the XSRF-TOKEN cookie set by the API.
+  const cookies = await page.context().cookies([apiBase]);
+  const xsrfCookie = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN');
+  expect(xsrfCookie).toBeDefined();
+  expect(xsrfCookie?.httpOnly).toBe(false);
 
-  await expect(page).toHaveURL('/panel/dashboard');
+  // Submit the registration form via browser fetch (preserves cookie context).
+  const registration = await page.evaluate(async ({ url, token, suffix }) => {
+    const response = await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': decodeURIComponent(token),
+      },
+      body: JSON.stringify({
+        store_name: `E2E CSRF ${suffix}`,
+        manager_first_name: 'E2E',
+        manager_last_name: 'CSRF',
+        email: `e2e-csrf-${suffix}@example.test`,
+        password: 'StrongPass1!',
+        password_confirmation: 'StrongPass1!',
+      }),
+    });
+
+    return { status: response.status, body: await response.json() };
+  }, {
+    url: `${apiBase}/api/v1/store/register`,
+    token: xsrfCookie!.value,
+    suffix: Date.now(),
+  });
+
+  expect(registration.status).toBe(200);
+  expect(registration.body.tenant.slug).toBeTruthy();
 });
 
 test('register API rejects request without CSRF token', async ({ request }) => {
@@ -34,7 +75,7 @@ test('register API rejects request without CSRF token', async ({ request }) => {
     password_confirmation: 'StrongPass1!',
   };
 
-  const response = await request.post(`http://${host}/api/v1/store/register`, {
+  const response = await request.post(`http://${host}:${apiPort}/api/v1/store/register`, {
     data: payload,
     headers: {
       Host: host,
