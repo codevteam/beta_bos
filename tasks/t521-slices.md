@@ -136,26 +136,37 @@ New T-521 test files (66 - 63 = 3):
   test inherits broken transaction state → 404), others are tenant
   resolution issues in the test environment.
 
-**3. Playwright: register.spec.ts DNS resolution**
+**3. Playwright: register.spec.ts DNS resolution (2 tests)**
 
 - HEAD: 9 passed, 2 failed
-  - `register.spec.ts` uses `register-csrf-e2e.beta-bos.test` (not in hosts file)
-  - Both tests fail with `getaddrinfo ENOTFOUND register-csrf-e2e.beta-bos.test`
+  - `register.spec.ts > user can register a new store with CSRF` — needs full stack
+  - `register.spec.ts > register API rejects request without CSRF token` — needs
+    `register-csrf-e2e.beta-bos.test` in hosts file (cross-domain CSRF test)
+  - Both fail with `getaddrinfo ENOTFOUND register-csrf-e2e.beta-bos.test`
 - Pre-T-521: 8 passed, 2 failed (same register.spec.ts failures)
 - The platform-admin `allowedHosts` 403 (T-521 regression) was fixed by
   adding `allowedHosts: ['.beta-bos.test']` to `apps/platform-admin/vite.config.ts`
-- register.spec.ts failures are a **manual environment prerequisite**:
-  `register-csrf-e2e.beta-bos.test` must be added to the system hosts file
+- register.spec.ts domain is now configurable via `PLAYWRIGHT_CSRF_TEST_HOST`
+  env var, but the test fundamentally requires DNS resolution to the host
+  (it sends a real cross-origin POST to verify CSRF rejection)
+- **Manual prerequisite:** add `register-csrf-e2e.beta-bos.test` to hosts file
   (documented in `docs/v1/13-dev-environments-and-domains.md`)
 
-### Setup requirement for green full suite
+### Blockers preventing T-521-F from green
 
-Fix the PHP 8.4 + SQLite incompatibility by either:
-1. Downgrading to PHP 8.3 for test execution
-2. Configuring SQLite `transaction_mode` to `EXCLUSIVE` in database config
-3. Using PostgreSQL for test database instead of in-memory SQLite
+| # | Blocker | Scope | Fix task | Type |
+|---|---|---|---|---|
+| 1 | PHP 8.4 + SQLite transaction nesting | 422 backend test errors | T-524 (PROPOSED) | Environment |
+| 2 | register-csrf-e2e host missing | 2 Playwright test failures | Manual hosts file entry | Environment |
 
-**This is a separate proposed task (e.g., T-523), not a T-521 regression.**
+**Blocker 1:** PHP 8.4 changed SQLite transaction handling. `RefreshDatabase`
+wraps tests in a transaction; controllers using `DB::transaction()` attempt a
+nested `BEGIN` which SQLite in-memory rejects.
+
+**Blocker 2:** `register.spec.ts` sends a cross-origin POST from
+`register-csrf-e2e.beta-bos.test` to verify CSRF rejection. This requires
+DNS resolution which needs a hosts file entry. This is a real security test
+and cannot be weakened by using localhost.
 
 ### Other verification results (all green)
 
@@ -163,7 +174,7 @@ Fix the PHP 8.4 + SQLite incompatibility by either:
 - ✅ Frontend builds: 4/4 successful (platform-admin, site, store-admin, storefront)
 - ✅ Secret scan: 837 files scanned, 0 secrets found
 - ✅ git diff --check: clean
-- ✅ Playwright: 9 passed, 2 failed (2 register.spec.ts DNS prerequisite only)
+- ⚠️ Playwright: 9 passed, 2 failed (manual env prerequisite: hosts file entry)
 - ✅ Zero T-521 regressions (38 assertion failures identical at both commits)
 
 ### معیارهای پذیرفته‌شده
@@ -174,12 +185,14 @@ Fix the PHP 8.4 + SQLite incompatibility by either:
 - ✅ Secret scan passed
 - ✅ git diff --check clean
 - ✅ Zero T-521 regressions (pre-T-521 vs post-T-521 comparison)
-- ❌ Full backend suite red (pre-existing env issue, not T-521)
+- ❌ Full backend suite red (422 PDO errors, pre-existing env issue, not T-521)
+- ❌ Playwright not green (2 register.spec.ts failures, manual hosts file entry)
 - ❌ T-522 cannot start until full suite is green
 
 ### باقی‌مانده‌ها و پیش‌نیازها (manual/external)
 
-1. **PHP 8.4 + SQLite transaction fix**: resolve `BEGIN DEFERRED TRANSACTION` nesting issue (propose as T-523)
+1. **PHP 8.4 + SQLite transaction fix**: resolve `BEGIN DEFERRED TRANSACTION` nesting issue (T-524 PROPOSED)
+2. **register-csrf-e2e hosts entry**: add `127.0.0.1 register-csrf-e2e.beta-bos.test` to system hosts file
 2. **DNS/TLS واقعی**: دامنه‌های beta-bos.test فقط در محیط توسعه کار می‌کنند.
 3. **Secret store**: کلیدهای API و database credentials باید در secret store ذخیره شوند.
 4. **Production CORS/CSP values**: مقادیر CORS_ALLOWED_ORIGINS و CSP_CONNECT_SRC باید برای production تنظیم شوند.

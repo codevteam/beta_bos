@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
 
+/**
+ * Cross-domain CSRF rejection test host.
+ * Requires `register-csrf-e2e.beta-bos.test` in the system hosts file
+ * (see docs/v1/13-dev-environments-and-domains.md).
+ * Set PLAYWRIGHT_CSRF_TEST_HOST to override.
+ */
+const csrfTestHost = process.env.PLAYWRIGHT_CSRF_TEST_HOST || 'register-csrf-e2e.beta-bos.test';
+
 test('user can register a new store with CSRF', async ({ page }) => {
   await page.goto('/panel/register');
 
@@ -16,7 +24,7 @@ test('user can register a new store with CSRF', async ({ page }) => {
 });
 
 test('register API rejects request without CSRF token', async ({ request }) => {
-  const host = 'register-csrf-e2e.beta-bos.test';
+  const host = csrfTestHost;
   const payload = {
     store_name: 'CSRF Fail Store',
     manager_first_name: 'CSRF',

@@ -1,6 +1,6 @@
 # T-524 — PHP 8.4 + SQLite Test Environment Stabilization
 
-**وضعیت:** PROPOSED (not yet ACTIVE)
+**وضعیت:** PROPOSED / PARKED (not ACTIVE, not NEXT)
 **مالک:** backend test infrastructure
 **پیش‌نیاز:** None (can run independently)
 **وابسته به:** T-521-F (T-521 is BLOCKED until this is resolved)
