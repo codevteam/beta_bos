@@ -69,7 +69,7 @@ class SettingsController extends Controller
             $this->audit->log(
                 'store_setting.updated',
                 StoreSetting::class,
-                $membership->tenant_id.':'.$setting->key,
+                $membership->tenant_id,
                 $before ? $before->only(['key', 'value_json']) : null,
                 ['key' => $setting->key, 'value_json' => $setting->value_json],
                 $request,

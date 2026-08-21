@@ -296,7 +296,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on 1 pre-existing code bug (audit log subject_id type mismatch). SQLite nesting resolved by T-524-A; domain config resolved by T-524-B. PostgreSQL: 544 tests, 543 passed, 1 failure (pre-existing). Playwright 11/11 green. Pint clean, 4 builds pass. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 PARTIAL — Slices A-E DONE with proof; T-521-F partially blocked (SQLite path on PHP 8.4). PostgreSQL suite GREEN: 548 tests, 2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds pass. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -324,11 +324,12 @@ T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on 1 pre-e
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
-| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F BLOCKED on 1 pre-existing code bug (audit log subject_id). PostgreSQL: 544 tests, 543 passed, 1 failure. Playwright 11/11. Pint clean, 4 builds. |
+| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F SQLite path blocked on PHP 8.4 nesting. PostgreSQL GREEN: 548 tests/2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 | T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation |
-| T-524-B | DONE (1 bug) | Added test-only domain config to phpunit.pgsql.xml; 234→1 failures resolved. Proof: 544 tests, 543 passed, 1 pre-existing code bug (audit log subject_id bigint mismatch). |
+| T-524-B | DONE | Added test-only domain config to phpunit.pgsql.xml; 249→1 failures resolved. |
+| T-524-C | DONE | Fixed audit log subject_id: composite string → tenant_id (bigint). Proof: 548 tests, 0 failures. |
 
 ### دستور اجرای T-509
 

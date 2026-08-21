@@ -81,5 +81,10 @@ be staged, committed, reset or deleted by an agent.
 - [x] Add PLATFORM_BASE_DOMAIN and domain vars to phpunit.pgsql.xml.
 - [x] Add CORS_ALLOWED_ORIGINS and SANCTUM_STATEFUL_DOMAINS.
 - [x] Reduce failures from 249 to 1 (234 env-only failures resolved).
-- [x] Proof: 544 tests, 2382 assertions, 543 passed, 1 pre-existing bug.
-- [ ] Fix audit log subject_id type mismatch (T-524-C, separate task).
+- [x] Proof: 544 tests, 2382 assertions, 543 passed.
+
+### T-524-C — Audit log subject_id fix (DONE)
+
+- [x] Fix SettingsController: composite string → numeric tenant_id.
+- [x] Add regression tests: numeric subject_id, key in metadata, tenant isolation, no secrets.
+- [x] Proof: 548 tests, 2403 assertions, 0 failures, PostgreSQL suite GREEN.
