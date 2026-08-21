@@ -327,7 +327,7 @@ T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on one blo
 | T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F BLOCKED on PHP 8.4+SQLite nesting (422 errors, T-524 PROPOSED). Playwright 11/11 green. Zero regressions. Pint clean, 4 builds, secret scan clean. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
-| T-524 | PROPOSED | PHP 8.4 + SQLite test env fix (BEGIN DEFERRED nesting): resolve 422 PDOException errors to unblock T-521-F |
+| T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation (T-524-B PROPOSED: full suite migration) |
 
 ### دستور اجرای T-509
 

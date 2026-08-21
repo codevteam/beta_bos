@@ -66,6 +66,7 @@ services:
       POSTGRES_PASSWORD: change-me-local-only
     volumes:
       - core_postgres_data:/var/lib/postgresql/data
+      - ./docker/dev/init-test-db.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U beta_bos -d beta_bos"]
       interval: 5s

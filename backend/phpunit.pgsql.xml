@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    PHPUnit configuration for PostgreSQL test database.
+    Uses .env.testing for DB credentials (beta_bos_test database).
+    Run with: C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\phpunit --configuration phpunit.pgsql.xml
+
+    Requires:
+    1. PostgreSQL running with beta_bos_test database (docker-compose.core.yml)
+    2. backend/.env.testing with DB_CONNECTION=pgsql and credentials
+    3. Migrations run: php artisan migrate --configuration=phpunit.pgsql.xml
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:dGVzdGluZy1hcHAta2V5LXRlc3RpbmctMzItYnl0ZXM="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array" force="true"/>
+        <!-- PostgreSQL test database — credentials from .env.testing -->
+        <env name="DB_CONNECTION" value="pgsql" force="true"/>
+        <env name="DB_HOST" value="127.0.0.1" force="true"/>
+        <env name="DB_PORT" value="5432" force="true"/>
+        <env name="DB_DATABASE" value="beta_bos_test" force="true"/>
+        <env name="DB_USERNAME" value="beta_bos" force="true"/>
+        <env name="DB_PASSWORD" value="change-me-local-only" force="true"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+    </php>
+</phpunit>
