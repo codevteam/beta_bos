@@ -8,6 +8,7 @@ backend/test-results/
 
 # Local env overrides (committed example files stay)
 apps/*/.env
+backend/.env.testing
 
 # IDE
 .idea/

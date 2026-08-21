@@ -8,15 +8,14 @@ use Tests\TestCase;
 class EnvironmentValidationTest extends TestCase
 {
     /**
-     * Report the test environment database configuration.
+     * Assert the PostgreSQL test environment is correctly configured.
      *
-     * This test does NOT assert correctness of the database choice —
-     * it only reports the current state so developers can verify setup.
+     * Run with: phpunit --configuration phpunit.pgsql.xml --filter=test_postgresql_environment
      */
-    public function test_report_test_environment(): void
+    public function test_postgresql_environment(): void
     {
-        $defaultConnection = config('database.default');
-        $connectionConfig = config("database.connections.{$defaultConnection}");
+        $default = config('database.default');
+        $connectionConfig = config("database.connections.{$default}", []);
 
         $driver = $connectionConfig['driver'] ?? 'unknown';
         $database = $connectionConfig['database'] ?? 'unknown';
@@ -35,31 +34,17 @@ class EnvironmentValidationTest extends TestCase
             $migrationCount = DB::table($migrationTable)->count();
         }
 
-        $report = sprintf(
-            "Test Environment Report:\n"
-            ."  Driver: %s\n"
-            ."  Database: %s\n"
-            ."  Host: %s\n"
-            ."  Port: %s\n"
-            ."  Server Version: %s\n"
-            ."  APP_ENV: %s\n"
-            ."  Migration Table: %s (%d migrations)\n",
-            $driver,
-            $database,
-            $host,
-            $port,
-            $serverVersion,
-            $appEnv,
-            $hasMigrationTable ? 'exists' : 'missing',
-            $migrationCount
-        );
+        // ── Assertions ──────────────────────────────────────────────────
 
-        // Assert basics — makes the test visible in results.
-        $this->assertNotEmpty($driver, 'Database driver must be configured');
-        $this->assertNotEmpty($database, 'Database name must be configured');
-        $this->assertNotEquals('unknown', $driver, 'Database driver must be recognized');
+        $this->assertEquals('pgsql', $driver, 'Database driver must be pgsql (PostgreSQL)');
+        $this->assertEquals('beta_bos_test', $database, 'Database must be beta_bos_test');
+        $this->assertEquals('testing', $appEnv, 'APP_ENV must be testing');
+        $this->assertTrue($hasMigrationTable, 'Migration table must exist — run php artisan migrate');
 
-        // Include report in assertion message for visibility.
-        $this->assertTrue(true, $report);
+        // Server version should be 16+ (PostgreSQL 16 Alpine).
+        $this->assertMatchesRegularExpression('/^1[6-9]\./', $serverVersion, 'PostgreSQL version must be 16+');
+
+        // Report for visibility.
+        $this->addToAssertionCount(0); // no-op, but the test name makes it visible
     }
 }

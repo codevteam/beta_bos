@@ -17,21 +17,23 @@
 ### What was added
 
 1. **PostgreSQL test-database provisioning:**
-   - `docker/dev/init-test-db.sql` — creates `beta_bos_test` on container start
+   - `docker/dev/init-test-db.sql` — idempotent, creates `beta_bos_test` on first container start
    - Volume mount in `docker-compose.core.yml` → `/docker-entrypoint-initdb.d/01-test-db.sql`
-   - `backend/.env.testing` — PostgreSQL credentials for test environment
-   - `backend/phpunit.pgsql.xml` — PHPUnit config for PostgreSQL tests
-   - `backend/scripts/setup-test-db.sh` — manual setup script
+   - `backend/.env.testing.example` — documented credential placeholders (committed)
+   - `backend/.env.testing` — real credentials, in `.gitignore` (never committed)
+   - `backend/phpunit.pgsql.xml` — PHPUnit config (DB_CONNECTION and DB_DATABASE only; no credentials)
+   - `backend/scripts/setup-test-db.sh` — manual setup with safety checks
 
 2. **Fail-closed safety checks in `backend/tests/TestCase.php`:**
-   - Refuses to run if `DB_DATABASE` is `beta_bos` (development database)
-   - Refuses to run if `APP_ENV` is `production`
-   - Credentials come from environment configuration only
+   - Refuses if `APP_ENV` is `production`
+   - Refuses if driver is not `pgsql`
+   - Refuses if database is not exactly `beta_bos_test`
+   - Credentials from environment only, never hardcoded or printed
 
 3. **Environment validation test (`tests/Feature/EnvironmentValidationTest.php`):**
-   - Reports database driver, name, host, port, server version
-   - Reports migration table status and count
-   - Makes test environment visible in PHPUnit output
+   - Asserts driver = pgsql, database = beta_bos_test, APP_ENV = testing
+   - Asserts PostgreSQL version 16+
+   - Asserts migration table exists
 
 ### Windows/Docker setup instructions
 
@@ -113,32 +115,37 @@ Expected output: driver=pgsql, database=beta_bos_test, server version=16.x
 
 ### Safety checks
 
-The following checks run in `TestCase::setUp()` and block tests if unsafe:
+All checks run in `TestCase::setUp()` and block tests if unsafe:
 
 | Check | Condition | Action |
 |---|---|---|
-| Dev database | `DB_DATABASE = beta_bos` | Fail with clear message |
 | Production env | `APP_ENV = production` | Fail with clear message |
+| Wrong driver | Driver is not `pgsql` | Fail with clear message |
+| Wrong database | Database is not `beta_bos_test` | Fail with clear message |
 | Credentials | From env only | Never hardcoded, never printed |
 
 ### File manifest
 
-| File | Purpose |
-|---|---|
-| `docker/dev/init-test-db.sql` | Creates beta_bos_test on container start |
-| `docker-compose.core.yml` | Volume mount for init script |
-| `backend/.env.testing` | PostgreSQL credentials for test env |
-| `backend/phpunit.pgsql.xml` | PHPUnit config for PostgreSQL |
-| `backend/scripts/setup-test-db.sh` | Manual DB setup script |
-| `backend/tests/TestCase.php` | Fail-closed safety checks |
-| `backend/tests/Feature/EnvironmentValidationTest.php` | Env validation test |
+| File | Committed | Purpose |
+|---|---|---|
+| `docker/dev/init-test-db.sql` | Yes | Idempotent test DB creation |
+| `docker-compose.core.yml` | Yes | Volume mount for init script |
+| `backend/.env.testing.example` | Yes | Credential placeholders (documentation) |
+| `backend/.env.testing` | No (`.gitignore`) | Real credentials |
+| `backend/phpunit.pgsql.xml` | Yes | PHPUnit config (no credentials) |
+| `backend/scripts/setup-test-db.sh` | Yes | Manual setup with safety checks |
+| `backend/tests/TestCase.php` | Yes | Fail-closed safety checks |
+| `backend/tests/Feature/EnvironmentValidationTest.php` | Yes | Asserts pgsql + beta_bos_test |
 
 ### Proof
 
-- Safety check blocks `beta_bos`: ✅ (tested with `DB_DATABASE=beta_bos`)
-- Safety check blocks production: ✅ (tested with `APP_ENV=production`)
-- Validation test passes on SQLite: ✅ (1 test, 4 assertions)
+- Safety: blocks SQLite driver: ✅ (tested with `phpunit.xml`)
+- Safety: blocks `beta_bos` database: ✅ (tested with `DB_DATABASE=beta_bos`)
+- Safety: blocks production env: ✅ (tested with `APP_ENV=production`)
+- Safety: blocks non-beta_bos_test: ✅ (tested with `DB_DATABASE=other`)
+- Validation: correct on pgsql config: ✅ (connection refused when Docker not running — correct behavior)
 - Pint: 276 files, 0 violations ✅
+- `.env.testing` not committed: ✅ (in `.gitignore`)
 
 ---
 

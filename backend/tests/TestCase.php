@@ -16,23 +16,18 @@ abstract class TestCase extends BaseTestCase
     /**
      * Fail-closed safety check: refuse to run tests in unsafe conditions.
      *
-     * - Must not target the development database (beta_bos).
      * - Must not run with production APP_ENV.
-     * - DB credentials must come from environment configuration, not hardcoded.
+     * - Database driver must be pgsql (PostgreSQL).
+     * - Database name must be beta_bos_test.
+     * - Must not target beta_bos, unknown databases, or arbitrary external databases.
      */
     private function assertTestEnvironmentSafe(): void
     {
-        $dbDatabase = config('database.connections.'.config('database.default').'.database', '');
+        $default = config('database.default');
+        $connectionConfig = config("database.connections.{$default}", []);
+        $driver = $connectionConfig['driver'] ?? '';
+        $database = $connectionConfig['database'] ?? '';
         $appEnv = config('app.env', '');
-
-        // Block tests against the development database.
-        if (strtolower($dbDatabase) === 'beta_bos') {
-            $this->fail(
-                'TEST SAFETY: Refusing to run against the development database (beta_bos). '
-                .'Set DB_DATABASE to a test-specific database (e.g. beta_bos_test) in phpunit.xml '
-                .'or .env.testing. Current value: '.$dbDatabase
-            );
-        }
 
         // Block tests in production environment.
         if (strtolower($appEnv) === 'production') {
@@ -40,6 +35,24 @@ abstract class TestCase extends BaseTestCase
                 'TEST SAFETY: Refusing to run tests with APP_ENV=production. '
                 .'Set APP_ENV=testing in phpunit.xml or .env.testing. '
                 .'Current value: '.$appEnv
+            );
+        }
+
+        // Driver must be pgsql.
+        if ($driver !== 'pgsql') {
+            $this->fail(
+                'TEST SAFETY: Database driver must be pgsql (PostgreSQL). '
+                .'Set DB_CONNECTION=pgsql in phpunit.pgsql.xml or .env.testing. '
+                .'Current driver: '.$driver
+            );
+        }
+
+        // Database name must be exactly beta_bos_test.
+        if ($database !== 'beta_bos_test') {
+            $this->fail(
+                'TEST SAFETY: Database must be beta_bos_test. '
+                .'Set DB_DATABASE=beta_bos_test in phpunit.pgsql.xml or .env.testing. '
+                .'Current value: '.$database
             );
         }
     }
