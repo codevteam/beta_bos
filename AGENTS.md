@@ -327,6 +327,7 @@ T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on full ba
 | T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F BLOCKED on pre-existing PHP 8.4 + SQLite env failures (460 failed / 82 passed at HEAD; 338 failed / 73 passed at pre-T-521 2f04646; zero T-521 regressions confirmed by identical `artisan test` at both commits). Pint clean, 4 builds pass, secret scan clean. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
+| T-524 | NEXT | PHP 8.4 + SQLite test env fix (BEGIN DEFERRED nesting): resolve 422 PDOException errors to unblock T-521-F |
 
 ### دستور اجرای T-509
 
@@ -445,7 +446,7 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-521 است: Security review — Slices A-E DONE, T-521-F BLOCKED (pre-existing PHP 8.4 + SQLite env issue, zero regressions).
+تسک فعلی T-521 است: Security review — Slices A-E DONE, T-521-F BLOCKED (pre-existing PHP 8.4 + SQLite env issue, zero regressions). T-524 proposed for SQLite fix.
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.

@@ -14,11 +14,24 @@ export default defineConfig(({ mode }) => {
             },
         },
         server: {
-            port: 5174,
+            host: '0.0.0.0',
+            port: 5175,
+            allowedHosts: ['.beta-bos.test'],
             proxy: {
-                '/api': { target: proxyTarget, changeOrigin: true },
-                '/sanctum': { target: proxyTarget, changeOrigin: true },
+                '/api': {
+                    target: proxyTarget,
+                    cookieDomainRewrite: (originalDomain, incomingRequest) => incomingRequest.headers.host,
+                },
+                '/sanctum': {
+                    target: proxyTarget,
+                    cookieDomainRewrite: (originalDomain, incomingRequest) => incomingRequest.headers.host,
+                },
             },
+        },
+        preview: {
+            host: '0.0.0.0',
+            port: 5176,
+            allowedHosts: ['.beta-bos.test'],
         },
     };
 });

@@ -60,7 +60,11 @@ http://api.beta-bos.test/api/v1/health
 ```text
 127.0.0.1 beta-bos.test api.beta-bos.test admin.beta-bos.test
 127.0.0.1 store-1.beta-bos.test panel.store-1.beta-bos.test
+127.0.0.1 register-csrf-e2e.beta-bos.test
 ```
+
+> `register-csrf-e2e.beta-bos.test` فقط برای E2E test ثبت‌نام با CSRF لازم است.
+> این دامنه در Playwright `register.spec.ts` استفاده می‌شود.
 
 ## ترتیب اجرا
 

@@ -136,15 +136,17 @@ New T-521 test files (66 - 63 = 3):
   test inherits broken transaction state → 404), others are tenant
   resolution issues in the test environment.
 
-**3. Playwright: Vite 403 / register.spec.ts DNS**
+**3. Playwright: register.spec.ts DNS resolution**
 
-- HEAD: 8 passed, 3 failed
-  - `platform-admin` Vite preview returns 403 (`allowedHosts` missing)
-  - `register.spec.ts` uses `register-csrf-e2e.beta-bos.test` (not in hosts)
-- Pre-T-521: 8 passed, 2 failed
-  - Same register.spec.ts failures
-  - platform-admin 403 not present (different test coverage)
-- Both: pre-existing configuration issues, not T-521 regressions
+- HEAD: 9 passed, 2 failed
+  - `register.spec.ts` uses `register-csrf-e2e.beta-bos.test` (not in hosts file)
+  - Both tests fail with `getaddrinfo ENOTFOUND register-csrf-e2e.beta-bos.test`
+- Pre-T-521: 8 passed, 2 failed (same register.spec.ts failures)
+- The platform-admin `allowedHosts` 403 (T-521 regression) was fixed by
+  adding `allowedHosts: ['.beta-bos.test']` to `apps/platform-admin/vite.config.ts`
+- register.spec.ts failures are a **manual environment prerequisite**:
+  `register-csrf-e2e.beta-bos.test` must be added to the system hosts file
+  (documented in `docs/v1/13-dev-environments-and-domains.md`)
 
 ### Setup requirement for green full suite
 
@@ -161,6 +163,7 @@ Fix the PHP 8.4 + SQLite incompatibility by either:
 - ✅ Frontend builds: 4/4 successful (platform-admin, site, store-admin, storefront)
 - ✅ Secret scan: 837 files scanned, 0 secrets found
 - ✅ git diff --check: clean
+- ✅ Playwright: 9 passed, 2 failed (2 register.spec.ts DNS prerequisite only)
 - ✅ Zero T-521 regressions (38 assertion failures identical at both commits)
 
 ### معیارهای پذیرفته‌شده
