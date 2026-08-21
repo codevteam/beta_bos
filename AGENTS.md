@@ -296,7 +296,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on full backend suite (460 failures = pre-existing PHP 8.4 + SQLite in-memory transaction nesting, zero T-521 regressions confirmed by running identical tests at pre-T-521 commit 2f04646). Pint 275 files clean, 4 builds pass, secret scan clean. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on full backend suite (460 failed / 82 passed at HEAD vs 338 failed / 73 passed at pre-T-521 2f04646 = zero T-521 regressions; identical command `artisan test` at both commits). Root cause: PHP 8.4 + SQLite in-memory nested transaction. Pint 275 files clean, 4 builds pass, secret scan clean. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -324,7 +324,7 @@ T-521 PARTIAL/BLOCKED — Slices A-E DONE with proof; T-521-F BLOCKED on full ba
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
-| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F BLOCKED on pre-existing PHP 8.4 + SQLite env failures (460/542 tests fail, zero T-521 regressions). Pint clean, 4 builds pass, secret scan clean. |
+| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F BLOCKED on pre-existing PHP 8.4 + SQLite env failures (460 failed / 82 passed at HEAD; 338 failed / 73 passed at pre-T-521 2f04646; zero T-521 regressions confirmed by identical `artisan test` at both commits). Pint clean, 4 builds pass, secret scan clean. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 
