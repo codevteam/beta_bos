@@ -153,15 +153,14 @@ New T-521 test files (66 - 63 = 3):
 
 | # | Blocker | Scope | Fix task | Status |
 |---|---|---|---|---|
-| 1 | PHP 8.4 + SQLite transaction nesting | 422 backend test errors | T-524-A DONE (0 PDO errors on PostgreSQL); 235 pre-existing failures from missing PLATFORM_BASE_DOMAIN | **PARTIALLY RESOLVED** |
+| 1 | Audit log subject_id type mismatch | 1 backend test failure | T-524-C (NOT STARTED): SettingsController passes composite string to bigint column | **OPEN** |
 | 2 | ~~register.spec.ts test bugs + hosts entry~~ | ~~2 Playwright failures~~ | Fixed in this commit | **RESOLVED** |
 
-**Blocker 1 (PARTIALLY RESOLVED):** PHP 8.4 changed SQLite transaction handling.
-`RefreshDatabase` wraps tests in a transaction; controllers using
-`DB::transaction()` attempt a nested `BEGIN` which SQLite in-memory rejects.
-T-524-A resolved the PDO errors (0 on PostgreSQL). However, 235 tests
-fail on PostgreSQL due to missing `PLATFORM_BASE_DOMAIN` env var in test
-config — a pre-existing configuration gap, not a T-521 regression.
+**Blocker 1 (T-524-A+B DONE):** PHP 8.4 SQLite nesting resolved by T-524-A (PostgreSQL).
+Domain config failures resolved by T-524-B (234 failures → 0). Remaining:
+1 pre-existing code bug where SettingsController passes composite string
+`"390:contact_email"` as subject_id to audit_logs bigint column. SQLite
+accepted this; PostgreSQL rejects it. Needs T-524-C fix.
 
 **Blocker 2 (RESOLVED):** register.spec.ts had three bugs (wrong app URL,
 wrong port, wrong request method) plus missing hosts entry. All fixed.
