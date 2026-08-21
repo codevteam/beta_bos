@@ -66,3 +66,11 @@
 
 `.php/php.ini` remains the user's unrelated unstaged local change. It must not
 be staged, committed, reset or deleted by an agent.
+
+## T-524 — PostgreSQL test environment (PROPOSED/PARKED)
+
+- [ ] Create isolated `beta_bos_test` PostgreSQL database and credentials.
+- [ ] Move Feature/Integration tests from forced SQLite to PostgreSQL.
+- [ ] Keep true Unit tests database-free.
+- [ ] Isolate or port SQLite-specific migration tests.
+- [ ] Fail closed if test configuration targets `beta_bos` or production.

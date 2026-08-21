@@ -73,6 +73,19 @@ callback idempotency و media bridge. اگر framework تست موجود نیس�
 | commerce reconciliation | F-002 برای refund، settlement، inventory و audit | بعد از pilot |
 | accounting کامل | F-003 discovery و double-entry design | پس از تثبیت commerce |
 
+## وضعیت تکمیلی T-521 و محیط تست
+
+- Playwright اکنون `11 passed, 0 failed, 0 skipped` است.
+- T-521-A تا T-521-E انجام شده‌اند. وضعیت جاری فقط T-521-F است.
+- T-521-F به‌دلیل اجبار SQLite in-memory در `backend/phpunit.xml` و خطاهای
+  transaction nesting در full backend suite مسدود است.
+- runtime واقعی پروژه PostgreSQL 16 و Redis 7 است؛ SQLite runtime نیست.
+- T-524 فعلاً `PROPOSED/PARKED` است و باید محیط تست را به PostgreSQL اختصاصی
+  منتقل کند.
+- Unit testهای واقعی باید بدون database بمانند. Feature/Integration testها
+  باید روی دیتابیس جداگانهٔ `beta_bos_test` اجرا شوند.
+- T-522 تا رفع blocker محیط تست و closeout معتبر T-521 اجرا نمی‌شود.
+
 ## پیشنهادهای پس از T-523
 
 - F-001 — اتصال logging و alert عملیاتی

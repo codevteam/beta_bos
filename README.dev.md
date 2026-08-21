@@ -16,6 +16,19 @@ Add these entries to the Windows hosts file as administrator:
 127.0.0.1 store-1.beta-bos.test panel.store-1.beta-bos.test
 ```
 
+## Test database policy
+
+The application runtime uses PostgreSQL 16. PHPUnit currently forces SQLite
+in-memory in `backend/phpunit.xml`; this is a test-only setting and is not the
+application database.
+
+The target test setup is a separate PostgreSQL database such as
+`beta_bos_test`. Never point tests at the development database `beta_bos` or
+production. Use separate credentials and allow the test database to be reset.
+
+Until this setup is implemented, the full backend suite is not production-like
+proof. See `tasks/t524-sqlite-transaction-fix.md` and `tasks/plan.md`.
+
 Start core first, then store1:
 
 ```powershell

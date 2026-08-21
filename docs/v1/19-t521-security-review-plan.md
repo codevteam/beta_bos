@@ -89,6 +89,18 @@
 T-521 بدون سرور واقعی قابل اجرای repository-owned است. تأیید TLS، DNS، secret store و production target در T-522 و T-523 انجام می‌شود.
 F-001 (CORS/CSP production config) prerequisite عملیاتی بیرونی است.
 
+## وضعیت نهایی فعلی
+
+- Playwright browser suite: `11 passed, 0 failed, 0 skipped`.
+- T-521-A تا T-521-E proof دارند.
+- T-521-F هنوز بسته نشده است؛ full backend suite به‌دلیل اجبار SQLite
+  in-memory در `backend/phpunit.xml` با خطاهای transaction nesting مواجه است.
+- runtime توسعه و production هدف از PostgreSQL 16 و Redis 7 استفاده می‌کند.
+- SQLite دیتابیس runtime نیست. فقط test harness فعلی آن را مجبور می‌کند.
+- تصمیم بعدی: Feature/Integration tests به PostgreSQL test database جدا منتقل
+  شوند؛ Unit testهای واقعی بدون database اجرا شوند.
+- T-522 تا رفع blocker محیط تست و اجرای closeout معتبر شروع نمی‌شود.
+
 ## manual checklist برای owner
 
 - [ ] TLS certificate and HSTS verification on production domain.
