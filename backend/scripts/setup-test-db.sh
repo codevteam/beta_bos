@@ -18,21 +18,63 @@
 
 set -euo pipefail
 
-# ── Locate PHP binary ───────────────────────────────────────────────────
+# ── Locate PHP binary (portable: Linux runner, macOS, Windows Git Bash) ──
+#
+# Resolution order:
+#   1. Explicit $PHP_BIN (configurable for any environment).
+#   2. `php` on PATH (GitHub Actions Linux runner, local Linux/macOS).
+#   3. Common Windows dev locations (C:/... and /mnt/c/... mount styles).
+#
+# Every candidate is VERIFIED by actually executing it (`php -v`). This works on
+# CI Linux (php on PATH), on real Windows Git Bash (C:/php/...), and safely
+# rejects a Windows .exe that cannot run under a Linux shell (e.g. WSL without
+# binfmt) instead of selecting a broken binary.
 
 PHP_BIN="${PHP_BIN:-}"
 if [ -z "$PHP_BIN" ]; then
-    if [ -x "C:/php/php-8.4.24/php.exe" ]; then
-        PHP_BIN="C:/php/php-8.4.24/php.exe"
-    elif command -v php >/dev/null 2>&1; then
-        PHP_BIN="$(command -v php)"
-    else
-        echo "ERROR: PHP binary not found. Set PHP_BIN env var."
+    _candidates=()
+    if command -v php >/dev/null 2>&1; then
+        _candidates+=("$(command -v php)")
+    fi
+    _candidates+=(
+        "C:/php/php-8.4.24/php.exe"
+        "/mnt/c/php/php-8.4.24/php.exe"
+    )
+    PHP_BIN=""
+    for _c in "${_candidates[@]}"; do
+        if [ -n "$_c" ] && "$_c" -v >/dev/null 2>&1; then
+            PHP_BIN="$_c"
+            break
+        fi
+    done
+    if [ -z "$PHP_BIN" ]; then
+        echo "ERROR: PHP binary not found on PATH or at C:/php/php-8.4.24/php.exe." >&2
+        echo "Install PHP 8.4 or set PHP_BIN to the php executable." >&2
         exit 1
     fi
 fi
 
+# Fail clearly if the resolved PHP binary cannot run.
+if ! "$PHP_BIN" -v >/dev/null 2>&1; then
+    echo "ERROR: Resolved PHP binary is not executable: $PHP_BIN" >&2
+    exit 1
+fi
+
+# PHP ini: use the project ini when present, otherwise rely on PHP defaults.
+# This keeps the script working in minimal CI containers that lack the file.
 PHP_INI="${PHP_INI:-../.php/php.ini}"
+if [ -n "$PHP_INI" ] && [ ! -r "$PHP_INI" ]; then
+    PHP_INI=""
+fi
+
+# Build the php invocation so it optionally applies the project ini.
+php_cmd() {
+    if [ -n "$PHP_INI" ]; then
+        "$PHP_BIN" -c "$PHP_INI" "$@"
+    else
+        "$PHP_BIN" "$@"
+    fi
+}
 
 # ── Safety checks ───────────────────────────────────────────────────────
 
@@ -63,6 +105,13 @@ if [ -z "${DB_PASSWORD:-}" ]; then
 fi
 
 export PGPASSWORD="${DB_PASSWORD}"
+
+# PostgreSQL client must be available to provision the database.
+if ! command -v psql >/dev/null 2>&1; then
+    echo "ERROR: psql (PostgreSQL client) not found on PATH." >&2
+    echo "Install it (e.g. 'sudo apt-get install -y postgresql-client') before running this script." >&2
+    exit 1
+fi
 
 echo "Setting up test database: ${TEST_DB}"
 echo "  Host: ${DB_HOST}:${DB_PORT}"
@@ -135,7 +184,7 @@ fi
 echo "Running migrations against ${TEST_DB}..."
 cd "$(dirname "$0")/.."
 
-"${PHP_BIN}" -c "${PHP_INI}" artisan migrate \
+php_cmd artisan migrate \
     --force --database=pgsql 2>&1
 
 # ── Post-migration verification ─────────────────────────────────────────
@@ -179,7 +228,7 @@ echo "  Driver: pgsql"
 echo "  Environment: testing"
 echo "  beta_bos: not modified"
 echo ""
-echo "Run tests with:"
-echo "  C:\\php\\php-8.4.24\\php.exe -c ..\\.php\\php.ini vendor\\bin\\phpunit --configuration phpunit.pgsql.xml"
+echo "Run tests with (official PostgreSQL path):"
+echo "  php artisan test --configuration phpunit.pgsql.xml"
 
 unset PGPASSWORD

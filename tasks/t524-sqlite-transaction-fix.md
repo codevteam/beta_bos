@@ -95,10 +95,38 @@ Changes:
 - `scripts/test-config.test.mjs` validates the config policy: official command
   selects PostgreSQL, database is exactly `beta_bos_test`, production and
   `beta_bos` are rejected, and CI does not fall back to SQLite.
+- `backend/scripts/setup-test-db.sh` is now portable:
+  - PHP binary resolution tries `PHP_BIN`, then `php` on PATH (CI Linux), then
+    common Windows dev paths; every candidate is verified by executing it, so a
+    Windows `.exe` that cannot run under a Linux shell is rejected cleanly.
+  - Explicit `psql` availability check fails clearly when the client is missing.
+  - Keeps all safety checks: refuses `APP_ENV=production`, requires
+    `DB_DATABASE=beta_bos_test`, refuses `beta_bos`, and never prints the
+    password.
+- `scripts/setup-test-db.ci-proof.sh` is a reproducible Linux CI-equivalent proof:
+  it runs the REAL `setup-test-db.sh` inside a `php:8.4-cli` container with
+  PostgreSQL client + the project's PHP extensions, attached to a real
+  PostgreSQL 16 server.
 
-Result: all official commands and CI use PostgreSQL. The former SQLite
-failures (422 errors) are reported as a retired legacy path, not an active
-project blocker.
+### Runtime compatibility proof status
+
+- GitHub Actions remote run: **not executed in this environment** (no Actions
+  access from the agent).
+- Local Linux-equivalent execution: **ready via `scripts/setup-test-db.ci-proof.sh`**
+  but was **not executed in this session** because the Docker daemon was not
+  running and WSL Ubuntu lacked PHP/PostgreSQL and network access. The script
+  syntax (`bash -n`) and portability logic are verified.
+- Last verified live PostgreSQL run: the official suite passed **548 tests /
+  2403 assertions / 0 failures / 0 errors** on PostgreSQL 16 `beta_bos_test`
+  (prior session). Re-run requires a reachable PostgreSQL 16 instance, which
+  depends on the Docker runtime being available.
+- `bash -n` passes for both `setup-test-db.sh` and `setup-test-db.ci-proof.sh`.
+- `scripts/test-config.test.mjs`: 5/5 pass. Secret scan passes. Pint passes.
+  `git diff --check` clean.
+
+T-524-D acceptance of CI runtime compatibility remains **pending a live run**
+of `setup-test-db.ci-proof.sh` (or a real GitHub Actions run); the code and CI
+configuration are complete and portable.
 
 Official test command:
 
