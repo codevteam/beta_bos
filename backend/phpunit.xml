@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Default PHPUnit configuration for Beta BOS backend.
+
+  POLICY (enforced): PostgreSQL is the ONLY accepted backend test database.
+  SQLite is NOT a supported backend test database and is retired as a test
+  path. All feature, integration and acceptance tests MUST run on PostgreSQL.
+
+  This default config mirrors backend/phpunit.pgsql.xml and targets the
+  isolated PostgreSQL database `beta_bos_test` with APP_ENV=testing.
+
+  The explicit, canonical CI/test config is phpunit.pgsql.xml:
+    php artisan test --configuration phpunit.pgsql.xml
+
+  Safety guards live in tests/TestCase.php (fail-closed) and block any run that
+  is not pgsql, not beta_bos_test, or uses APP_ENV=production. The script
+  scripts/setup-test-db.sh provisions beta_bos_test and refuses beta_bos.
+-->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
@@ -23,12 +40,19 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array" force="true"/>
-        <env name="DB_CONNECTION" value="sqlite" force="true"/>
-        <env name="DB_DATABASE" value=":memory:" force="true"/>
+        <env name="DB_CONNECTION" value="pgsql" force="true"/>
+        <env name="DB_DATABASE" value="beta_bos_test" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="beta-bos.test,api.beta-bos.test,admin.beta-bos.test,panel.store-1.beta-bos.test"/>
+        <env name="PLATFORM_BASE_DOMAIN" value="beta-bos.test"/>
+        <env name="PLATFORM_ADMIN_HOST" value="admin.beta-bos.test"/>
+        <env name="STORE_ADMIN_HOST" value="panel.store-1.beta-bos.test"/>
+        <env name="STOREFRONT_HOST" value="store-1.beta-bos.test"/>
+        <env name="APP_URL" value="http://api.beta-bos.test"/>
+        <env name="CORS_ALLOWED_ORIGINS" value="http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175,http://127.0.0.1:5176,http://beta-bos.test,http://api.beta-bos.test,http://admin.beta-bos.test,http://panel.beta-bos.test:5173,http://beta-bos.test:5174,http://store-1.beta-bos.test:5175,http://admin.beta-bos.test:5176"/>
     </php>
 </phpunit>

@@ -248,9 +248,17 @@
 
 ```powershell
 & 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan config:clear
-& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test --filter=CatalogAtomicity
-& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test
+& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' bash scripts/setup-test-db.sh
+& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test --configuration phpunit.pgsql.xml --filter=CatalogAtomicity
+& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test --configuration phpunit.pgsql.xml
 & 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' vendor\bin\pint --test
+```
+
+مسیر رسمی تست backend روی PostgreSQL 16 و پایگاه‌دادهٔ `beta_bos_test` است
+(`phpunit.pgsql.xml`). SQLite پشتیبانی نمی‌شود. دستور رسمی:
+
+```text
+php artisan test --configuration phpunit.pgsql.xml
 ```
 
 ## Current execution task
@@ -296,7 +304,7 @@ blocker یا کار بعدی:
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 PARTIAL — Slices A-E DONE with proof; T-521-F partially blocked (SQLite path on PHP 8.4). PostgreSQL suite GREEN: 548 tests, 2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds pass. T-522 blocked until full suite green. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 security review: Slices A-E DONE با proof. مسیر SQLite اکنون یک مسیر legacy بازنشسته‌شده (retired) است و دیگر blocker فعال نیست؛ PostgreSQL تنها پایگاه‌دادهٔ تست پذیرفته‌شده است. PostgreSQL suite GREEN: 548 tests, 2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds pass. T-522 پس از تکمیل همین هم‌ترازی (PostgreSQL-only) آزاد است. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -324,12 +332,13 @@ T-521 PARTIAL — Slices A-E DONE with proof; T-521-F partially blocked (SQLite 
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
-| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F SQLite path blocked on PHP 8.4 nesting. PostgreSQL GREEN: 548 tests/2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds. |
+| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F SQLite path retired (legacy, not an active blocker). PostgreSQL GREEN: 548 tests/2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds. |
 | T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 | T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation |
 | T-524-B | DONE | Added test-only domain config to phpunit.pgsql.xml; 249→1 failures resolved. |
 | T-524-C | DONE | Fixed audit log subject_id: composite string → tenant_id (bigint). Proof: 548 tests, 0 failures. |
+| T-524-D | DONE | Aligned CI and docs to PostgreSQL-only: CI uses Postgres 16 + phpunit.pgsql.xml, provisions beta_bos_test, never beta_bos; phpunit.xml no longer forces SQLite; config validation test added. SQLite retired as official path. |
 
 ### دستور اجرای T-509
 
@@ -448,7 +457,7 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-521 است: Security review — Slices A-E DONE, T-521-F BLOCKED on PHP 8.4 + SQLite nesting (422 errors, T-524 PROPOSED). Playwright 11/11 green. Zero regressions.
+تسک فعلی T-521 است: Security review — Slices A-E DONE. مسیر SQLite بازنشسته‌شده (retired) است و دیگر blocker فعال نیست؛ PostgreSQL تنها پایگاه‌دادهٔ تست پذیرفته‌شده است. Playwright 11/11 green. Zero regressions.
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.

@@ -18,16 +18,31 @@ Add these entries to the Windows hosts file as administrator:
 
 ## Test database policy
 
-The application runtime uses PostgreSQL 16. PHPUnit currently forces SQLite
-in-memory in `backend/phpunit.xml`; this is a test-only setting and is not the
-application database.
+PostgreSQL 16 is the application runtime and the **only** accepted backend test
+database. SQLite is **not** a supported backend test database and is retired as
+a test path.
 
-The target test setup is a separate PostgreSQL database such as
-`beta_bos_test`. Never point tests at the development database `beta_bos` or
-production. Use separate credentials and allow the test database to be reset.
+The mandatory test database is `beta_bos_test`. It is a separate, resettable
+PostgreSQL database with its own credentials. Never point tests at the
+development database `beta_bos` or at production.
 
-Until this setup is implemented, the full backend suite is not production-like
-proof. See `tasks/t524-sqlite-transaction-fix.md` and `tasks/plan.md`.
+Official test command (PostgreSQL):
+
+```bash
+cd backend
+bash scripts/setup-test-db.sh                 # provisions beta_bos_test safely
+php artisan test --configuration phpunit.pgsql.xml
+```
+
+`backend/phpunit.xml` is the default PHPUnit config and now also targets
+PostgreSQL `beta_bos_test`; `backend/phpunit.pgsql.xml` is the explicit,
+canonical CI/test config. Both are guarded by `tests/TestCase.php` (fail-closed:
+refuses non-pgsql, non-`beta_bos_test`, or `APP_ENV=production`) and by
+`scripts/setup-test-db.sh` (refuses `beta_bos` and production).
+
+The PostgreSQL suite is production-like proof. The former SQLite path is a
+retired legacy path and is no longer an active blocker. See
+`tasks/t524-sqlite-transaction-fix.md`.
 
 Start core first, then store1:
 

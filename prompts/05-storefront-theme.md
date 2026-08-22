@@ -47,8 +47,9 @@ Deliver:
 Run from the backend folder:
 
 ```powershell
-C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test --filter=CatalogAcceptanceTest
-C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini bash scripts/setup-test-db.sh
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test --configuration phpunit.pgsql.xml --filter=CatalogAcceptanceTest
+C:\php\php-8.4.24\php.exe -c ..\.php\php.ini artisan test --configuration phpunit.pgsql.xml
 C:\php\php-8.4.24\php.exe -c ..\.php\php.ini vendor\bin\pint --test
 ```
 

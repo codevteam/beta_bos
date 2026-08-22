@@ -24,19 +24,45 @@ jobs:
         run: node --test scripts/deployment-config.test.mjs
       - name: Validate release validator
         run: node --check scripts/validate-release-artifacts.mjs
+      - name: Validate test configuration policy
+        run: node --test scripts/test-config.test.mjs
       - name: Validate workflow syntax
         run: docker run --rm -v "${{ github.workspace }}:/repo:ro" -w /repo rhysd/actionlint@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
 
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: beta_bos
+          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U beta_bos -d postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: beta_bos
+      DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+      DB_DATABASE: beta_bos_test
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f # 2.35.5
         with:
           php-version: '8.4'
-          extensions: mbstring, pdo_sqlite
+          extensions: mbstring, pdo_pgsql, gd, exif, intl, curl, fileinfo, openssl, sodium
           tools: composer:v2
           coverage: none
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Install backend dependencies
         working-directory: backend
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -45,21 +71,16 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate --force
-          mkdir -p database
-          touch database/database.sqlite
           php artisan config:clear
+      - name: Provision beta_bos_test (PostgreSQL)
+        working-directory: backend
+        run: bash scripts/setup-test-db.sh
       - name: Focused acceptance tests
         working-directory: backend
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: database/database.sqlite
-        run: php artisan test --filter='(HealthEndpointTest|AppSeparationAcceptanceTest|DirectBridgeUploadTest|PilotE2EAcceptanceTest)'
-      - name: Full backend test suite
+        run: php artisan test --configuration phpunit.pgsql.xml --filter='(HealthEndpointTest|AppSeparationAcceptanceTest|DirectBridgeUploadTest|PilotE2EAcceptanceTest)'
+      - name: Full backend test suite (PostgreSQL)
         working-directory: backend
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: database/database.sqlite
-        run: php artisan test
+        run: php artisan test --configuration phpunit.pgsql.xml
       - name: Pint
         working-directory: backend
         run: vendor/bin/pint --test

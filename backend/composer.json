@@ -46,7 +46,6 @@
         ],
         "post-create-project-cmd": [
             "@php artisan key:generate --ansi",
-            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
         ],
         "dev": [
@@ -55,7 +54,7 @@
         ],
         "lint": "@php vendor/bin/pint --test",
         "format": "@php vendor/bin/pint",
-        "test": "@php artisan test"
+        "test": "@php artisan test --configuration phpunit.pgsql.xml"
     },
     "extra": {
         "branch-alias": {

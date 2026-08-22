@@ -1,5 +1,10 @@
 # T-521 — تقسیم کار به Sliceهای کوچک
 
+> وضعیت SQLite: مسیر SQLite در phpunit.xml اکنون یک مسیر legacy بازنشسته‌شده
+> (retired) است و دیگر blocker فعال نیست. مسیر رسمی تست backend فقط PostgreSQL
+> 16 روی پایگاه‌دادهٔ `beta_bos_test` است (`phpunit.pgsql.xml`). T-524-D هم‌ترازی
+> CI و مستندات را انجام داد.
+
 هر slice هدف، فایل، تست و commit مستقل دارد. عامل فقط slice مشخص‌شده را اجرا
 کند. بازبینی دوبارهٔ sliceهای DONE ممنوع است، مگر regression قابل تکرار وجود
 داشته باشد.

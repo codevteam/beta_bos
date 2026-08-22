@@ -146,10 +146,14 @@ drill رفع شد و T-507 از `ACTIVE/BLOCKED` به `DONE` تغییر کرد. 
 
 ```powershell
 & 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan config:clear
-& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test --filter=CatalogAtomicity
-& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test
+& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' bash scripts/setup-test-db.sh
+& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test --configuration phpunit.pgsql.xml --filter=CatalogAtomicity
+& 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' artisan test --configuration phpunit.pgsql.xml
 & 'C:\php\php-8.4.24\php.exe' -c '..\.php\php.ini' vendor\bin\pint --test
 ```
+
+مسیر رسمی تست backend روی PostgreSQL 16 و پایگاه‌دادهٔ `beta_bos_test` است
+(`phpunit.pgsql.xml`). SQLite پشتیبانی نمی‌شود.
 
 `bootstrap/cache/config.php` runtime state است. قبل از تحلیل شکست، config را clear کن. `.env`، `vendor`، cache و خروجی آزمون وارد commit نمی‌شوند.
 

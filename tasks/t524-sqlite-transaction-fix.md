@@ -1,9 +1,9 @@
 # T-524 — PHP 8.4 + SQLite Test Environment Stabilization
 
-**Status:** T-524-A DONE / T-524-B DONE / T-524-C DONE — PostgreSQL suite GREEN
+**Status:** T-524-A DONE / T-524-B DONE / T-524-C DONE / T-524-D DONE — PostgreSQL is the single official backend test path
 **Owner:** backend test infrastructure
 **Prerequisite:** None (can run independently)
-**Depends on:** T-521-F (T-521 is PARTIAL — SQLite path still blocked)
+**Depends on:** T-521-F (retired — SQLite is no longer an active blocker)
 
 ## Slices
 
@@ -12,6 +12,7 @@
 | T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation |
 | T-524-B | DONE | Test-only domain config in phpunit.pgsql.xml |
 | T-524-C | DONE | Fix audit log subject_id type mismatch |
+| T-524-D | DONE | CI + docs aligned to PostgreSQL-only; SQLite retired as official path |
 
 ## T-524-A — PostgreSQL Test Environment Provisioning
 
@@ -75,3 +76,32 @@ Time: 00:42.473
 - Playwright: 11/11 green ✅
 - git diff --check: clean ✅
 - `.env.testing` not committed: ✅ (in `.gitignore`)
+
+## T-524-D — PostgreSQL-Only Alignment (retired SQLite path)
+
+Goal: make PostgreSQL the single official backend test path. SQLite is no
+longer an accepted backend test database and is treated as a retired legacy path.
+
+Changes:
+
+- CI `backend` job now runs PostgreSQL 16 (service container), provisions
+  `beta_bos_test` via `scripts/setup-test-db.sh`, and runs
+  `php artisan test --configuration phpunit.pgsql.xml`. It never connects to
+  `beta_bos` (the script and `tests/TestCase.php` refuse it). Credentials come
+  from GitHub Actions secrets; no password is committed.
+- `backend/phpunit.xml` (the default PHPUnit config) no longer forces SQLite:
+  it now targets PostgreSQL `beta_bos_test`, identical in policy to
+  `phpunit.pgsql.xml`. There is no accidental SQLite fallback.
+- `scripts/test-config.test.mjs` validates the config policy: official command
+  selects PostgreSQL, database is exactly `beta_bos_test`, production and
+  `beta_bos` are rejected, and CI does not fall back to SQLite.
+
+Result: all official commands and CI use PostgreSQL. The former SQLite
+failures (422 errors) are reported as a retired legacy path, not an active
+project blocker.
+
+Official test command:
+
+```text
+php artisan test --configuration phpunit.pgsql.xml
+```

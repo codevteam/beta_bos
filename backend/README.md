@@ -64,11 +64,11 @@ docker compose up -d
 PHP=/c/php/php-8.4.24/php.exe
 INI=../.php/php.ini
 
-# کل test suite
-$PHP -c $INI artisan test
+# کل test suite (PostgreSQL — مسیر رسمی)
+$PHP -c $INI artisan test --configuration phpunit.pgsql.xml
 
 # فقط یک فایل/متد
-$PHP -c $INI artisan test --filter=StoreDomainsTest
+$PHP -c $INI artisan test --configuration phpunit.pgsql.xml --filter=StoreDomainsTest
 
 # بررسی قالب‌بندی (بدون تغییر)
 $PHP -c $INI vendor/bin/pint --test
@@ -88,7 +88,7 @@ $PHP -c $INI vendor/bin/pint
 | --- | --- |
 | `APP_DEBUG` | فقط روی محیط توسعه `true`؛ در production حتماً `false`. |
 | `APP_LOCALE` / `APP_FALLBACK_LOCALE` | زبان پیش‌فرض (`fa`) و زبان پشتیبان (`en`). |
-| `DB_*` | تنظیمات PostgreSQL (`pgsql`). در محیط تست به `sqlite :memory:` سوییچ می‌شود. |
+| `DB_*` | تنظیمات PostgreSQL (`pgsql`). محیط تست روی پایگاه‌دادهٔ مجزای `beta_bos_test` اجرا می‌شود (SQLite پشتیبانی نمی‌شود). |
 | `REDIS_CLIENT` | روی میزبان `predis`، در Docker `phpredis` (D-009). |
 | `CACHE_STORE` / `QUEUE_CONNECTION` | پیش‌فرض `redis`. |
 | `PLATFORM_BASE_DOMAIN` | دامنهٔ پایهٔ پلتفرم برای حل tenant از Host (مثلاً `beta-bos.test`). |
