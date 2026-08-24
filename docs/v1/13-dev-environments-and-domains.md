@@ -21,11 +21,10 @@
 | store-admin | `panel.store1.test` |
 | media bridge | `media.store1.test` |
 
-## وضعیت جاری پس از T-512
+## وضعیت جاری پس از بازطراحی topology
 
-T-509، T-510، T-511 و T-512 پذیرفته شده‌اند. فاز ۷ کامل شد. تسک جاری `T-513` است
-و گیت انتخاب درگاه پرداخت، sandbox و سیاست ارسال برای فعال‌سازی فاز ۸ commerce را
-بررسی می‌کند.
+T-509 تا T-521 و T-524 پذیرفته شده‌اند. فاز ۸ commerce پذیرفته شده و Phase 9
+pilot فعال است. T-522 تا تأیید scope مالک محصول شروع نمی‌شود.
 
 در production، فروشگاه می‌تواند domain واقعی یا مسیر domain مشتری داشته باشد.
 در توسعه از پسوند `.test` استفاده می‌شود.
@@ -50,9 +49,13 @@ http://api.beta-bos.test/api/v1/health
 ## composeها
 
 - `docker-compose.core.yml` شامل shared edge، API، site، platform-admin، PostgreSQL و Redis است.
-- `docker-compose.store1.yml` شامل gateway مستقل، storefront، store-admin و media bridge فروشگاه اول است.
+- `docker-compose.store1.yml` شامل store gateway مستقل، storefront، store-admin و media bridge فروشگاه اول است.
 - shared edge دامنه‌های فروشگاه را به gateway مستقل store1 می‌فرستد.
 - volumeهای core و store جدا هستند.
+
+معماری نهایی این است: frontend، gateway و media bridge فروشگاه مستقل هستند؛ API،
+PostgreSQL و Redis در core مرکزی باقی می‌مانند. gateway فقط reverse proxy است و
+API یا منطق tenant جدید ایجاد نمی‌کند.
 
 ## hosts محلی
 
@@ -75,6 +78,13 @@ http://api.beta-bos.test/api/v1/health
 4. `http://beta-bos.test` را برای ثبت فروشگاه باز کن.
 5. پس از ثبت tenant، domainهای فروشگاه را در backend ثبت و فعال کن.
 6. سپس store-admin و storefront را با tenant واقعی پذیرش کن.
+
+## پاک‌سازی امن Docker
+
+برای توقف محیط، فقط `docker compose down` مجاز است. این فرمان volume را حذف
+نمی‌کند. `docker compose down -v`، `docker volume prune` و حذف مستقیم volumeهای
+PostgreSQL، Redis یا media بدون تأیید صریح مالک ممنوع است. برای reset تست، فقط
+`beta_bos_test` با بررسی نام دقیق هدف قرار گیرد؛ volume PostgreSQL حذف نشود.
 
 ## مرز امنیتی
 

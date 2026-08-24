@@ -26,12 +26,32 @@
 - T-516 pilot QA: DONE با proof.
 - T-517 production plan: DONE با proof.
 - T-518 deployment pipeline: **DONE** با proof repository-owned.
-- تسک فعال: T-521 (BLOCKED on pre-existing env failures).
+- T-521 security review: **DONE** با proof repository-owned.
+- تسک بعدی: T-522 به‌صورت **PROPOSED / منتظر تأیید scope مالک محصول** است.
 - قابلیت جدید commerce ممنوع است.
 - T-501 تا T-520 در `tasks/archive.md` آرشیو شده‌اند و مرور مجدد آن‌ها فقط با
   regression، تغییر قرارداد یا یافتهٔ امنیتی مجاز است.
 - `.php/php.ini` تغییر محلی کاربر و خارج از scope است؛ هرگز stage، commit، reset
   یا حذف نشود.
+
+## تقسیم مسئولیت ایجنت‌ها
+
+- **Developer agent:** کد backend، frontend، تست، migration و مستندات مربوط به
+  تسک مصوب را تغییر می‌دهد.
+- **DevOps agent:** Docker، Compose، Caddy، shared edge، store gateway، شبکه،
+  volume، CI/CD، queue، scheduler و runtime زیرساختی را تغییر می‌دهد.
+- تغییر مشترک فقط پس از ثبت قرارداد و مشخص شدن مالک فایل انجام شود.
+- volumeهای PostgreSQL، Redis و media بدون تأیید صریح مالک حذف یا reset نشوند.
+- `docker compose down` مجاز است؛ `down -v` و `docker volume prune` ممنوع است.
+
+## قرارداد محیط توسعه
+
+Core مرکزی است: `beta-bos.test`، `api.beta-bos.test`، `admin.beta-bos.test`،
+PostgreSQL و Redis.
+
+Store 1 مستقل است: `store1.test`، `panel.store1.test` و `media.store1.test`.
+Frontendها، gateway و media bridge فروشگاه مستقل هستند. API مرکزی باید Host
+فروشگاه را از gateway دریافت کند و tenant را فقط از host ثبت‌شده resolve کند.
 
 ## فهرست تسک‌های اجرایی
 
@@ -266,7 +286,7 @@ php artisan test --configuration phpunit.pgsql.xml
 این بخش تاریخی است و توسط **مرجع نهایی وضعیت و کار جاری** جایگزین شده است.
 
 Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-T-516 DONE با proof. T-517 DONE با proof. T-518 DONE با proof repository pipeline. T-519 DONE با proof repository monitoring. T-520 نیز DONE و آرشیو شده است؛ تسک فعال T-521 است.
+T-516 تا T-521 و T-524 DONE با proof هستند. T-522 PROPOSED و منتظر تأیید scope مالک محصول است.
 
 قابلیت جدید ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود و سپس
 به فهرست نهایی تسک‌ها اضافه شود.
@@ -299,12 +319,15 @@ Pint:
 blocker یا کار بعدی:
 ```
 
-## مرجع نهایی وضعیت و کار جاری — ۲۰۲۶-۰۸-۱۸
+## مرجع نهایی وضعیت و کار جاری — ۲۰۲۶-۰۸-۲۴
 
 این بخش بر فهرست‌های تاریخی بالا اولویت دارد.
 
 وضعیت فعلی: Phase 8 پذیرفته شده است. Phase 9 فعال است.
-T-521 security review: Slices A-E DONE با proof. مسیر SQLite اکنون یک مسیر legacy بازنشسته‌شده (retired) است و دیگر blocker فعال نیست؛ PostgreSQL تنها پایگاه‌دادهٔ تست پذیرفته‌شده است. PostgreSQL suite GREEN: 548 tests, 2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds pass. T-522 پس از تکمیل همین هم‌ترازی (PostgreSQL-only) آزاد است. قابلیت جدید خارج از مسیر پایلوت ابتدا در
+T-521 security review و هم‌ترازی PostgreSQL DONE هستند. مسیر SQLite بازنشسته است؛
+PostgreSQL تنها پایگاه‌دادهٔ تست پذیرفته‌شده است. topology توسعه با shared edge،
+store gateway مستقل و API/PostgreSQL/Redis مرکزی هم‌تراز شده است. T-522 تا تأیید
+scope پایلوت توسط مالک محصول شروع نمی‌شود. قابلیت جدید خارج از مسیر پایلوت ابتدا در
 `docs/v1/10-future-and-decisions.md` ثبت شود.
 
 | وظیفه | وضعیت | شرح کوتاه |
@@ -332,13 +355,24 @@ T-521 security review: Slices A-E DONE با proof. مسیر SQLite اکنون ی
 | T-518 | DONE | Deployment pipeline: مسیر deploy مستقل برای api و چهار app و media bridge؛ proof: focused Node روی Linux ۷ تست، backend ۳۹۷ تست/۲۰۲۲ assertion، Pint، build چهار app، artifact validator، secret scan و actionlint |
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
-| T-521 | PARTIAL | Security review: Slices A-E DONE; T-521-F SQLite path retired (legacy, not an active blocker). PostgreSQL GREEN: 548 tests/2403 assertions, 0 failures. Playwright 11/11. Pint clean, 4 builds. |
-| T-522 | NEXT | Pilot tenant setup با داده، دامنه، storage bridge و سناریوهای تست |
+| T-521 | DONE | Security review، CSP/CORS، auth، rate limit، media isolation و Playwright؛ PostgreSQL suite سبز و مسیر SQLite بازنشسته است. |
+| T-522 | PROPOSED | Pilot scope و acceptance باید ابتدا توسط مالک محصول تأیید شود؛ سپس به sliceهای کوچک تقسیم می‌شود. |
 | T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
 | T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation |
 | T-524-B | DONE | Added test-only domain config to phpunit.pgsql.xml; 249→1 failures resolved. |
 | T-524-C | DONE | Fixed audit log subject_id: composite string → tenant_id (bigint). Proof: 548 tests, 0 failures. |
 | T-524-D | DONE | Aligned CI and docs to PostgreSQL-only: CI uses Postgres 16 + phpunit.pgsql.xml, provisions beta_bos_test, never beta_bos; phpunit.xml no longer forces SQLite; config validation test added. SQLite retired as official path. |
+
+### قرارداد T-522
+
+T-522 تا تأیید مالک محصول فعال نمی‌شود. پس از تأیید، اجرای آن به‌ترتیب زیر است:
+
+1. `T-522-A` — tenant و domain binding پایلوت.
+2. `T-522-B` — seed catalog و media bridge.
+3. `T-522-C` — مسیر customer تا order با providerهای انتخاب‌شده.
+4. `T-522-D` — acceptance خودکار و گزارش pilot readiness.
+
+هر slice باید مالک فایل، acceptance criteria، تست خودکار و proof مستقل داشته باشد.
 
 ### دستور اجرای T-509
 
@@ -457,7 +491,9 @@ T-507 فقط با proof ثبت‌شده در `docs/v1/11-restore-drill-runbook.m
 
 بدون پرسیدن اینکه چه کاری انجام بدهی، اولین وظیفهٔ ACTIVE را از AGENTS.md انتخاب کن.
 وضعیت فعلی: Phase 8 commerce پذیرفته شده است. Phase 9 پایلوت فعال است.
-تسک فعلی T-521 است: Security review — Slices A-E DONE. مسیر SQLite بازنشسته‌شده (retired) است و دیگر blocker فعال نیست؛ PostgreSQL تنها پایگاه‌دادهٔ تست پذیرفته‌شده است. Playwright 11/11 green. Zero regressions.
+تسک فعلی فعال وجود ندارد؛ T-521 DONE است و T-522 تا تأیید scope مالک محصول
+PROPOSED است. مسیر SQLite بازنشسته‌شده است و PostgreSQL تنها پایگاه‌دادهٔ تست
+پذیرفته‌شده است. topology توسعه shared edge + store gateway مستقل دارد.
 T-516 E2E pilot QA DONE با proof.
 T-517 production plan DONE با proof.
 T-507 restore drill و T-515 pilot readiness DONE هستند.

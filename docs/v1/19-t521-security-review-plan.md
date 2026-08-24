@@ -93,13 +93,13 @@ F-001 (CORS/CSP production config) prerequisite عملیاتی بیرونی اس
 
 - Playwright browser suite: `11 passed, 0 failed, 0 skipped`.
 - T-521-A تا T-521-E proof دارند.
-- T-521-F هنوز بسته نشده است؛ full backend suite به‌دلیل اجبار SQLite
-  in-memory در `backend/phpunit.xml` با خطاهای transaction nesting مواجه است.
+- T-521-F با PostgreSQL-only test path بسته شده است؛ full suite و Playwright سبز
+  هستند و مسیر SQLite بازنشسته است.
 - runtime توسعه و production هدف از PostgreSQL 16 و Redis 7 استفاده می‌کند.
-- SQLite دیتابیس runtime نیست. فقط test harness فعلی آن را مجبور می‌کند.
-- تصمیم بعدی: Feature/Integration tests به PostgreSQL test database جدا منتقل
-  شوند؛ Unit testهای واقعی بدون database اجرا شوند.
-- T-522 تا رفع blocker محیط تست و اجرای closeout معتبر شروع نمی‌شود.
+- SQLite دیتابیس runtime یا مسیر رسمی test نیست.
+- Feature/Integration tests روی `beta_bos_test` اجرا می‌شوند و Unit testهای واقعی
+  بدون database می‌مانند.
+- T-522 فقط پس از تأیید scope مالک محصول و آماده‌شدن acceptance contract شروع می‌شود.
 
 ## manual checklist برای owner
 
@@ -157,7 +157,8 @@ Rewritten as real page-based tests (not just `request` fixture):
 
 ### ۶. Limitations
 
-- **Playwright browser execution blocked**: `@playwright/test` is installed but Chromium binary download fails (network restriction in this environment). Tests are written and ready to execute when Playwright browsers are available. **T-521 status: PARTIAL** until browser execution proof is obtained.
+- Playwright browser proof is complete: 11 tests passed, 0 failed, 0 skipped.
+  PostgreSQL suite is green and SQLite is a retired legacy path. T-521 is DONE.
 - **GD extension**: Resolved by using `php.exe -c ..\.php\php.ini` which loads `extension=gd`. All 509 tests pass with this flag. PHPUnit must always be invoked with `-c ..\.php\php.ini`.
 - CORS preflight: Laravel's built-in `HandleCors` middleware may intercept OPTIONS before custom `CorsMiddleware`. Tests verify no CORS headers for unknown origins.
 - CSP verification of production Vite builds requires running Playwright against the built SPA. Source grep confirms no `eval()`/`new Function()` in any app.

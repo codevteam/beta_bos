@@ -45,6 +45,7 @@
 19. [برنامهٔ بازبینی امنیت T-521](19-t521-security-review-plan.md)
 20. [برنامهٔ اجرای پایلوت و وابستگی‌های بیرونی](20-pilot-execution-and-dependencies.md)
 21. [نقشهٔ commerce و accounting](21-commerce-and-accounting-roadmap.md)
+22. [توپولوژی توسعه و مالکیت زیرساخت](22-local-topology-and-ownership.md)
 
 ## قانون مالکیت محتوا
 
@@ -71,5 +72,6 @@
 | بازبینی امنیت T-521 | `19-t521-security-review-plan.md` |
 | اجرای پایلوت و سرویس‌های بیرونی | `20-pilot-execution-and-dependencies.md` |
 | commerce پس از پایلوت و accounting | `21-commerce-and-accounting-roadmap.md` |
+| topology توسعه و مالکیت زیرساخت | `22-local-topology-and-ownership.md` |
 
 یک قاعده نباید در چند فایل مالک داشته باشد. فایل‌های دیگر فقط به آن ارجاع می‌دهند.

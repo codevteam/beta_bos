@@ -18,6 +18,8 @@
 | T-518 | DONE | repository deployment pipeline |
 | T-519 | DONE | repository monitoring و incident readiness |
 | T-520 | DONE | UX، accessibility و translation boundary |
+| T-521 | DONE | security review، CSP/CORS، auth، rate limit، media isolation و Playwright |
+| T-524-A تا T-524-D | DONE | PostgreSQL test path، audit compatibility و PostgreSQL-only CI alignment |
 
 ## قاعدهٔ بازگشایی
 

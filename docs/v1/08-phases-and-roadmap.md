@@ -212,7 +212,7 @@ Proof: `docs/v1/17-production-environment-plan.md`، Pint سبز.
 4. ~~T-519 — Monitoring and incident readiness.~~ — DONE با proof repository.
 5. ~~T-520 — UX polish.~~ — DONE با proof repository.
 6. ~~T-521 — Security review~~ — DONE با proof.
-7. T-522 — Pilot tenant setup — NEXT after T-521.
+7. T-522 — Pilot tenant setup — PROPOSED; starts only after owner scope approval.
 8. T-523 — Production restore drill — NEXT after an operational target exists.
 
 قابلیت جدید خارج از این مسیر ابتدا در `docs/v1/10-future-and-decisions.md` ثبت شود.

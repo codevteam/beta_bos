@@ -10,10 +10,17 @@ Commerce پایه پذیرفته شده است: catalog، cart، checkout، orde
 
 ## کارهای بعدی commerce
 
-1. T-521 امنیت مسیرهای موجود را نهایی کند.
-2. T-522 tenant پایلوت و دادهٔ واقعی آزمایشی را آماده کند.
+1. T-521 امنیت مسیرهای موجود را نهایی کرده است.
+2. T-522 پس از تأیید scope مالک، tenant پایلوت و دادهٔ آزمایشی را آماده کند.
 3. T-523 restore production-like را اثبات کند.
 4. بعد از پایلوت، reconciliation پرداخت، refund policy، return policy، inventory ledger و گزارش سفارش بررسی شود.
+
+## مرز تصمیم و پیاده‌سازی
+
+انتخاب providerهای payment، email، SMS و push تصمیم مالک محصول است. Developer تا
+ثبت این تصمیم فقط از fake provider یا sandbox مصوب استفاده می‌کند و secret واقعی
+را در repository یا chat قرار نمی‌دهد. DevOps مسئول آماده‌سازی runtime و secret
+injection پس از تصمیم مالک است.
 
 ## accounting پیشنهادی
 

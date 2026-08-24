@@ -2,8 +2,8 @@
 
 The development environment uses two compose projects:
 
-- `docker-compose.core.yml`: gateway, API, site, platform admin, PostgreSQL and Redis.
-- `docker-compose.store1.yml`: the first store storefront, store admin and media bridge.
+- `docker-compose.core.yml`: shared edge, API, site, platform admin, PostgreSQL and Redis.
+- `docker-compose.store1.yml`: independent store gateway, storefront, store admin and media bridge.
 
 The gateway is the only public entry point. It does not create a second API.
 Requests under `/api` on a store domain are proxied to the same `api` service and
@@ -63,6 +63,10 @@ Stop without deleting volumes:
 docker compose -p beta-bos-store1 -f docker-compose.store1.yml down
 docker compose -p beta-bos-core -f docker-compose.core.yml down
 ```
+
+`down` preserves volumes. Do not use `down -v` or `docker volume prune` for this
+environment. PostgreSQL, Redis and media volumes contain development data and
+are not disposable by default.
 
 ## PostgreSQL Access (Navicat / DBeaver)
 

@@ -13,6 +13,10 @@
 - provider ایمیل و push انتخاب نشده است.
 - `.php/php.ini` فقط تغییر محلی توسعه است و نباید commit شود.
 
+Topology توسعه نهایی شده است: shared edge در core، store gateway مستقل برای
+`store1.test`، `panel.store1.test` و `media.store1.test`، و API/PostgreSQL/Redis
+مرکزی در core. T-522 تا تأیید scope مالک محصول PROPOSED است.
+
 ## تصمیم‌های موردنیاز مالک
 
 ### دامنه و برند
@@ -31,12 +35,12 @@
 
 مالک باید برای email، provider، دامنه ارسال، SPF، DKIM، DMARC و آدرس reply-to را آماده کند. برای push باید channel، کلید server، public application ID و سیاست opt-in مشخص شود. credential را در چت یا repository ارسال نکن؛ فقط نام provider و وضعیت تنظیم را اعلام کن.
 
-## کارهای T-522
+## کارهای T-522 پس از تأیید scope
 
-- tenant پایلوت را با دادهٔ حداقلی بساز.
-- دامنه و host routing را ثبت کن.
-- storage bridge tenant را جدا کن.
-- سناریوی ثبت فروشگاه، ساخت محصول، media، storefront، customer، cart، checkout و order را اجرا کن.
+- T-522-A: tenant و host binding را برای سه دامنهٔ store1 ثبت و تست کن.
+- T-522-B: catalog seed و media bridge tenant را provision و تست کن.
+- T-522-C: registration، customer، cart، checkout و order را با provider مصوب اجرا کن.
+- T-522-D: acceptance خودکار و closeout مالک را ثبت کن.
 - owner و مسیر escalation را ثبت کن.
 
 ## کارهای T-523

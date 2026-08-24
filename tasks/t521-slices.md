@@ -18,7 +18,7 @@
 | T-521-C | rate-limit identity و 429 | DONE در commit 61fcc06 |
 | T-521-D | CSP/CORS و production config | DONE env-driven production fail-closed |
 | T-521-E | media tenant isolation و signed URL | DONE در commit 61fcc06 |
-| T-521-F | جمع‌بندی نهایی و بستن T-521 | BLOCKED — 0 failures on PostgreSQL |
+| T-521-F | جمع‌بندی نهایی و بستن T-521 | DONE — PostgreSQL suite و Playwright سبز |
 
 ## قانون اجرای slice
 
@@ -35,22 +35,21 @@ suite کامل فقط در T-521-F اجرا شود، مگر برای تشخیص 
 
 ## T-521-F — Final closeout
 
-وضعیت: The PostgreSQL suite is green (548 tests, 0 failures). However,
-T-521-F requires running the full suite with the SQLite configuration
-(`phpunit.xml`) which still has 460 failures from PHP 8.4 + SQLite
-transaction nesting. The PostgreSQL path proves the code is correct.
+وضعیت: The PostgreSQL suite is green and is the only official backend test path.
+SQLite is a retired legacy path and is not an active blocker.
 
-### Blockers preventing T-521-F from green
+### Historical SQLite issue
 
 | # | Blocker | Scope | Fix task | Status |
 |---|---|---|---|---|
-| 1 | PHP 8.4 + SQLite transaction nesting | 460 backend test errors on SQLite | T-524-A/B DONE (PostgreSQL path green) | **SQLite path BLOCKED** |
+| 1 | PHP 8.4 + SQLite transaction nesting | 460 backend test errors on SQLite | T-524-A تا T-524-D | **retired; not an active blocker** |
 
-**Blocker 1:** PHP 8.4 changed SQLite transaction handling.
+**Historical note:** PHP 8.4 changed SQLite transaction handling.
 `RefreshDatabase` wraps tests in a transaction; controllers using
-`DB::transaction()` attempt a nested `BEGIN` which SQLite in-memory rejects.
-T-524-A/B resolved this by switching the test environment to PostgreSQL.
-The SQLite configuration (`phpunit.xml`) remains broken on PHP 8.4.
+مسیر SQLite به‌دلیل ناسازگاری transaction nesting بازنشسته شد. مسیر رسمی تست فقط
+PostgreSQL 16 روی `beta_bos_test` است و این موضوع دیگر blocker پروژه نیست.
+T-524-A تا T-524-D با انتقال مسیر رسمی تست به PostgreSQL این موضوع را از مسیر
+اجرایی خارج کردند. SQLite برای تست backend پشتیبانی نمی‌شود.
 
 ### Other verification results (all green)
 
