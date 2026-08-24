@@ -62,6 +62,33 @@ class StorefrontDomainAcceptanceTest extends TestCase
     }
 
     #[Test]
+    public function storefront_accepts_a_registered_store_host_outside_the_core_domain(): void
+    {
+        $tenant = Tenant::factory()->create(['slug' => 'store-1']);
+        Store::factory()->for($tenant)->create();
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => 'store1.test',
+            'type' => 'custom',
+            'is_primary' => true,
+        ]);
+
+        [$tenant, , , $token] = $this->setUpTenantMember(tenant: $tenant);
+        $category = Category::factory()->for($tenant)->create();
+        $product = Product::factory()->for($tenant)->for($category)->create([
+            'status' => ProductStatus::Active,
+            'slug' => 'independent-domain-product',
+        ]);
+        ProductVariant::factory()->for($product)->create([
+            'price' => 1000,
+            'status' => 'active',
+        ]);
+
+        $this->tenantRequest('get', '/api/v1/public/products', host: 'store1.test', token: $token)
+            ->assertOk()
+            ->assertJsonPath('products.0.slug', 'independent-domain-product');
+    }
+
+    #[Test]
     public function storefront_hides_draft_and_archived_products(): void
     {
         $tenant = $this->createStoreTenant('store-1');

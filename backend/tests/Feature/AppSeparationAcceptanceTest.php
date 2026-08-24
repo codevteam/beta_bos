@@ -426,7 +426,7 @@ class AppSeparationAcceptanceTest extends TestCase
     public function test_storefront_auth_login_endpoint_requires_tenant_context(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
-        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
@@ -443,7 +443,7 @@ class AppSeparationAcceptanceTest extends TestCase
     public function test_storefront_auth_login_works_with_tenant_context(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
-        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
@@ -475,7 +475,7 @@ class AppSeparationAcceptanceTest extends TestCase
         $this->withoutMiddleware(VerifyCsrfToken::class);
 
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
-        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         $plainKey = ApiKey::generateKey();
@@ -506,7 +506,7 @@ class AppSeparationAcceptanceTest extends TestCase
         $this->withoutMiddleware(VerifyCsrfToken::class);
 
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
-        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
         $platformAdmin = User::factory()->create([
             'password' => Hash::make('secret'),
@@ -537,7 +537,7 @@ class AppSeparationAcceptanceTest extends TestCase
     public function test_storefront_auth_login_rejects_user_without_membership(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
-        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         $plainKey = ApiKey::generateKey();
@@ -613,7 +613,7 @@ class AppSeparationAcceptanceTest extends TestCase
     public function test_storefront_auth_logout_requires_tenant_context(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
-        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
 
         // Without tenant context (no Host header), the route returns 404.
@@ -663,7 +663,7 @@ class AppSeparationAcceptanceTest extends TestCase
     public function test_storefront_auth_logout_works(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'store-1']);
-        $domain = Domain::factory()->for($tenant)->create(['host' => 'store-1.beta-bos.test', 'status' => 'active']);
+        $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         $plainKey = ApiKey::generateKey();

@@ -357,7 +357,7 @@ T-521 security review: Slices A-E DONE با proof. مسیر SQLite اکنون ی
 
 1. `docs/v1/13-dev-environments-and-domains.md` را بخوان.
 2. ثبت‌نام فروشگاه را از `beta-bos.test/store-register` بررسی کن.
-3. storefront را روی `store-1.beta-bos.test` باز کن.
+3. storefront را روی `store1.test` باز کن.
 4. درخواست‌های API از همان gateway به `api.beta-bos.test` برسند.
 5. محصولات active نمایش داده شوند.
 6. محصولات draft و archived نمایش داده نشوند.

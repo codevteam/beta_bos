@@ -47,12 +47,12 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
-        <env name="SANCTUM_STATEFUL_DOMAINS" value="beta-bos.test,api.beta-bos.test,admin.beta-bos.test,panel.store-1.beta-bos.test"/>
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="beta-bos.test,api.beta-bos.test,admin.beta-bos.test,store1.test,panel.store1.test"/>
         <env name="PLATFORM_BASE_DOMAIN" value="beta-bos.test"/>
         <env name="PLATFORM_ADMIN_HOST" value="admin.beta-bos.test"/>
-        <env name="STORE_ADMIN_HOST" value="panel.store-1.beta-bos.test"/>
-        <env name="STOREFRONT_HOST" value="store-1.beta-bos.test"/>
+        <env name="STORE_ADMIN_HOST" value="panel.store1.test"/>
+        <env name="STOREFRONT_HOST" value="store1.test"/>
         <env name="APP_URL" value="http://api.beta-bos.test"/>
-        <env name="CORS_ALLOWED_ORIGINS" value="http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175,http://127.0.0.1:5176,http://beta-bos.test,http://api.beta-bos.test,http://admin.beta-bos.test,http://panel.beta-bos.test:5173,http://beta-bos.test:5174,http://store-1.beta-bos.test:5175,http://admin.beta-bos.test:5176"/>
+        <env name="CORS_ALLOWED_ORIGINS" value="http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175,http://127.0.0.1:5176,http://beta-bos.test,http://api.beta-bos.test,http://admin.beta-bos.test,http://store1.test,http://panel.store1.test,http://media.store1.test"/>
     </php>
 </phpunit>

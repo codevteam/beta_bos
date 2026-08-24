@@ -16,7 +16,7 @@
 در محیط توسعه، مسیر رسمی ثبت‌نام `http://beta-bos.test/store-register` است. پس از
 ثبت موفق، backend tenant، دامنهٔ storefront و دامنهٔ پیش‌فرض store-admin را می‌سازد.
 برای tenant با slug `store-1` این دو دامنه به‌ترتیب
-`store-1.beta-bos.test` و `panel.store-1.beta-bos.test` هستند.
+`store1.test` و `panel.store1.test` هستند.
 
 `api_key` فقط برای bootstrap اولیه برگردانده می‌شود. این مقدار secret است، نباید
 در log یا bundle قرار بگیرد و اگر در محیط توسعه افشا شد باید rotate شود. ارتباط

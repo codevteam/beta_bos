@@ -708,7 +708,7 @@ class SecurityAcceptanceTest extends TestCase
         $this->assertNull($normalizer->normalize('127.0.0.1'));
         $this->assertNull($normalizer->normalize('192.168.1.1'));
         $this->assertNull($normalizer->normalize(''));
-        $this->assertNotNull($normalizer->normalize('store-1.beta-bos.test'));
+        $this->assertNotNull($normalizer->normalize('store1.test'));
     }
 
     // ── 21. Platform-admin token expiration ────────────────────────────

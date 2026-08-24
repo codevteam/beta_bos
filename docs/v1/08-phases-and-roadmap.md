@@ -320,7 +320,7 @@ Defectهای گزارش‌شده توسط owner در pilot test اصلاح شد.
 | # | defect | severity | اصلاح |
 |---|--------|----------|-------|
 | P0-1 | CSRF failure از beta-bos.test به api.beta-bos.test | high | `SESSION_DOMAIN=.beta-bos.test`، `SANCTUM_STATEFUL_DOMAINS` اضافه شد، `SESSION_SAME_SITE=lax` |
-| P0-2 | 500 از /store/info روی panel.store-1.beta-bos.test | high | `StoreInfoController` defensive tenant context check اضافه شد |
+| P0-2 | 500 از /store/info روی panel.store1.test | high | `StoreInfoController` defensive tenant context check اضافه شد |
 | P0-3 | 500 از /public/products و /categories | high | `PublicStorefrontController` از `withoutGlobalScopes()` استفاده می‌کند + safe error handling + logging |
 | P0-4 | Platform-admin /tenants crash: Cannot read properties of undefined | medium | `TenantsView.vue` null-safe `response.data.tenants ?? []` اضافه شد |
 

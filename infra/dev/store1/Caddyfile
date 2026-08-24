@@ -1,0 +1,47 @@
+http://store1.test {
+    handle /api/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+
+    handle /sanctum/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+
+    handle {
+        reverse_proxy storefront:5175
+    }
+}
+
+http://panel.store1.test {
+    handle /api/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+
+    handle /sanctum/* {
+        reverse_proxy api:8000 {
+            header_up Host {host}
+            header_up X-Forwarded-Host {host}
+        }
+    }
+
+    handle {
+        reverse_proxy store-admin:5173
+    }
+}
+
+http://media.store1.test {
+    reverse_proxy media-bridge:8080
+}
+
+:80 {
+    respond 404
+}

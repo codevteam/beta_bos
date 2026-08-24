@@ -12,7 +12,7 @@ http://beta-bos.test {
         }
     }
     handle {
-        reverse_proxy site:80
+        reverse_proxy site:5174
     }
 }
 
@@ -21,41 +21,16 @@ http://api.beta-bos.test {
 }
 
 http://admin.beta-bos.test {
-    reverse_proxy platform-admin:80
+    reverse_proxy platform-admin:5175
 }
 
-http://store-1.beta-bos.test {
-    handle /api/* {
-        reverse_proxy api:8000 {
-            header_up Host {host}
-            header_up X-Forwarded-Host {host}
-        }
-    }
-    handle /sanctum/* {
-        reverse_proxy api:8000 {
-            header_up Host {host}
-            header_up X-Forwarded-Host {host}
-        }
-    }
-    handle {
-        reverse_proxy store1-storefront:80
+http://store1.test, http://panel.store1.test, http://media.store1.test {
+    reverse_proxy store1-gateway:80 {
+        header_up Host {host}
+        header_up X-Forwarded-Host {host}
     }
 }
 
-http://panel.store-1.beta-bos.test {
-    handle /api/* {
-        reverse_proxy api:8000 {
-            header_up Host {host}
-            header_up X-Forwarded-Host {host}
-        }
-    }
-    handle /sanctum/* {
-        reverse_proxy api:8000 {
-            header_up Host {host}
-            header_up X-Forwarded-Host {host}
-        }
-    }
-    handle {
-        reverse_proxy store1-store-admin:80
-    }
+:80 {
+    respond 404
 }

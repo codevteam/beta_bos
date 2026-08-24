@@ -17,8 +17,9 @@
 
 | ورودی | نمونه |
 |---|---|
-| storefront | `store-1.beta-bos.test` |
-| store-admin | `panel.store-1.beta-bos.test` |
+| storefront | `store1.test` |
+| store-admin | `panel.store1.test` |
+| media bridge | `media.store1.test` |
 
 ## وضعیت جاری پس از T-512
 
@@ -48,9 +49,9 @@ http://api.beta-bos.test/api/v1/health
 
 ## composeها
 
-- `docker-compose.core.yml` شامل gateway، API، site، platform-admin، PostgreSQL و Redis است.
-- `docker-compose.store1.yml` شامل storefront، store-admin و media bridge فروشگاه اول است.
-- compose فروشگاه به شبکهٔ `beta_bos_dev` وصل می‌شود؛ gateway در core باقی می‌ماند.
+- `docker-compose.core.yml` شامل shared edge، API، site، platform-admin، PostgreSQL و Redis است.
+- `docker-compose.store1.yml` شامل gateway مستقل، storefront، store-admin و media bridge فروشگاه اول است.
+- shared edge دامنه‌های فروشگاه را به gateway مستقل store1 می‌فرستد.
 - volumeهای core و store جدا هستند.
 
 ## hosts محلی
@@ -59,7 +60,7 @@ http://api.beta-bos.test/api/v1/health
 
 ```text
 127.0.0.1 beta-bos.test api.beta-bos.test admin.beta-bos.test
-127.0.0.1 store-1.beta-bos.test panel.store-1.beta-bos.test
+127.0.0.1 store1.test panel.store1.test media.store1.test
 127.0.0.1 register-csrf-e2e.beta-bos.test
 ```
 
@@ -88,16 +89,16 @@ http://api.beta-bos.test/api/v1/health
 1. core compose سالم اجرا شد و سه دامنهٔ core پاسخ موفق دادند.
 2. ثبت فروشگاه از `http://beta-bos.test/store-register` انجام شد.
 3. tenant آزمایشی با slug `store-1` ساخته شد.
-4. compose فروشگاه اول با دامنه‌های `store-1.beta-bos.test` و
-   `panel.store-1.beta-bos.test` اجرا شد.
+4. compose فروشگاه اول با دامنه‌های `store1.test`،
+   `panel.store1.test` و `media.store1.test` اجرا شد.
 5. health پنل از همان gateway پاسخ موفق داد.
-6. ورود store-admin از `panel.store-1.beta-bos.test` با API key و session موفق بود.
+6. ورود store-admin از `panel.store1.test` با API key و session موفق بود.
 7. rotation کلید API در پنل store-admin teste شد و کلید قبلی غیرفعال شد.
 8. build هر چهار app (site، storefront، store-admin، platform-admin) سبز بود.
 9. تست focused `DomainAwareAcceptanceTest` با ۵ passed (126 assertions) اضافه و اجرا شد.
 10. هیچ secret، token یا storage path خام در bundleهای frontend وجود نداشت.
 11. تست focused `StorefrontDomainAcceptanceTest` با ۵ passed (15 assertions) اضافه و اجرا شد:
-    - catalog active از Host فروشگاه `store-1.beta-bos.test` بازمی‌گردد.
+    - catalog active از Host فروشگاه `store1.test` بازمی‌گردد.
     - محصولات draft و archived نمایش داده نمی‌شوند.
     - tenant isolation از Host فروشگاه رعایت می‌شود.
     - Host ناشناخته 404 برمی‌گرداند.

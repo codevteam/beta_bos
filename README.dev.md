@@ -13,7 +13,7 @@ Add these entries to the Windows hosts file as administrator:
 
 ```text
 127.0.0.1 beta-bos.test api.beta-bos.test admin.beta-bos.test
-127.0.0.1 store-1.beta-bos.test panel.store-1.beta-bos.test
+127.0.0.1 store1.test panel.store1.test media.store1.test
 ```
 
 ## Test database policy
@@ -52,6 +52,11 @@ docker compose -p beta-bos-core -f docker-compose.core.yml up -d --build
 docker compose -p beta-bos-store1 -f docker-compose.store1.yml up -d --build
 ```
 
+The core gateway is the shared local edge on port 80. It routes the independent
+store gateway for `store1.test`, `panel.store1.test`, and `media.store1.test`.
+The store gateway routes `/api` and `/sanctum` to the central API and preserves
+the store Host header for tenant resolution.
+
 Stop without deleting volumes:
 
 ```powershell
@@ -74,3 +79,8 @@ The PostgreSQL container exposes port **5432** on the host for local tools.
 > **Note:** Use `127.0.0.1` (not `localhost`) for Windows tools like Navicat.
 > The hostname `postgres` only works from other containers on the Docker network.
 > Laravel inside the `api` container uses `DB_HOST=postgres` with no host port mapping.
+
+Redis access uses host `127.0.0.1`, port `6379`. The PostgreSQL, Redis, and
+media volumes contain persistent development data. `docker compose down`
+preserves volumes. Never use `docker compose down -v` or `docker volume prune`
+without explicit owner approval.

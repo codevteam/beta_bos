@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
         server: {
             host: '0.0.0.0',
             port: 5175,
-            allowedHosts: ['.beta-bos.test'],
+            allowedHosts: ['store1.test', '.store1.test'],
             proxy: {
                 '/api': {
                     target: proxyTarget,

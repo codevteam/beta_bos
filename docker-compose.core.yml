@@ -21,6 +21,9 @@ services:
       APP_URL: http://api.beta-bos.test
       DB_HOST: postgres
       REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
       PLATFORM_BASE_DOMAIN: beta-bos.test
       PLATFORM_ADMIN_HOST: admin.beta-bos.test
       STORE_ADMIN_HOST: panel.store1.test
@@ -39,7 +42,7 @@ services:
   site:
     build:
       context: .
-      dockerfile: docker/dev/frontend.Dockerfile
+      dockerfile: docker/dev/frontend-dev.Dockerfile
       args:
         APP_WORKSPACE: '@beta-bos/site'
         APP_DIR: apps/site
@@ -49,10 +52,56 @@ services:
   platform-admin:
     build:
       context: .
-      dockerfile: docker/dev/frontend.Dockerfile
+      dockerfile: docker/dev/frontend-dev.Dockerfile
       args:
         APP_WORKSPACE: '@beta-bos/platform-admin'
         APP_DIR: apps/platform-admin
+    networks:
+      - devnet
+
+  queue:
+    build:
+      context: ./backend
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+    command: php artisan queue:work --tries=1 --timeout=60
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./backend:/var/www/html
+      - core_backend_vendor:/var/www/html/vendor
+    networks:
+      - devnet
+
+  scheduler:
+    build:
+      context: ./backend
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+    command: php artisan schedule:work
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./backend:/var/www/html
+      - core_backend_vendor:/var/www/html/vendor
     networks:
       - devnet
 
@@ -77,6 +126,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
     volumes:
       - core_redis_data:/data
     networks:

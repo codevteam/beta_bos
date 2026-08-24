@@ -3,10 +3,12 @@ FROM php:8.4-cli-alpine
 WORKDIR /var/www/html
 
 RUN apk add --no-cache $PHPIZE_DEPS postgresql-dev postgresql-libs oniguruma-dev linux-headers \
-    && docker-php-ext-install pdo_pgsql mbstring pcntl \
+        curl-dev icu-dev libzip-dev libpng-dev libjpeg-turbo-dev freetype-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo_pgsql pgsql mbstring pcntl exif gd intl curl zip \
     && pecl install redis \
     && docker-php-ext-enable redis \
-    && apk del $PHPIZE_DEPS postgresql-dev oniguruma-dev linux-headers
+    && apk del $PHPIZE_DEPS postgresql-dev oniguruma-dev linux-headers curl-dev icu-dev libzip-dev libpng-dev libjpeg-turbo-dev freetype-dev
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

@@ -122,7 +122,7 @@ scriptها و runbook با proof واقعی تأیید شده‌اند. برای
 - `beta-bos.test`، `api.beta-bos.test/api/v1/health` و `admin.beta-bos.test` پاسخ موفق دادند.
 - ثبت فروشگاه از `beta-bos.test/store-register` موفق شد و tenant آزمایشی `store-1` ساخته شد.
 - compose فروشگاه شامل storefront، store-admin و media bridge اجرا شد.
-- `panel.store-1.beta-bos.test/api/v1/health` از gateway پاسخ موفق داد.
+- `panel.store1.test/api/v1/health` از gateway پاسخ موفق داد.
 - build کانتینری frontend با API نسبی `/api/v1` و auth هم‌دامنه اصلاح شد؛ آدرس localhost در bundle محیط compose استفاده نمی‌شود.
 
 این proof فقط برای مسیر توسعه است و جایگزین restore drill یا پذیرش production نیست.
