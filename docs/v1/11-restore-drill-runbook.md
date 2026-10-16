@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0
 **Date:** 2026-08-17
-**Status:** Package prepared, awaiting production-like environment
+**Status:** محیط ایزولهٔ محلی آماده است؛ اجرای target عملیاتی و تأیید owner باقی است.
 
 ## Purpose
 
@@ -100,6 +100,68 @@ Restore drill must follow this exact order:
    - Run smoke tests
    - Verify tenant isolation
    - Verify public catalog loads
+
+## محیط restore-drill محلی
+
+فایل `docker-compose.restore-drill.yml` یک stack مستقل با نام
+`beta-bos-drill` می‌سازد. این stack به network، port یا volumeهای core و Store 1
+متصل نیست.
+
+این stack چهار service دارد:
+
+- `postgres`: PostgreSQL 16 فقط برای drill.
+- `redis`: Redis 7 فقط برای drill.
+- `media-storage`: volume رسانهٔ drill.
+- `postgres-tools`: ابزار backup، restore و validation.
+
+فرمان اجرا از ریشهٔ repository:
+
+```text
+docker compose -f docker-compose.restore-drill.yml up -d --build
+docker compose -f docker-compose.restore-drill.yml exec -T postgres-tools bash /workspace/scripts/run-restore-drill.sh
+docker compose -f docker-compose.restore-drill.yml down
+```
+
+فرمان `down` volumeها را حذف نمی‌کند. `down -v` برای این task مجاز نیست.
+
+runner ابتدا fixtureهای مجزای `tenant-alpha` و `tenant-bravo` را در PostgreSQL،
+Redis و media ایجاد می‌کند. سپس با scriptهای رسمی backup می‌گیرد، failure را
+داخل stack drill شبیه‌سازی می‌کند، restore را اجرا می‌کند و markerهای هر tenant
+را بررسی می‌کند. گزارش timestamp و RPO/RTO در
+`drill-work/<run-id>/report.txt` ساخته می‌شود. این مسیر در Git ثبت نمی‌شود.
+
+این fixture فقط isolation دادهٔ restore را اثبات می‌کند. برای T-523، backupهای
+واقعی، target عملیاتی و sign-off owner همچنان لازم هستند.
+
+### proof اجرای محلی ۲۰۲۶-۰۹-۰۳
+
+اجرای زیر در Docker Desktop محلی انجام شد. target، stack مستقل
+`beta-bos-drill` بود. این stack به core و Store 1 متصل نبود.
+
+| نقطهٔ زمانی | UTC |
+|---|---|
+| T0 شروع backup | `2026-09-03T16:49:42Z` |
+| T1 پایان backup | `2026-09-03T16:49:45Z` |
+| T2 شروع restore | `2026-09-03T16:49:45Z` |
+| T3 پایان restore | `2026-09-03T16:49:48Z` |
+| T4 پایان validation | `2026-09-03T16:49:48Z` |
+
+نتیجهٔ ثبت‌شده توسط runner:
+
+- PostgreSQL restore موفق بود. دو marker tenant بازگشتند.
+- Redis restore موفق بود. تعداد key پس از restore برابر ۲ بود.
+- media restore موفق بود. دو فایل marker بازگشتند.
+- tenant isolation برای PostgreSQL، Redis و media تأیید شد.
+- RPO برابر ۰ ثانیه است؛ خرابی بلافاصله پس از backup شبیه‌سازی شد.
+- RTO برابر ۳ ثانیه است.
+
+این اجرا نقص Docker volume mount را در `restore-media.sh` نشان داد. script قبلی
+خود mountpoint را جابه‌جا می‌کرد و با `Resource busy` شکست می‌خورد. script اکنون
+فقط محتوای media را به directory پشتیبان هم‌سطح منتقل می‌کند. mountpoint ثابت
+می‌ماند و restore کامل می‌شود.
+
+این proof فقط drill محلی است. T-523 هنوز target عملیاتی، backup واقعی و sign-off
+owner ندارد.
 
 ## RPO and RTO Measurement
 

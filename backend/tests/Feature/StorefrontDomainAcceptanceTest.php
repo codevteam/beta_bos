@@ -83,7 +83,9 @@ class StorefrontDomainAcceptanceTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->tenantRequest('get', '/api/v1/public/products', host: 'store1.test', token: $token)
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('get', '/api/v1/public/products', $tenant, [], $token, 'store1.test', ['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
             ->assertOk()
             ->assertJsonPath('products.0.slug', 'independent-domain-product');
     }
@@ -161,8 +163,10 @@ class StorefrontDomainAcceptanceTest extends TestCase
     {
         $unknownHost = 'unknown-store.beta-bos.test';
 
-        $this->tenantRequest('get', '/api/v1/public/products', host: $unknownHost)
-            ->assertNotFound();
+        // Direct browser request without gateway auth should be rejected (401)
+        // Need to provide a host so route can be resolved, but no gateway signature
+        $response = $this->browserRequest('get', '/api/v1/public/products', [], null, $unknownHost);
+        $response->assertUnauthorized();
     }
 
     #[Test]

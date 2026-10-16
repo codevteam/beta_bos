@@ -216,6 +216,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'error.forbidden_detail': () => 'شما اجازه دسترسی به این صفحه را ندارید.',
     'error.server_error': () => 'خطای سرور.',
     'error.server_error_detail': () => 'خطایی در سرور رخ داده است. لطفاً بعداً تلاش کنید.',
+    'error.invalid_host': () => 'دامنه نامعتبر',
+    'error.invalid_host_detail': (params) => `این اپ در دامنه ${String(params?.expected ?? '')} در دسترس است. شما از ${String(params?.host ?? '')} وارد شده‌اید.`,
 
     'setup.title': () => 'راه‌اندازی',
     'setup.description': () => 'کلید API فروشگاه خود را وارد کنید.',

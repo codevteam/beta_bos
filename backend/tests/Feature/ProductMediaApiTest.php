@@ -348,8 +348,8 @@ class ProductMediaApiTest extends TestCase
 
         $signedUrl = $this->tenantRequest('post', '/api/v1/store/media/'.$mediaId.'/signed-url', token: $token)->json('url');
 
-        $this->withHeader('X-Store-Api-Key', $this->apiKeys[$tenant->id])
-            ->get($signedUrl)
+        $this->setUpGatewayForTenant($tenant);
+        $this->gatewayRequest('get', $signedUrl, $tenant)
             ->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg');
     }

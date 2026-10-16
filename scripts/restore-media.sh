@@ -16,7 +16,7 @@
 #
 # Execution order:
 #   1. Verify backup file integrity
-#   2. Back up current storage (optional timestamped rename)
+#   2. Back up current storage contents (timestamped sibling directory)
 #   3. Extract archive to target
 #   4. Verify file count and permissions
 #
@@ -71,7 +71,18 @@ fi
 
 echo "[restore-media] backing up current media..."
 if [ -d "${MEDIA_TARGET_DIR}" ]; then
-  mv "${MEDIA_TARGET_DIR}" "${MEDIA_TARGET_DIR}.bak.$(date +%Y%m%d-%H%M%S)"
+  CURRENT_MEDIA_BACKUP="${MEDIA_TARGET_DIR}.bak.$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "${CURRENT_MEDIA_BACKUP}"
+
+  # Do not rename MEDIA_TARGET_DIR itself. It can be a Docker volume mountpoint,
+  # which Linux correctly refuses to move. Move every entry instead so the
+  # mountpoint remains available and the previous content stays recoverable.
+  shopt -s dotglob nullglob
+  CURRENT_MEDIA_ENTRIES=("${MEDIA_TARGET_DIR}"/*)
+  if [ "${#CURRENT_MEDIA_ENTRIES[@]}" -gt 0 ]; then
+    mv -- "${CURRENT_MEDIA_ENTRIES[@]}" "${CURRENT_MEDIA_BACKUP}/"
+  fi
+  shopt -u dotglob nullglob
 fi
 
 mkdir -p "${MEDIA_TARGET_DIR}"

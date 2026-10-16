@@ -145,13 +145,18 @@ class PublicStorefrontController extends Controller
         }
     }
 
-    public function product(Product $product): JsonResponse
+    public function product(Request $request, string $slug): JsonResponse
     {
-        if (! $this->context->hasTenant() || $product->tenant_id !== $this->context->id()) {
+        if (! $this->context->hasTenant()) {
             abort(404);
         }
 
-        if ($product->status !== ProductStatus::Active) {
+        $product = Product::withoutGlobalScopes()
+            ->where('tenant_id', $this->context->id())
+            ->where('slug', $slug)
+            ->first();
+
+        if ($product === null || $product->status !== ProductStatus::Active) {
             abort(404);
         }
 

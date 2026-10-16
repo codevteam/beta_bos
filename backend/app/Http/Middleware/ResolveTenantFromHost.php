@@ -19,7 +19,9 @@ class ResolveTenantFromHost
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($this->context->hasTenant()) {
+        // If tenant context is already set (e.g., by authenticate.gateway), don't override or clear it.
+        $contextAlreadySet = $this->context->hasTenant();
+        if ($contextAlreadySet) {
             return $next($request);
         }
 
@@ -75,7 +77,10 @@ class ResolveTenantFromHost
         try {
             return $next($request);
         } finally {
-            $this->context->clear();
+            // Only clear if this middleware set the context (i.e., context was not already set)
+            if (! $contextAlreadySet) {
+                $this->context->clear();
+            }
         }
     }
 }

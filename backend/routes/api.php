@@ -60,6 +60,11 @@ Route::prefix('v1')->group(function (): void {
 
     Route::get('/docs/openapi', [DocsController::class, 'openapi']);
 
+    // ── Gateway contract test route ───────────────────────────────────────
+    Route::get('/gateway-test', function (): array {
+        return ['gateway_authenticated' => true];
+    })->middleware(['authenticate.gateway', 'require.gateway.host.match']);
+
     // ── Platform Admin Auth (Bearer token) ───────────────────────────────
     Route::prefix('platform/auth')->group(function (): void {
         Route::post('/login', [PlatformAuthController::class, 'login'])->middleware('throttle:login');
@@ -67,19 +72,20 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // ── Store Admin Auth (Session cookie, CSRF, API key) ──────────────────
-    Route::prefix('store/auth')->middleware(['tenant.resolve', 'api.key'])->group(function (): void {
+    Route::prefix('store/auth')->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve', 'api.key'])->group(function (): void {
         Route::post('/login', [StoreAuthController::class, 'login'])->middleware(['web', 'throttle:store-auth']);
         Route::post('/logout', [StoreAuthController::class, 'logout'])->middleware(['web']);
         Route::post('/rotate', [StoreAuthController::class, 'rotate'])->middleware(['web']);
     });
 
-    Route::post('/store/auth/recover', [StoreAuthController::class, 'recover'])->middleware(['tenant.resolve', 'web', 'throttle:recovery']);
+    Route::post('/store/auth/recover', [StoreAuthController::class, 'recover'])
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve', 'web', 'throttle:recovery']);
 
     // ── Store Admin Registration (no API key required) ────────────────────
     Route::post('/store/register', [StoreAuthController::class, 'register'])->middleware(['web', 'throttle:registration']);
 
     // ── Storefront/Customer Auth (Session cookie, CSRF — no API key) ─────
-    Route::prefix('storefront/auth')->middleware(['tenant.resolve'])->group(function (): void {
+    Route::prefix('storefront/auth')->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve'])->group(function (): void {
         Route::post('/register', [StorefrontAuthController::class, 'register'])->middleware(['web', 'throttle:registration']);
         Route::post('/login', [StorefrontAuthController::class, 'login'])->middleware(['web', 'throttle:store-auth']);
         Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware(['web']);
@@ -93,17 +99,23 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
     Route::post('/auth/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp');
 
-    // ── Public storefront (tenant resolved from host, no api_key required) ─
-    Route::get('/public/products', [PublicStorefrontController::class, 'products'])->middleware('tenant.resolve');
-    Route::get('/public/products/{product:slug}', [PublicStorefrontController::class, 'product'])->middleware('tenant.resolve');
-    Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])->middleware('tenant.resolve');
+    // ── Public storefront (tenant resolved from gateway credential + host binding) ─
+    Route::get('/public/products', [PublicStorefrontController::class, 'products'])
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match']);
+
+    Route::get('/public/products/{slug}', [PublicStorefrontController::class, 'product'])
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match']);
+
+    Route::get('/public/categories', [PublicStorefrontController::class, 'categories'])
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match']);
 
     // ── Store info (bootstrap: api key only, no tenant resolve) ────────────────────
     Route::get('/store/info', StoreInfoController::class)
-        ->middleware(['bootstrap.api.key']);
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match', 'bootstrap.api.key']);
 
     // ── Authenticated user identity (no tenant resolution) ────────────────
-    Route::get('/me', MeController::class)->middleware('auth:sanctum');
+    Route::get('/me', MeController::class)
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match', 'auth:sanctum']);
 
     // ── Platform admin (no tenant context, platform admin only) ──────────
     Route::prefix('platform')->middleware(['auth:sanctum', 'platform.admin'])->group(function (): void {
@@ -113,6 +125,8 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Store admin (tenant resolved + api key + session + membership) ───────────────────────
     Route::prefix('store')->middleware([
+        'authenticate.gateway',
+        'require.gateway.host.match',
         'tenant.resolve',
         'api.key',
         'auth:sanctum',
@@ -205,20 +219,21 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Media delivery (public/signed) ───────────────────────────────────
     Route::get('/media/{mediaAsset}', [MediaAssetController::class, 'show'])
-        ->middleware('tenant.resolve');
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve']);
+
     Route::get('/media/{mediaAsset}/download', [MediaAssetController::class, 'download'])
-        ->middleware(['tenant.resolve', 'api.key']);
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve', 'api.key']);
 
     // ── Customer checkout (tenant resolved + customer auth — no API key) ──
     Route::post('/checkout', [CheckoutController::class, 'store'])
-        ->middleware(['tenant.resolve', 'auth:sanctum', 'customer', 'throttle:checkout']);
+        ->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve', 'auth:sanctum', 'customer', 'throttle:checkout']);
 
     Route::post('/payments/callback', [PaymentCallbackController::class, 'callback'])
         ->middleware(['signed', 'tenant.resolve', 'api.key'])
         ->name('api.v1.payments.callback');
 
     // ── Customer cart (tenant resolved + customer auth — no API key) ──────
-    Route::prefix('cart')->middleware(['tenant.resolve', 'auth:sanctum', 'customer'])->group(function (): void {
+    Route::prefix('cart')->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve', 'auth:sanctum', 'customer'])->group(function (): void {
         Route::get('/', [CartController::class, 'index']);
         Route::post('/items', [CartController::class, 'addItem']);
         Route::patch('/items/{itemId}', [CartController::class, 'updateItem']);
@@ -227,7 +242,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // ── Customer orders (tenant resolved + customer auth — no API key) ───
-    Route::prefix('orders')->middleware(['tenant.resolve', 'auth:sanctum', 'customer'])->group(function (): void {
+    Route::prefix('orders')->middleware(['authenticate.gateway', 'require.gateway.host.match', 'tenant.resolve', 'auth:sanctum', 'customer'])->group(function (): void {
         Route::get('/', [CustomerOrderController::class, 'index']);
         Route::get('/{order}', [CustomerOrderController::class, 'show']);
     });

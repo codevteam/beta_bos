@@ -18,8 +18,7 @@ class AppAuthValidationTest extends TestCase
     {
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->getJson('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/info')
+        $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => $apiKey])
             ->assertOk()
             ->assertJsonPath('id', $tenant->id)
             ->assertJsonPath('slug', $tenant->slug)
@@ -30,8 +29,7 @@ class AppAuthValidationTest extends TestCase
     {
         [$tenant] = $this->setUpTenantMember();
 
-        $this->withHeaders(['X-Store-Api-Key' => 'invalid-key'])
-            ->getJson('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/info')
+        $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => 'invalid-key'])
             ->assertUnauthorized();
     }
 
@@ -42,8 +40,7 @@ class AppAuthValidationTest extends TestCase
         $apiKeyModel = ApiKey::where('key_prefix', substr($apiKey, 0, 16))->first();
         $apiKeyModel->update(['is_active' => false]);
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->getJson('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/info')
+        $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => $apiKey])
             ->assertUnauthorized();
     }
 
@@ -58,9 +55,10 @@ class AppAuthValidationTest extends TestCase
         ]);
         Store::factory()->for($tenantB)->create();
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->actingAs($userA)
-            ->getJson('http://'.$tenantB->slug.'.beta-bos.test/api/v1/store/products')
-            ->assertForbidden();
+        // Provision gateway for tenantB
+        $this->setUpGatewayForTenant($tenantB);
+
+        $this->gatewayRequest('GET', '/api/v1/store/products', $tenantB, [], null, $tenantB->slug.'.beta-bos.test', ['X-Store-Api-Key' => $apiKeyA])
+            ->assertUnauthorized();
     }
 }

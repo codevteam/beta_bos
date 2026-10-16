@@ -1,0 +1,12 @@
+title = "Beta BOS secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+paths = [
+    '''(^|/)\.gitignore$''',
+    '''(^|/)docs/(v0|v1)/.*$''',
+    '''(^|/)README(\.dev)?\.md$''',
+    '''(^|/)tasks/.*$''',
+]

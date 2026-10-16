@@ -4,6 +4,7 @@ use App\Console\Commands\MonitoringCheckCommand;
 use App\Console\Commands\TestCommand;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthenticateApiKey;
+use App\Http\Middleware\AuthenticateGateway;
 use App\Http\Middleware\BootstrapApiKey;
 use App\Http\Middleware\CorsMiddleware;
 // HandleCors is auto-registered by the framework as global middleware
@@ -11,6 +12,7 @@ use App\Http\Middleware\CorsMiddleware;
 use App\Http\Middleware\GenerateRequestId;
 use App\Http\Middleware\LogHttpRequests;
 use App\Http\Middleware\RequireCustomer;
+use App\Http\Middleware\RequireGatewayHostMatch;
 use App\Http\Middleware\RequirePlatformAdmin;
 use App\Http\Middleware\RequireStoreAdmin;
 use App\Http\Middleware\RequireTenantMembership;
@@ -60,6 +62,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'customer' => RequireCustomer::class,
             'api.key' => AuthenticateApiKey::class,
             'auth' => Authenticate::class,
+            'authenticate.gateway' => AuthenticateGateway::class,
+            'require.gateway.host.match' => RequireGatewayHostMatch::class,
         ]);
 
         $middleware->appendToGroup('api', TrustProxies::class);

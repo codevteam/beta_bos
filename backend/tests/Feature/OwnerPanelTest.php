@@ -27,14 +27,20 @@ class OwnerPanelTest extends TestCase
     public function test_owner_can_login_via_session(): void
     {
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
-        $host = $this->tenantHosts[$tenant->id];
-        $url = 'http://'.$host.'/api/v1/store/auth/login';
+        $panelHost = 'panel.'.$tenant->slug.'.'.rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post($url, [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
+        // Create panel domain for the tenant
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $panelHost,
+            'type' => 'store_admin',
+        ]);
+
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $panelHost, ['X-Store-Api-Key' => $apiKey]);
 
         if ($response->status() !== 200) {
             dump($response->getContent());
@@ -47,18 +53,28 @@ class OwnerPanelTest extends TestCase
     public function test_owner_can_logout(): void
     {
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
-        $host = $this->tenantHosts[$tenant->id];
-        $loginUrl = 'http://'.$host.'/api/v1/store/auth/login';
-        $logoutUrl = 'http://'.$host.'/api/v1/store/auth/logout';
+        $panelHost = 'panel.'.$tenant->slug.'.'.rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post($loginUrl, [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
+        // Create panel domain for the tenant
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $panelHost,
+            'type' => 'store_admin',
+        ]);
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post($logoutUrl)->assertNoContent();
+        $this->setUpGatewayForTenant($tenant);
+
+        // Login first
+        $loginResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $panelHost, ['X-Store-Api-Key' => $apiKey]);
+
+        $loginResponse->assertOk();
+
+        // Logout - use the same session (cookie jar maintains session)
+        $logoutResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/logout', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $apiKey]);
+
+        $logoutResponse->assertNoContent();
     }
 
     public function test_owner_can_create_product_via_api(): void
@@ -331,19 +347,29 @@ class OwnerPanelTest extends TestCase
     public function test_user_can_login_and_logout_via_session(): void
     {
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
-        $host = $this->tenantHosts[$tenant->id];
-        $loginUrl = 'http://'.$host.'/api/v1/store/auth/login';
-        $logoutUrl = 'http://'.$host.'/api/v1/store/auth/logout';
+        $panelHost = 'panel.'.$tenant->slug.'.'.rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post($loginUrl, [
-                'email' => $user->email,
-                'password' => 'password',
-            ])->assertOk()
+        // Create panel domain for the tenant
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $panelHost,
+            'type' => 'store_admin',
+        ]);
+
+        $this->setUpGatewayForTenant($tenant);
+
+        // Login
+        $loginResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $panelHost, ['X-Store-Api-Key' => $apiKey]);
+
+        $loginResponse->assertOk()
             ->assertJsonPath('user.email', $user->email);
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post($logoutUrl)->assertNoContent();
+        // Logout
+        $logoutResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/logout', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $apiKey]);
+
+        $logoutResponse->assertNoContent();
     }
 
     public function test_user_can_request_password_reset(): void

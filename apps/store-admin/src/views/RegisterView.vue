@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import {fetchCsrf, webAuth, validationErrors, serverErrorMessage, setStoredApiKey, setStoredTenantSlug} from '../http';
+import { fetchCsrf, webAuth, validationErrors, serverErrorMessage } from '../http';
 
 const router = useRouter();
 
@@ -14,8 +14,7 @@ const passwordConfirmation = ref('');
 const errors = ref<Record<string, string>>({});
 const formError = ref('');
 const loading = ref(false);
-const registeredApiKey = ref('');
-const registeredSlug = ref('');
+const registered = ref(false);
 
 function validateForm(): boolean {
     errors.value = {};
@@ -48,14 +47,12 @@ async function submit(): Promise<void> {
     loading.value = true;
     errors.value = {};
     formError.value = '';
-    registeredApiKey.value = '';
-    registeredSlug.value = '';
 
     try {
         await fetchCsrf();
-        // P1-6: Store name auto-generated from owner name — not a separate field
+        // Store name auto-generated from owner name — not a separate field
         const storeName = `${managerFirstName.value.trim()} ${managerLastName.value.trim()} Store`;
-        const response = await webAuth.post('/api/v1/store/register', {
+        await webAuth.post('/api/v1/store/register', {
             store_name: storeName,
             manager_first_name: managerFirstName.value.trim(),
             manager_last_name: managerLastName.value.trim(),
@@ -64,17 +61,10 @@ async function submit(): Promise<void> {
             password_confirmation: passwordConfirmation.value,
         });
 
-        const apiKey = response.data?.api_key as string | undefined;
-        if (apiKey) {
-            setStoredApiKey(apiKey);
-            registeredApiKey.value = apiKey;
-        }
-
-        const slug = response.data?.tenant?.slug as string | undefined;
-        if (slug) {
-            setStoredTenantSlug(slug);
-            registeredSlug.value = slug;
-        }
+        // T-527-Remediation: registration returns the API key in the response
+        // body but the client must NOT persist it. Redirect to login so the
+        // owner authenticates via session + CSRF only.
+        registered.value = true;
     } catch (error) {
         const fieldErrors = validationErrors(error);
         if (Object.keys(fieldErrors).length > 0) {
@@ -92,7 +82,7 @@ async function submit(): Promise<void> {
     <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
         <h1 class="text-xl font-bold mb-4 text-center">{{ t('auth.register.title') }}</h1>
 
-        <form v-if="!registeredApiKey" @submit.prevent="submit" novalidate>
+        <form v-if="!registered" @submit.prevent="submit" novalidate>
             <div class="mb-4">
                 <label for="manager_first_name" class="block text-sm font-medium text-gray-700 mb-1">
                     {{ t('fields.manager_first_name') }}
@@ -178,27 +168,7 @@ async function submit(): Promise<void> {
 
         <div v-else>
             <p class="text-green-700 text-sm mb-4">{{ t('auth.register.success') }}</p>
-
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                    {{ t('api_keys.key_generated') }}
-                </label>
-                <div class="flex items-center gap-2">
-                    <input
-                        :value="registeredApiKey"
-                        readonly
-                        class="w-full border border-gray-300 rounded px-3 py-2 bg-gray-50"
-                    />
-                    <button
-                        type="button"
-                        @click="navigator.clipboard.writeText(registeredApiKey)"
-                        class="whitespace-nowrap bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded px-3 py-2 text-sm"
-                    >
-                        {{ t('api_keys.copy') }}
-                    </button>
-                </div>
-                <p class="text-red-600 text-sm mt-2">{{ t('api_keys.key_warning') }}</p>
-            </div>
+            <p class="text-sm text-gray-600 mb-4">{{ t('auth.register.session_only') }}</p>
 
             <button
                 type="button"

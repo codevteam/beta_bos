@@ -45,4 +45,9 @@ class Tenant extends Model
     {
         return $this->hasMany(TenantStorageEndpoint::class);
     }
+
+    public function gateways(): HasMany
+    {
+        return $this->hasMany(Gateway::class);
+    }
 }

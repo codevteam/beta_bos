@@ -11,10 +11,13 @@ use App\Models\TenantMembership;
 use App\Models\User;
 
 /**
- * Test helpers for spinning up a tenant + member + auth token + API key.
+ * Test helpers for spinning up a tenant + member + auth token + API key + gateway.
+ * Uses GatewayTestHelper for standardized gateway authentication.
  */
 trait ActsAsTenantMember
 {
+    use GatewayTestHelper;
+
     protected array $tenantHosts = [];
 
     protected array $apiKeys = [];
@@ -66,6 +69,9 @@ trait ActsAsTenantMember
 
         $this->apiKeys[$tenant->id] = $plainKey;
 
+        // Provision gateway for this tenant
+        $this->setUpGatewayForTenant($tenant);
+
         return [$tenant, $user, $membership, $token, $plainKey];
     }
 
@@ -79,37 +85,7 @@ trait ActsAsTenantMember
         return $this->apiKeys[$tenantId] ?? '';
     }
 
-    protected function tenantRequest(string $method, string $uri, array $data = [], ?string $token = null, ?string $host = null, array $extraHeaders = [])
-    {
-        $host ??= $this->tenantHost();
-        $url = $this->absoluteUrl($uri, $host);
-
-        $headers = $extraHeaders;
-        if ($token !== null) {
-            $headers['Authorization'] = 'Bearer '.$token;
-        }
-
-        // Extract tenant ID from host to get the API key
-        $tenantId = null;
-        foreach ($this->tenantHosts as $id => $h) {
-            if ($h === $host) {
-                $tenantId = $id;
-                break;
-            }
-        }
-
-        if ($tenantId !== null && isset($this->apiKeys[$tenantId])) {
-            $headers['X-Store-Api-Key'] = $this->apiKeys[$tenantId];
-        }
-
-        $response = $this->json(strtoupper($method), $url, $data, $headers);
-
-        auth()->forgetGuards();
-
-        return $response;
-    }
-
-    private function absoluteUrl(string $uri, string $host): string
+    protected function absoluteUrl(string $uri, string $host): string
     {
         if (preg_match('#^https?://#i', $uri)) {
             return $uri;
@@ -123,5 +99,28 @@ trait ActsAsTenantMember
     protected function authHeader(string $token): array
     {
         return ['Authorization' => 'Bearer '.$token];
+    }
+
+    /**
+     * @deprecated Use gatewayRequest() for authenticated requests or browserRequest() for direct browser access tests.
+     * This method is kept for backward compatibility with existing tests.
+     */
+    protected function tenantRequest(string $method, string $uri, array $data = [], ?string $token = null, ?string $host = null, array $extraHeaders = [])
+    {
+        // Auto-register host if not already registered
+        if ($host !== null && ! in_array($host, $this->tenantHosts, true)) {
+            // Try to find tenant by host
+            $tenant = Domain::where('host', $host)->where('status', 'active')->first()?->tenant;
+            if ($tenant !== null && ! isset($this->tenantHosts[$tenant->id])) {
+                $this->tenantHosts[$tenant->id] = $host;
+                // Ensure gateway is provisioned for this tenant
+                $this->setUpGatewayForTenant($tenant);
+            }
+        }
+
+        // Default to the last registered host if not provided
+        $host ??= $this->tenantHost();
+
+        return $this->gatewayRequest($method, $uri, null, $data, $token, $host, $extraHeaders);
     }
 }

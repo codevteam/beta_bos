@@ -11,15 +11,27 @@ services:
       - platform-admin
     networks:
       - devnet
+      - api_internal
 
   api:
     build:
       context: ./backend
+    # T-527-B: with a .env file present, `artisan serve` strips every env var
+    # except APP_ENV/PATH from the web worker process. That silently removed
+    # the runtime-only GATEWAY_SECRETS map and made AuthenticateGateway answer
+    # 401 on the real HTTP path. --no-reload passes $_ENV through unfiltered,
+    # so the gateway credential stays in process env only (never on disk).
+    command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     env_file:
       - ./backend/.env
     environment:
       APP_URL: http://api.beta-bos.test
+      DB_CONNECTION: pgsql
+      DB_DATABASE: beta_bos_test
+      DB_USERNAME: beta_bos
+      DB_PASSWORD: change-me-local-only
       DB_HOST: postgres
+      DB_PORT: 5432
       REDIS_HOST: redis
       QUEUE_CONNECTION: redis
       CACHE_STORE: redis
@@ -28,6 +40,10 @@ services:
       PLATFORM_ADMIN_HOST: admin.beta-bos.test
       STORE_ADMIN_HOST: panel.store1.test
       STOREFRONT_HOST: store1.test
+      # T-527-B: gateway credentials are runtime-only. GATEWAY_SECRETS is a
+      # JSON map of gateway public_id => raw secret, injected per environment
+      # from the launcher shell (never a literal in this file).
+      GATEWAY_SECRETS: ${GATEWAY_SECRETS:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -37,7 +53,7 @@ services:
       - ./backend:/var/www/html
       - core_backend_vendor:/var/www/html/vendor
     networks:
-      - devnet
+      - api_internal
 
   site:
     build:
@@ -65,7 +81,12 @@ services:
     env_file:
       - ./backend/.env
     environment:
+      DB_CONNECTION: pgsql
+      DB_DATABASE: beta_bos_test
+      DB_USERNAME: beta_bos
+      DB_PASSWORD: change-me-local-only
       DB_HOST: postgres
+      DB_PORT: 5432
       REDIS_HOST: redis
       QUEUE_CONNECTION: redis
       CACHE_STORE: redis
@@ -80,7 +101,7 @@ services:
       - ./backend:/var/www/html
       - core_backend_vendor:/var/www/html/vendor
     networks:
-      - devnet
+      - api_internal
 
   scheduler:
     build:
@@ -88,7 +109,12 @@ services:
     env_file:
       - ./backend/.env
     environment:
+      DB_CONNECTION: pgsql
+      DB_DATABASE: beta_bos_test
+      DB_USERNAME: beta_bos
+      DB_PASSWORD: change-me-local-only
       DB_HOST: postgres
+      DB_PORT: 5432
       REDIS_HOST: redis
       QUEUE_CONNECTION: redis
       CACHE_STORE: redis
@@ -103,12 +129,12 @@ services:
       - ./backend:/var/www/html
       - core_backend_vendor:/var/www/html/vendor
     networks:
-      - devnet
+      - api_internal
 
   postgres:
     image: postgres:16-alpine
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_DB: beta_bos
       POSTGRES_USER: beta_bos
@@ -122,22 +148,30 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - devnet
+      - api_internal
 
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:6379:6379"
+      - "9000:6379"
     volumes:
       - core_redis_data:/data
     networks:
-      - devnet
+      - api_internal
 
 volumes:
   core_backend_vendor:
+    name: beta_bos_core_backend_vendor
   core_postgres_data:
+    name: beta_bos_core_postgres_data
   core_redis_data:
+    name: beta_bos_core_redis_data
 
 networks:
   devnet:
     name: beta_bos_dev
+  # T-527-B: the API, PostgreSQL and Redis live on this internal network.
+  # Browser-facing containers on devnet cannot reach them; only the core
+  # edge gateway and the store gateway signer bridge the two networks.
+  api_internal:
+    name: beta_bos_api_internal

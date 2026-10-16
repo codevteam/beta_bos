@@ -17,7 +17,10 @@ http://beta-bos.test {
 }
 
 http://api.beta-bos.test {
-    reverse_proxy api:8000
+    # Store browsers must use their managed gateway. The API service stays on
+    # api_internal and this browser-facing hostname never proxies a request
+    # into it. Operational health checks use the internal service network.
+    respond 404
 }
 
 http://admin.beta-bos.test {

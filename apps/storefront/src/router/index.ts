@@ -17,6 +17,7 @@ const routes: RouteRecordRaw[] = [
     { path: '/checkout', component: () => import('../views/CheckoutView.vue') },
     { path: '/orders', component: () => import('../views/OrdersView.vue') },
     { path: '/orders/:id', component: () => import('../views/OrderDetailView.vue'), props: true },
+    { path: '/host-error', component: () => import('../views/HostErrorView.vue') },
     { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 
@@ -32,7 +33,7 @@ router.beforeEach(async (to) => {
     const expectedHost = getStorefrontHost();
     const actualHost = typeof window !== 'undefined' ? window.location.hostname : '';
     if (actualHost && actualHost !== expectedHost && !actualHost.endsWith('.' + expectedHost)) {
-        return { path: '/', query: { error: 'invalid_host' } };
+        return { path: '/host-error' };
     }
 
     return true;

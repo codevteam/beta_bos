@@ -1,12 +1,12 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
-import { api, isUnauthorized, getStoredApiKey } from '../http';
+import { api, isUnauthorized } from '../http';
 
 function getAppHost(): string {
     return (import.meta.env.VITE_APP_HOST || 'panel.beta-bos.test').replace(/^https?:\/\//, '').replace(/\/$/, '');
 }
 
 const routes: RouteRecordRaw[] = [
-    { path: '/', redirect: '/products' },
+    { path: '/', redirect: '/login' },
     { path: '/setup', component: () => import('../views/SetupView.vue') },
     { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/forgot-password', component: () => import('../views/ForgotPasswordView.vue') },
@@ -53,6 +53,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/ProfileView.vue'),
         meta: { requiresAuth: true },
     },
+    { path: '/host-error', component: () => import('../views/HostErrorView.vue') },
     { path: '/:pathMatch(.*)*', component: () => import('../views/ErrorView.vue') },
 ];
 
@@ -65,7 +66,7 @@ router.beforeEach(async (to) => {
     const expectedHost = getAppHost();
     const actualHost = typeof window !== 'undefined' ? window.location.hostname : '';
     if (actualHost && actualHost !== expectedHost && !actualHost.endsWith('.' + expectedHost)) {
-        return { path: '/', query: { error: 'invalid_host' } };
+        return { path: '/host-error' };
     }
 
     const requiresAuth = to.matched.some((record) => (record.meta as Record<string, unknown>).requiresAuth);
@@ -75,17 +76,8 @@ router.beforeEach(async (to) => {
     const isResetPassword = to.path === '/reset-password';
     const isPublic = isSetup || isLogin || isForgotPassword || isResetPassword;
 
-    // 1. No API key → must go to setup
-    if (!getStoredApiKey() && !isPublic) {
-        return { path: '/setup' };
-    }
-
-    // 2. Has API key but on setup → redirect to login (must authenticate)
-    if (isSetup && getStoredApiKey()) {
-        return '/login';
-    }
-
-    // 3. Auth check for protected routes
+    // T-527-Remediation: session-based auth only. No API key in localStorage.
+    // Protected routes require an active session; unauthenticated users go to login.
     if (requiresAuth) {
         try {
             await api.get('/me');
@@ -97,7 +89,7 @@ router.beforeEach(async (to) => {
         }
     }
 
-    // 4. Already authenticated on auth pages → go to products
+    // Already authenticated on auth pages → go to products
     if (isLogin || isForgotPassword || isResetPassword) {
         try {
             await api.get('/me');

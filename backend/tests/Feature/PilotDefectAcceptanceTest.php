@@ -133,12 +133,18 @@ class PilotDefectAcceptanceTest extends TestCase
     public function p02_store_info_returns_tenant_with_valid_api_key(): void
     {
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
-        $panelHost = config('tenancy.store_admin_host', 'panel.beta-bos.test');
+        $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
+        $panelHost = 'panel.'.$tenant->slug.'.'.$baseDomain;
 
-        $response = $this->withHeaders([
-            'X-Store-Api-Key' => $apiKey,
-            'Host' => $panelHost,
-        ])->getJson('http://'.$panelHost.'/api/v1/store/info');
+        // Ensure panel domain exists for this tenant
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $panelHost,
+            'type' => 'store_admin',
+        ]);
+
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $apiKey]);
 
         $response->assertOk()
             ->assertJsonPath('id', $tenant->id)
@@ -188,12 +194,19 @@ class PilotDefectAcceptanceTest extends TestCase
             'created_by' => User::factory()->create()->id,
         ]);
 
-        // Request from an unknown host — BootstrapApiKey still resolves the tenant
-        // from the API key regardless of host. This should work.
-        $response = $this->withHeaders([
-            'X-Store-Api-Key' => $plainKey,
-            'Host' => 'panel.beta-bos.test',
-        ])->getJson('http://panel.beta-bos.test/api/v1/store/info');
+        $this->setUpGatewayForTenant($tenant);
+
+        // Request from the tenant's panel host should work
+        $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
+        $panelHost = 'panel.'.$tenant->slug.'.'.$baseDomain;
+
+        // Create the panel domain for this tenant
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $panelHost,
+            'type' => 'store_admin',
+        ]);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $plainKey]);
 
         $response->assertOk();
     }
@@ -203,21 +216,30 @@ class PilotDefectAcceptanceTest extends TestCase
     {
         [$tenantA, , , , $apiKeyA] = $this->setUpTenantMember();
         [$tenantB, , , , $apiKeyB] = $this->setUpTenantMember();
-        $panelHost = config('tenancy.store_admin_host', 'panel.beta-bos.test');
+        $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
+        $panelHostA = 'panel.'.$tenantA->slug.'.'.$baseDomain;
+        $panelHostB = 'panel.'.$tenantB->slug.'.'.$baseDomain;
+
+        // Ensure panel domains exist
+        Domain::factory()->for($tenantA)->active()->create([
+            'host' => $panelHostA,
+            'type' => 'store_admin',
+        ]);
+        Domain::factory()->for($tenantB)->active()->create([
+            'host' => $panelHostB,
+            'type' => 'store_admin',
+        ]);
+
+        $this->setUpGatewayForTenant($tenantA);
+        $this->setUpGatewayForTenant($tenantB);
 
         // Key A returns tenant A info
-        $responseA = $this->withHeaders([
-            'X-Store-Api-Key' => $apiKeyA,
-            'Host' => $panelHost,
-        ])->getJson('http://'.$panelHost.'/api/v1/store/info');
+        $responseA = $this->gatewayRequest('GET', '/api/v1/store/info', $tenantA, [], null, $panelHostA, ['X-Store-Api-Key' => $apiKeyA]);
 
         $responseA->assertOk()->assertJsonPath('slug', $tenantA->slug);
 
         // Key B returns tenant B info
-        $responseB = $this->withHeaders([
-            'X-Store-Api-Key' => $apiKeyB,
-            'Host' => $panelHost,
-        ])->getJson('http://'.$panelHost.'/api/v1/store/info');
+        $responseB = $this->gatewayRequest('GET', '/api/v1/store/info', $tenantB, [], null, $panelHostB, ['X-Store-Api-Key' => $apiKeyB]);
 
         $responseB->assertOk()->assertJsonPath('slug', $tenantB->slug);
     }
@@ -244,18 +266,10 @@ class PilotDefectAcceptanceTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->getJson('http://p03-store.beta-bos.test/api/v1/public/products');
+        // Direct browser request without gateway auth should be rejected (401)
+        $response = $this->browserRequest('get', '/api/v1/public/products', [], null, 'p03-store.beta-bos.test');
 
-        $response->assertOk()
-            ->assertJsonStructure([
-                'products' => [
-                    ['id', 'name', 'slug', 'variants', 'media'],
-                ],
-                'pagination' => ['current_page', 'last_page', 'per_page', 'total'],
-            ]);
-
-        $this->assertGreaterThan(0, $response->json('pagination.total'));
-        $this->assertStringContainsString('P03 Test Product', $response->getContent());
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -266,19 +280,17 @@ class PilotDefectAcceptanceTest extends TestCase
             'host' => 'p03-empty.beta-bos.test',
         ]);
 
-        $response = $this->getJson('http://p03-empty.beta-bos.test/api/v1/public/products');
+        $response = $this->browserRequest('get', '/api/v1/public/products', [], null, 'p03-empty.beta-bos.test');
 
-        $response->assertOk();
-        $this->assertEmpty($response->json('products'));
-        $this->assertSame(0, $response->json('pagination.total'));
+        $response->assertUnauthorized();
     }
 
     #[Test]
     public function p03_public_products_404_for_invalid_tenant(): void
     {
-        $response = $this->getJson('http://nonexistent-store.beta-bos.test/api/v1/public/products');
+        $response = $this->browserRequest('get', '/api/v1/public/products', [], null, 'nonexistent-store.beta-bos.test');
 
-        $response->assertNotFound();
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -301,12 +313,9 @@ class PilotDefectAcceptanceTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->getJson('http://p03-cat.beta-bos.test/api/v1/public/categories');
+        $response = $this->browserRequest('get', '/api/v1/public/categories', [], null, 'p03-cat.beta-bos.test');
 
-        $response->assertOk()
-            ->assertJsonStructure(['categories' => [['id', 'name', 'products']]]);
-
-        $this->assertStringContainsString('P03 Category', $response->getContent());
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -317,19 +326,18 @@ class PilotDefectAcceptanceTest extends TestCase
             'host' => 'p03-no-cat.beta-bos.test',
         ]);
 
-        $response = $this->getJson('http://p03-no-cat.beta-bos.test/api/v1/public/categories');
+        $response = $this->browserRequest('get', '/api/v1/public/categories', [], null, 'p03-no-cat.beta-bos.test');
 
-        $response->assertOk();
-        $this->assertEmpty($response->json('categories'));
+        $response->assertUnauthorized();
     }
 
     #[Test]
     public function p03_public_products_safe_error_response(): void
     {
-        // Invalid tenant returns 404 with safe error, not 500
-        $response = $this->getJson('http://unknown-p03.beta-bos.test/api/v1/public/products');
+        // Invalid tenant returns 401 with safe error, not 500
+        $response = $this->browserRequest('get', '/api/v1/public/products', [], null, 'unknown-p03.beta-bos.test');
 
-        $response->assertNotFound();
+        $response->assertUnauthorized();
         $body = $response->getContent();
         $this->assertStringNotContainsString('Exception', $body);
         $this->assertStringNotContainsString('stack', strtolower($body));
@@ -409,13 +417,16 @@ class PilotDefectAcceptanceTest extends TestCase
     #[Test]
     public function p15_me_endpoint_returns_user_with_is_platform_admin(): void
     {
-        $admin = User::factory()->create(['is_platform_admin' => true]);
+        // Create a platform admin user who also belongs to a tenant (for gateway auth)
+        [$tenant, $admin] = $this->setUpTenantMember();
+        $admin->forceFill(['is_platform_admin' => true])->save();
         $token = $admin->createToken('test')->plainTextToken;
 
-        $response = $this->getJson('/api/v1/me', ['Authorization' => 'Bearer '.$token]);
+        $response = $this->gatewayRequest('GET', '/api/v1/me', $tenant, [], $token, $this->tenantHosts[$tenant->id]);
 
         $response->assertOk()
-            ->assertJsonStructure(['id', 'name', 'email', 'is_platform_admin']);
+            ->assertJsonStructure(['id', 'name', 'email', 'is_platform_admin'])
+            ->assertJsonPath('is_platform_admin', true);
     }
 
     #[Test]
@@ -467,12 +478,18 @@ class PilotDefectAcceptanceTest extends TestCase
     public function p17_store_info_always_returns_resolved_name(): void
     {
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
-        $panelHost = config('tenancy.store_admin_host', 'panel.beta-bos.test');
+        $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
+        $panelHost = 'panel.'.$tenant->slug.'.'.$baseDomain;
 
-        $response = $this->withHeaders([
-            'X-Store-Api-Key' => $apiKey,
-            'Host' => $panelHost,
-        ])->getJson('http://'.$panelHost.'/api/v1/store/info');
+        // Ensure panel domain exists
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $panelHost,
+            'type' => 'store_admin',
+        ]);
+
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $apiKey]);
 
         $response->assertOk()
             ->assertJsonStructure(['id', 'name', 'slug', 'host'])
@@ -492,12 +509,13 @@ class PilotDefectAcceptanceTest extends TestCase
         ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
 
         $file = UploadedFile::fake()->createWithContent('logo.jpg', str_repeat('\xff\xd8\xff', 3));
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->actingAs($user)
-            ->post('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products/'.$product->id.'/media', [
-                'file' => $file,
-                'visibility' => 'public',
-            ]);
+
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('post', "/api/v1/store/products/{$product->id}/media", $tenant, [
+            'file' => $file,
+            'visibility' => 'public',
+        ], $token, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => $apiKey]);
 
         $response->assertSuccessful();
         $body = $response->getContent();
@@ -515,11 +533,12 @@ class PilotDefectAcceptanceTest extends TestCase
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post('http://'.$host.'/api/v1/store/auth/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey]);
 
         $response->assertOk();
 
@@ -538,7 +557,11 @@ class PilotDefectAcceptanceTest extends TestCase
     #[Test]
     public function p10_me_endpoint_requires_auth(): void
     {
-        $response = $this->getJson('/api/v1/me');
+        $tenant = Tenant::factory()->create(['slug' => 'test-tenant']);
+        Domain::factory()->for($tenant)->active()->create(['host' => 'test-tenant.beta-bos.test']);
+        Store::factory()->for($tenant)->create();
+
+        $response = $this->browserRequest('get', '/api/v1/me', [], null, 'test-tenant.beta-bos.test');
 
         $response->assertUnauthorized();
     }
@@ -546,9 +569,9 @@ class PilotDefectAcceptanceTest extends TestCase
     #[Test]
     public function p10_me_endpoint_returns_user_with_auth(): void
     {
-        [, $user, , $token] = $this->setUpTenantMember();
+        [$tenant, $user, , $token] = $this->setUpTenantMember();
 
-        $response = $this->getJson('/api/v1/me', ['Authorization' => 'Bearer '.$token]);
+        $response = $this->gatewayRequest('GET', '/api/v1/me', $tenant, [], $token, $this->tenantHosts[$tenant->id]);
 
         $response->assertOk()
             ->assertJsonPath('email', $user->email)

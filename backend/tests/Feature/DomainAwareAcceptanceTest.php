@@ -11,11 +11,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Helpers\GatewayTestHelper;
 use Tests\TestCase;
 
 class DomainAwareAcceptanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use GatewayTestHelper, RefreshDatabase;
 
     #[Test]
     public function site_registration_works_from_beta_bos_test_host(): void
@@ -82,11 +83,12 @@ class DomainAwareAcceptanceTest extends TestCase
             'created_by' => $user->id,
         ]);
 
-        $loginResponse = $this->withHeaders(['X-Store-Api-Key' => $plainKey, 'Host' => $panelHost])
-            ->post('http://'.$panelHost.'/api/v1/store/auth/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
+        $this->setUpGatewayForTenant($tenant);
+
+        $loginResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $panelHost, ['X-Store-Api-Key' => $plainKey]);
 
         $loginResponse->assertOk()
             ->assertJsonPath('user.email', $user->email)
@@ -121,17 +123,23 @@ class DomainAwareAcceptanceTest extends TestCase
             'created_by' => $user->id,
         ]);
 
-        $this->withHeaders(['X-Store-Api-Key' => $plainKey, 'Host' => $panelHost])
-            ->post('http://'.$panelHost.'/api/v1/store/auth/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ])->assertOk();
+        $this->setUpGatewayForTenant($tenant);
 
-        $categoryResponse = $this->withHeaders(['X-Store-Api-Key' => $plainKey, 'Host' => $panelHost])
-            ->post('http://'.$panelHost.'/api/v1/store/categories', [
-                'name' => 'Panel Category',
-                'slug' => 'panel-category',
-            ]);
+        $loginResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $panelHost, ['X-Store-Api-Key' => $plainKey]);
+
+        $loginResponse->assertOk();
+
+        dump('DomainAware login response cookies:', $loginResponse->headers->getCookies());
+
+        $categoryResponse = $this->gatewayRequest('POST', '/api/v1/store/categories', $tenant, [
+            'name' => 'Panel Category',
+            'slug' => 'panel-category',
+        ], null, $panelHost, ['X-Store-Api-Key' => $plainKey]);
+
+        dump('DomainAware categories response cookies:', $categoryResponse->headers->getCookies());
 
         $categoryResponse->assertCreated();
 
@@ -169,28 +177,27 @@ class DomainAwareAcceptanceTest extends TestCase
             'created_by' => $user->id,
         ]);
 
-        $this->withHeaders(['X-Store-Api-Key' => $oldPlainKey, 'Host' => $panelHost])
-            ->post('http://'.$panelHost.'/api/v1/store/auth/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ])->assertOk();
+        $this->setUpGatewayForTenant($tenant);
 
-        $rotateResponse = $this->withHeaders(['X-Store-Api-Key' => $oldPlainKey, 'Host' => $panelHost])
-            ->post('http://'.$panelHost.'/api/v1/store/auth/rotate', [
-                'current_api_key' => $oldPlainKey,
-            ]);
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $panelHost, ['X-Store-Api-Key' => $oldPlainKey])
+            ->assertOk();
+
+        $rotateResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/rotate', $tenant, [
+            'current_api_key' => $oldPlainKey,
+        ], null, $panelHost, ['X-Store-Api-Key' => $oldPlainKey]);
 
         $rotateResponse->assertOk()
             ->assertJsonStructure(['message', 'api_key', 'tenant' => ['id', 'slug', 'name']]);
 
         $newApiKey = $rotateResponse->json('api_key');
 
-        $this->withHeaders(['X-Store-Api-Key' => $oldPlainKey, 'Host' => $panelHost])
-            ->get('http://'.$panelHost.'/api/v1/store/info')
+        $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $oldPlainKey])
             ->assertUnauthorized();
 
-        $this->withHeaders(['X-Store-Api-Key' => $newApiKey, 'Host' => $panelHost])
-            ->get('http://'.$panelHost.'/api/v1/store/info')
+        $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $newApiKey])
             ->assertOk();
     }
 

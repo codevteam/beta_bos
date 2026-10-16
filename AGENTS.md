@@ -10,8 +10,9 @@
 2. `docs/v1/01-project-brief.md`
 3. `docs/v1/08-phases-and-roadmap.md`
 4. این فایل
-5. فایل مالک موضوع تسک
-6. کد و آزمون مرتبط
+5. `README.dev.md`، بخش `Graphify knowledge-graph workflow`
+6. فایل مالک موضوع تسک
+7. کد و آزمون مرتبط
 
 برای هر تغییر media، ابتدا `docs/v1/12-tenant-media-storage.md` را بخوان. storage فروشگاه و storage سایت اصلی دو مسیر جدا دارند.
 
@@ -52,6 +53,23 @@ PostgreSQL و Redis.
 Store 1 مستقل است: `store1.test`، `panel.store1.test` و `media.store1.test`.
 Frontendها، gateway و media bridge فروشگاه مستقل هستند. API مرکزی باید Host
 فروشگاه را از gateway دریافت کند و tenant را فقط از host ثبت‌شده resolve کند.
+
+## قرارداد preflight محیط توسعه
+
+پیش از هر تست backend، browser acceptance یا تحلیل خطای runtime، عامل باید این
+ترتیب را اجرا کند:
+
+1. Developer وضعیت Docker daemon، compose projectهای `beta-bos-core` و
+   `beta-bos-store1`، health API و دسترس‌پذیری PostgreSQL test را فقط بررسی می‌کند.
+2. اگر daemon یا سرویس لازم اجرا نیست، Developer تست را `BLOCKED` گزارش می‌کند و
+   علت، سرویس غایب و فرمان پیشنهادی را به DevOps می‌دهد. Developer Docker، Compose،
+   network، volume یا runtime secret را تغییر نمی‌دهد.
+3. DevOps مالک start، stop، rebuild، health check و بازیابی محیط است. DevOps پیش
+   از گزارش آماده‌بودن، core و store1، API health و PostgreSQL test را بررسی می‌کند.
+4. پس از گزارش DevOps، Developer config cache را clear می‌کند و focused test را
+   دوباره اجرا می‌کند. نتیجهٔ قدیمی در محیط خاموش proof نیست.
+5. هیچ عامل `down -v` یا `docker volume prune` اجرا نمی‌کند. `.php/php.ini` خارج
+   از scope است.
 
 ## فهرست تسک‌های اجرایی
 
@@ -250,15 +268,20 @@ Frontendها، gateway و media bridge فروشگاه مستقل هستند. API
 ## روند اجرای هر تسک
 
 1. تسک `ACTIVE` را بخوان و معیار پذیرش آن را استخراج کن.
-2. فایل‌های مرتبط و آزمون‌های موجود را پیدا کن.
-3. وضعیت واقعی را حداکثر در ۱۰ خط گزارش کن.
-4. ابتدا تست نقص یا تست acceptance را اضافه یا تکمیل کن.
-5. کمترین تغییر production را اعمال کن.
-6. تست focused را اجرا کن.
-7. suite کامل و Pint را اجرا کن.
-8. فقط با proof، وضعیت تسک و سند مالک موضوع را به‌روز کن.
-9. در پایان `git status`، branch و remote را بررسی کن.
-10. فقط فایل مرتبط را stage کن. secret، `.env`، `vendor`، cache و خروجی آزمون را stage نکن.
+2. پیش از exploration گسترده، Graphify را طبق `README.dev.md` بررسی و برای
+   تعیین فایل‌ها و وابستگی‌های مرتبط استفاده کن.
+3. فایل‌های مرتبط و آزمون‌های موجود را با گراف و source محدودشده پیدا کن.
+4. وضعیت واقعی را حداکثر در ۱۰ خط گزارش کن.
+5. ابتدا تست نقص یا تست acceptance را اضافه یا تکمیل کن.
+6. کمترین تغییر production را اعمال کن.
+7. تست focused را اجرا کن.
+8. suite کامل و Pint را اجرا کن.
+9. فقط با proof، وضعیت تسک و سند مالک موضوع را به‌روز کن.
+10. تغییر نهایی را برای graph relevance بررسی کن؛ در صورت لزوم `graphify update`
+    را اجرا، خروجی را تأیید و وضعیت آن را گزارش کن. در failure، graph را up-to-date
+    اعلام نکن.
+11. در پایان `git status`، branch و remote را بررسی کن.
+12. فقط فایل مرتبط را stage کن. secret، `.env`، `vendor`، cache و خروجی آزمون را stage نکن.
 
 اگر تست یا رفتار کد با معیار تسک ناسازگار بود، کد را حدس نزن. تست و قرارداد موجود را بررسی کن و blocker را گزارش بده.
 
@@ -314,6 +337,7 @@ T-516 تا T-521 و T-524 DONE با proof هستند. T-522 PROPOSED و منتظ
 آزمون focused:
 suite کامل:
 Pint:
+Graphify:
 معیارهای پذیرفته‌شده:
 فایل‌های مستندات به‌روز‌شده:
 blocker یا کار بعدی:
@@ -356,12 +380,13 @@ scope پایلوت توسط مالک محصول شروع نمی‌شود. قاب
 | T-519 | DONE | Monitoring and incident readiness: health، alert، log امن، queue failure، payment callback و backup integrity؛ proof: ۴۱۱ تست/۲۰۷۲ assertion، focused monitoring ۱۳ تست/۴۷ assertion، Redis restore ۴ تست/۰ skipped، Pint، build چهار app، secret scan و syntax شش script |
 | T-520 | DONE | UX polish و اصلاح ترجمه خطا برای site، store-admin و storefront؛ proof: focused UI ۱۶ تست، suite backend ۴۱۱ تست/۲۰۷۲ assertion، Pint، چهار build، secret scan و بررسی accessibility در build output |
 | T-521 | DONE | Security review، CSP/CORS، auth، rate limit، media isolation و Playwright؛ PostgreSQL suite سبز و مسیر SQLite بازنشسته است. |
-| T-522 | PROPOSED | Pilot scope و acceptance باید ابتدا توسط مالک محصول تأیید شود؛ سپس به sliceهای کوچک تقسیم می‌شود. |
-| T-523 | NEXT | Production restore drill با target عملیاتی، RPO/RTO و owner sign-off |
+| T-522 | PROPOSED | فقط برای pilot عملیاتی؛ محیط `*.test` توسعه و regression است و sign-off پایلوت ندارد. |
+| T-523 | PARKED | Production restore drill فقط پس از برنامهٔ launch، target عملیاتی، RPO/RTO و owner sign-off |
 | T-524-A | DONE | PostgreSQL test DB provisioning, safety checks, env validation |
 | T-524-B | DONE | Added test-only domain config to phpunit.pgsql.xml; 249→1 failures resolved. |
 | T-524-C | DONE | Fixed audit log subject_id: composite string → tenant_id (bigint). Proof: 548 tests, 0 failures. |
 | T-524-D | DONE | Aligned CI and docs to PostgreSQL-only: CI uses Postgres 16 + phpunit.pgsql.xml, provisions beta_bos_test, never beta_bos; phpunit.xml no longer forces SQLite; config validation test added. SQLite retired as official path. |
+| T-527 | ACTIVE (remediation از ۲۰۲۶-۰۹-۲۳) | Gateway مدیریت‌شده تنها مرز قابل اعتماد storefront و store-admin با Core است؛ tenant از credential gateway تعیین می‌شود. نقص browser bootstrap: T-527-D تا رفع و acceptance دوباره ACTIVE است. |
 
 ### قرارداد T-522
 
@@ -526,3 +551,23 @@ T-507 restore drill و T-515 pilot readiness DONE هستند.
 
 مستندات جدید را با ASD-STE100 بنویس: کوتاه، مستقیم، معلوم، بدون تکرار و با یک کاربرد مشخص برای هر فایل.
 ```
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+The detailed, tool-independent policy is in `README.dev.md`, under `Graphify
+knowledge-graph workflow`. Codex agents must also read the installed skill at
+`.codex/skills/graphify/SKILL.md`. When the user types `/graphify`, use that
+skill before doing anything else.
+
+Rules:
+- Before broad exploration of unfamiliar code, or architecture, dependency, caller, consumer, or impact analysis, query the existing graph first. Use it to narrow the source files to inspect; then verify the required implementation details directly.
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Graph relationships are navigation evidence, not runtime proof. Verify every security-sensitive, runtime-dependent, configuration-dependent, or behavior-dependent conclusion against source code and relevant tests. Never claim Graphify was queried when it was not.
+- Never expose secrets or `.env` contents in reports, graph outputs, prompts, or commits.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After graph-relevant code, symbol, relationship, or graph-indexed documentation changes, run `graphify update`, wait for it, and confirm the expected outputs were refreshed. If it fails, report the failure and do not call the graph current. Documentation-only changes need an update only when Graphify covers that documentation.
+- Review the final Git diff. Do not commit generated graph artifacts unless an explicit repository policy requires them. If that policy exists, a whole-file graph diff can be expected and should be reviewed intentionally.

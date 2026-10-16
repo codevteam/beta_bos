@@ -28,7 +28,7 @@ class PageErrorSmokeTest extends TestCase
     public function storefront_returns_404_without_tenant_context(): void
     {
         $this->get('/api/v1/public/products')
-            ->assertNotFound();
+            ->assertUnauthorized();
     }
 
     #[Test]

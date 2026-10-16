@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Helpers\GatewayTestHelper;
 use Tests\TestCase;
 
 /**
@@ -37,7 +38,7 @@ use Tests\TestCase;
  */
 class PilotE2EAcceptanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use GatewayTestHelper, RefreshDatabase;
 
     private const BASE_DOMAIN = 'beta-bos.test';
 
@@ -59,63 +60,217 @@ class PilotE2EAcceptanceTest extends TestCase
 
     private ProductVariant $variant;
 
+    // ── Cookie jar per host ──────────────────────────────────────────────
+    private array $cookieJar = [];
+
     // ── Helpers ───────────────────────────────────────────────────────
 
-    /**
-     * Flush session to clear any cached authenticated user.
-     */
-    private function flushAuthSession(): void
-    {
-        $this->app['session']->flush();
-        $this->app['auth']->forgetGuards();
-    }
+    private array $tenantHosts = [];
 
     /**
-     * Make a store-admin request with Bearer token auth.
-     * Flushes session first to avoid EnsureFrontendRequestsAreStateful
-     * picking up a stale session user.
+     * Make a store-admin request with gateway auth + session cookie (no Bearer token).
+     * Matches DomainAwareAcceptanceTest pattern.
      */
     private function storeAdminRequest(string $method, string $uri, ?string $token = null, array $data = []): TestResponse
     {
-        $this->flushAuthSession();
-
-        $headers = [
-            'Host' => $this->panelHost,
+        // Use panel host for store-admin requests (matches DomainAwareAcceptanceTest pattern)
+        // Don't pass Bearer token - rely on session cookie from login
+        $response = $this->gatewayRequestWithCookies(strtoupper($method), $uri, $this->tenant, $data, null, $this->panelHost, [
             'X-Store-Api-Key' => $this->apiKey,
-        ];
+        ]);
+
+        // Update cookie jar for panel host
+        $this->updateCookieJar($this->panelHost, $response);
+
+        return $response;
+    }
+
+    /**
+     * Make a storefront request with gateway auth (no auth, or customer auth).
+     */
+    private function storefrontRequest(string $method, string $uri, ?User $authUser = null, array $data = [], array $extraHeaders = []): TestResponse
+    {
+        $token = $authUser !== null ? $authUser->createToken('pilot-test')->plainTextToken : null;
+
+        // Add Idempotency-Key for checkout
+        if (strtoupper($method) === 'POST' && $uri === '/api/v1/checkout') {
+            $extraHeaders['Idempotency-Key'] = $extraHeaders['Idempotency-Key'] ?? 'pilot-e2e-checkout-'.uniqid();
+        }
+
+        $response = $this->gatewayRequestWithCookies(strtoupper($method), $uri, $this->tenant, $data, $token, $this->storeHost, array_merge([
+            'X-Store-Api-Key' => $this->apiKey,
+        ], $extraHeaders));
+
+        // Update cookie jar for storefront host
+        $this->updateCookieJar($this->storeHost, $response);
+
+        return $response;
+    }
+
+    /**
+     * Make a storefront browser request (no gateway auth - for testing rejection).
+     */
+    private function storefrontBrowserRequest(string $method, string $uri, array $data = []): TestResponse
+    {
+        $this->tenantHosts[$this->tenant->id] = $this->storeHost;
+
+        $response = $this->browserRequest(strtoupper($method), $uri, $data, null, $this->storeHost);
+        $this->updateCookieJar($this->storeHost, $response);
+
+        return $response;
+    }
+
+    /**
+     * Update cookie jar with cookies from response.
+     */
+    private function updateCookieJar(string $host, TestResponse $response): void
+    {
+        $cookies = $response->headers->getCookies();
+        foreach ($cookies as $cookie) {
+            $this->cookieJar[$host][$cookie->getName()] = $cookie->getValue();
+        }
+    }
+
+    /**
+     * Get cookies for a host as array for request.
+     */
+    private function getCookiesForHost(string $host): array
+    {
+        return $this->cookieJar[$host] ?? [];
+    }
+
+    /**
+     * Make a gateway request with cookie support.
+     */
+    private function gatewayRequestWithCookies(
+        string $method,
+        string $uri,
+        ?Tenant $tenant = null,
+        array $data = [],
+        ?string $token = null,
+        ?string $host = null,
+        array $extraHeaders = []
+    ): TestResponse {
+        $tenant ??= $this->resolveTenantFromHost($host);
+
+        if ($tenant === null) {
+            throw new \LogicException('Tenant must be provided or resolvable from host');
+        }
+
+        // Ensure gateway is provisioned
+        $this->setUpGatewayForTenant($tenant);
+
+        $host ??= $this->tenantHosts[$tenant->id] ?? $tenant->slug.'.'.rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
+
+        $url = $this->absoluteUrl($uri, $host);
+        $path = parse_url($url, PHP_URL_PATH) ?: '/';
+        $query = parse_url($url, PHP_URL_QUERY) ?? '';
+
+        // Compute body hash
+        $bodyHash = '';
+        if (! in_array(strtoupper($method), ['GET', 'HEAD', 'DELETE'], true)) {
+            $hasFile = false;
+            if (is_array($data)) {
+                foreach ($data as $value) {
+                    if ($value instanceof UploadedFile) {
+                        $hasFile = true;
+                        break;
+                    }
+                }
+            }
+            if ($hasFile) {
+                $bodyHash = '';
+            } else {
+                $encoded = json_encode($data);
+                $bodyHash = $encoded !== false ? hash('sha256', $encoded) : '';
+            }
+        }
+        $nonce = bin2hex(random_bytes(32));
+
+        $gateway = $this->tenantGateways[$tenant->id];
+        $secret = $this->tenantGatewaySecrets[$tenant->id];
+
+        $timestamp = time();
+        $canonical = implode("\n", [
+            $gateway->public_id,
+            (string) $timestamp,
+            $nonce,
+            strtoupper($method),
+            $path,
+            $query,
+            $bodyHash,
+        ]);
+        $signature = base64_encode(hash_hmac('sha256', $canonical, $secret, true));
+
+        $headers = array_merge($extraHeaders, [
+            'X-Gateway-Public-Id' => $gateway->public_id,
+            'X-Gateway-Timestamp' => (string) $timestamp,
+            'X-Gateway-Nonce' => $nonce,
+            'X-Gateway-Signature' => $signature,
+        ]);
+
         if ($token !== null) {
             $headers['Authorization'] = 'Bearer '.$token;
         }
 
-        return $this->json(strtoupper($method), 'http://'.$this->panelHost.$uri, $data, $headers);
-    }
-
-    /**
-     * Make a storefront request (no auth, or customer auth).
-     */
-    private function storefrontRequest(string $method, string $uri, ?User $authUser = null, array $data = []): TestResponse
-    {
-        if ($authUser !== null) {
-            return $this->actingAs($authUser, 'web')
-                ->json(strtoupper($method), 'http://'.$this->storeHost.$uri, $data, [
-                    'Host' => $this->storeHost,
-                ]);
+        $tenantId = $tenant->id;
+        if (isset($this->apiKeys[$tenantId]) && ! isset($extraHeaders['X-Store-Api-Key'])) {
+            $headers['X-Store-Api-Key'] = $this->apiKeys[$tenantId];
         }
 
-        // Flush session to ensure no stale auth leaks into storefront requests.
-        $this->flushAuthSession();
+        // Ensure Accept header for JSON
+        if (! isset($headers['Accept'])) {
+            $headers['Accept'] = 'application/json';
+        }
 
-        return $this->json(strtoupper($method), 'http://'.$this->storeHost.$uri, $data, [
-            'Host' => $this->storeHost,
-        ]);
+        // Convert headers to server variables
+        $serverVars = [];
+        foreach ($headers as $key => $value) {
+            $serverVars['HTTP_'.strtoupper(str_replace('-', '_', $key))] = $value;
+        }
+
+        // Add cookies for this host
+        $cookies = $this->getCookiesForHost($host);
+
+        // Separate files from regular data for multipart requests
+        $files = [];
+        $postData = $data;
+        if (is_array($data)) {
+            foreach ($data as $key => $value) {
+                if ($value instanceof UploadedFile) {
+                    $files[$key] = $value;
+                    unset($postData[$key]);
+                }
+            }
+        }
+
+        // Ensure multipart requests expect JSON response for proper ValidationException handling
+        if (! empty($files) && ! isset($headers['Accept'])) {
+            $headers['Accept'] = 'application/json';
+            $serverVars['HTTP_ACCEPT'] = 'application/json';
+        }
+
+        if (! empty($files)) {
+            // Use call() for multipart requests with files
+            $response = $this->call(strtoupper($method), $url, $postData, $cookies, $files, $serverVars);
+        } else {
+            // Use call() for all requests to support cookie passing
+            $response = $this->call(strtoupper($method), $url, $postData, $cookies, [], $serverVars, json_encode($data));
+        }
+
+        auth()->forgetGuards();
+
+        return $response;
     }
 
-    // ── Step 1: Register store ────────────────────────────────────────
+    // ── Step 1: Register store ─────────────────────────────────────────
 
     private function registerStore(): TestResponse
     {
-        $response = $this->withHeaders(['Host' => 'register-pilot.'.self::BASE_DOMAIN])
-            ->postJson('http://register-pilot.'.self::BASE_DOMAIN.'/api/v1/store/register', [
+        $host = 'register-pilot.'.self::BASE_DOMAIN;
+
+        $response = $this->withHeaders(['Host' => $host])
+            ->postJson('http://'.$host.'/api/v1/store/register', [
                 'store_name' => 'Pilot Test Store',
                 'manager_first_name' => 'مهدی',
                 'manager_last_name' => 'رضایی',
@@ -129,6 +284,7 @@ class PilotE2EAcceptanceTest extends TestCase
         $userId = $response->json('user.id');
         $tenantId = $response->json('tenant.id');
         $this->apiKey = $response->json('api_key');
+        $this->apiKeys[$tenantId] = $this->apiKey;
 
         $this->tenant = Tenant::withoutGlobalScopes()->find($tenantId);
         $this->owner = User::withoutGlobalScopes()->find($userId);
@@ -138,6 +294,9 @@ class PilotE2EAcceptanceTest extends TestCase
         $slug = 'store-'.$userId;
         $this->storeHost = $slug.'.'.self::BASE_DOMAIN;
         $this->panelHost = 'panel.'.$slug.'.'.self::BASE_DOMAIN;
+
+        // Register tenant host for gateway auth
+        $this->tenantHosts[$this->tenant->id] = $this->storeHost;
 
         $this->assertDatabaseHas('users', ['email' => 'pilot-owner@example.test']);
         $this->assertDatabaseHas('tenants', ['id' => $tenantId, 'status' => 'active']);
@@ -152,9 +311,8 @@ class PilotE2EAcceptanceTest extends TestCase
         ]);
         $this->assertDatabaseHas('api_keys', ['tenant_id' => $tenantId, 'is_active' => true]);
 
-        // Flush the session from registration so it does not leak into
-        // subsequent store-admin or storefront requests.
-        $this->flushAuthSession();
+        // Provision gateway for this tenant
+        $this->setUpGatewayForTenant($this->tenant);
 
         return $response;
     }
@@ -173,10 +331,6 @@ class PilotE2EAcceptanceTest extends TestCase
             ->assertJsonPath('membership.role', MembershipRole::TenantOwner->value)
             ->assertJsonPath('membership.tenant_id', $this->tenant->id)
             ->assertHeader('X-Request-Id');
-
-        // Flush session after login to prevent session-based auth from
-        // interfering with later customer or token-based requests.
-        $this->flushAuthSession();
 
         return $response;
     }
@@ -321,10 +475,6 @@ class PilotE2EAcceptanceTest extends TestCase
             'role' => MembershipRole::Customer->value,
             'status' => 'active',
         ]);
-
-        // Flush session after customer registration to prevent session-based
-        // auth from leaking into later owner/store-admin requests.
-        $this->flushAuthSession();
     }
 
     // ── Step 7: Add product to cart ───────────────────────────────────
@@ -353,8 +503,10 @@ class PilotE2EAcceptanceTest extends TestCase
 
     // ── Step 8: Checkout with shipping address ────────────────────────
 
-    private function checkout(): TestResponse
+    private function checkout(?string $idempotencyKey = null, int $expectedStatus = 201): TestResponse
     {
+        $idempotencyKey = $idempotencyKey ?? 'pilot-e2e-checkout-'.uniqid();
+
         $payload = [
             'customer_name' => 'سارا احمدی',
             'customer_email' => 'sara.pilot@example.test',
@@ -368,13 +520,11 @@ class PilotE2EAcceptanceTest extends TestCase
             'notes' => 'Please deliver in the morning.',
         ];
 
-        $response = $this->actingAs($this->customer, 'web')
-            ->json('POST', 'http://'.$this->storeHost.'/api/v1/checkout', $payload, [
-                'Host' => $this->storeHost,
-                'Idempotency-Key' => 'pilot-e2e-checkout-001',
-            ]);
+        $response = $this->storefrontRequest('POST', '/api/v1/checkout', $this->customer, $payload, [
+            'Idempotency-Key' => $idempotencyKey,
+        ]);
 
-        $response->assertCreated()
+        $response->assertStatus($expectedStatus)
             ->assertJsonPath('order.status', 'pending_payment')
             ->assertJsonPath('order.total_amount', 3_000_000 + 20_000)
             ->assertJsonPath('order.shipping_fee', 20_000)
@@ -385,10 +535,15 @@ class PilotE2EAcceptanceTest extends TestCase
             ->assertJsonPath('order.items.0.quantity', 2)
             ->assertJsonPath('order.items.0.price', 1_500_000)
             ->assertJsonPath('order.payment.status', 'pending')
-            ->assertJsonPath('payment.provider_payment_id', fn ($v) => str_starts_with($v, 'fake_'))
-            ->assertJsonPath('payment.callback_url', fn ($v) => str_contains($v, '/api/v1/payments/callback'))
-            ->assertJsonPath('payment.callback_payload', fn ($v) => is_string($v))
-            ->assertJsonPath('payment.callback_signature', fn ($v) => ! empty($v));
+            ->assertJsonPath('order.payment.provider_payment_id', fn ($v) => str_starts_with($v, 'fake_'));
+
+        // Only check callback fields on first request (201 expected), not retry (200 expected)
+        // Note: callback fields are at top-level 'payment' in response, not inside 'order.payment'
+        if ($expectedStatus === 201) {
+            $response->assertJsonPath('payment.callback_url', fn ($v) => str_contains($v, '/api/v1/payments/callback'))
+                ->assertJsonPath('payment.callback_payload', fn ($v) => is_string($v))
+                ->assertJsonPath('payment.callback_signature', fn ($v) => ! empty($v));
+        }
 
         $this->variant->refresh();
         $this->assertEquals(48, $this->variant->stock_quantity);
@@ -401,7 +556,7 @@ class PilotE2EAcceptanceTest extends TestCase
             'currency' => 'IRR',
             'shipping_fee' => 20_000,
             'shipping_method' => 'flat_rate',
-            'idempotency_key' => 'pilot-e2e-checkout-001',
+            'idempotency_key' => $idempotencyKey,
         ]);
 
         $this->assertDatabaseHas('payments', [
@@ -409,9 +564,6 @@ class PilotE2EAcceptanceTest extends TestCase
             'status' => PaymentStatus::Pending->value,
             'amount' => 3_020_000,
         ]);
-
-        // Flush session after checkout.
-        $this->flushAuthSession();
 
         return $response;
     }
@@ -424,6 +576,7 @@ class PilotE2EAcceptanceTest extends TestCase
         $callbackPayload = $checkoutResponse->json('payment.callback_payload');
         $callbackSignature = $checkoutResponse->json('payment.callback_signature');
 
+        // Payment callback is excluded from gateway auth - use direct call
         $callbackResponse = $this->call('POST', $callbackUrl, [], [], [], [
             'HTTP_X_SIGNATURE' => $callbackSignature,
             'HTTP_X_STORE_API_KEY' => $this->apiKey,
@@ -581,16 +734,39 @@ class PilotE2EAcceptanceTest extends TestCase
             'role' => MembershipRole::TenantOwner->value,
             'status' => 'active',
         ]);
-        $tokenB = $userB->createToken('test')->plainTextToken;
 
-        $this->flushAuthSession();
+        // Provision gateway for tenant B
+        $this->setUpGatewayForTenant($tenantB);
+
+        // Create panel domain for tenant B
+        $panelHostB = 'panel.'.$tenantB->slug.'.'.self::BASE_DOMAIN;
+        Domain::factory()->for($tenantB)->active()->create([
+            'host' => $panelHostB,
+            'type' => 'store_admin',
+        ]);
+
+        // Login user B via session (same pattern as main test)
+        $loginResponseB = $this->gatewayRequestWithCookies('POST', '/api/v1/store/auth/login', $tenantB, [
+            'email' => $userB->email,
+            'password' => 'password',
+        ], null, $panelHostB, ['X-Store-Api-Key' => $keyB]);
+
+        if ($loginResponseB->status() !== 200) {
+            dump('Login B failed:', $loginResponseB->status(), $loginResponseB->getContent());
+        }
 
         // Tenant B store-admin must not see tenant A's order
-        $this->json('GET', 'http://'.$hostB.'/api/v1/store/orders', [], [
-            'Host' => $hostB,
+        $responseB = $this->gatewayRequestWithCookies('GET', '/api/v1/store/orders', $tenantB, [], null, $panelHostB, [
             'X-Store-Api-Key' => $keyB,
-            'Authorization' => 'Bearer '.$tokenB,
-        ])->assertOk()
+        ]);
+
+        if ($responseB->status() !== 200) {
+            dump('Response status:', $responseB->status());
+            dump('Response body:', $responseB->getContent());
+            dump('Response headers:', $responseB->headers->all());
+        }
+
+        $responseB->assertOk()
             ->assertJsonCount(0, 'orders');
 
         // Tenant B customer must not see tenant A's order
@@ -602,11 +778,9 @@ class PilotE2EAcceptanceTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->actingAs($customerB, 'web')
-            ->json('GET', 'http://'.$hostB.'/api/v1/orders', [], [
-                'Host' => $hostB,
-            ])
-            ->assertOk()
+        $this->gatewayRequest('GET', '/api/v1/orders', $tenantB, [], $customerB->createToken('test')->plainTextToken, $hostB, [
+            'X-Store-Api-Key' => $keyB,
+        ])->assertOk()
             ->assertJsonCount(0, 'orders');
     }
 
@@ -617,12 +791,12 @@ class PilotE2EAcceptanceTest extends TestCase
         $this->loginStoreOwner();
         $this->createCategoryProductVariant();
 
-        // Public storefront products should work without auth.
+        // Public storefront products should work with gateway auth.
         $this->storefrontRequest('get', '/api/v1/public/products')
             ->assertOk();
 
-        // Cart requires customer authentication (not API key).
-        $this->storefrontRequest('get', '/api/v1/cart')
+        // Cart requires customer authentication (not just API key).
+        $this->storefrontBrowserRequest('get', '/api/v1/cart')
             ->assertUnauthorized();
     }
 
@@ -633,9 +807,8 @@ class PilotE2EAcceptanceTest extends TestCase
         $this->loginStoreOwner();
         $this->createCategoryProductVariant();
 
-        $this->flushAuthSession();
-
-        $this->json('POST', 'http://'.$this->storeHost.'/api/v1/checkout', [
+        // Checkout without customer auth should be rejected
+        $this->storefrontBrowserRequest('POST', '/api/v1/checkout', [
             'items' => [['variant_id' => $this->variant->id, 'quantity' => 1]],
             'customer_name' => 'Guest',
             'customer_email' => 'guest@test.test',
@@ -645,9 +818,6 @@ class PilotE2EAcceptanceTest extends TestCase
                 'postal_code' => '12345',
                 'country' => 'IR',
             ],
-        ], [
-            'Host' => $this->storeHost,
-            'Idempotency-Key' => 'guest-checkout-reject',
         ])->assertUnauthorized();
     }
 
@@ -660,32 +830,15 @@ class PilotE2EAcceptanceTest extends TestCase
         $this->registerCustomer();
         $this->addToCart();
 
-        $payload = [
-            'customer_name' => 'سارا احمدی',
-            'customer_email' => 'sara.pilot@example.test',
-            'shipping_address' => [
-                'line1' => 'خیابان ولیعصر ۱۵',
-                'city' => 'تهران',
-                'postal_code' => '1234567890',
-                'country' => 'IR',
-            ],
-        ];
+        $idempotencyKey = 'idempotent-e2e-'.uniqid('', true);
 
-        $r1 = $this->actingAs($this->customer, 'web')
-            ->json('POST', 'http://'.$this->storeHost.'/api/v1/checkout', $payload, [
-                'Host' => $this->storeHost,
-                'Idempotency-Key' => 'idempotent-e2e',
-            ])->assertCreated();
+        $r1 = $this->checkout($idempotencyKey, 201)
+            ->assertCreated();
 
         $orderCount = Order::withoutGlobalScopes()->count();
 
-        $this->flushAuthSession();
-
-        $r2 = $this->actingAs($this->customer, 'web')
-            ->json('POST', 'http://'.$this->storeHost.'/api/v1/checkout', $payload, [
-                'Host' => $this->storeHost,
-                'Idempotency-Key' => 'idempotent-e2e',
-            ])->assertOk();
+        $r2 = $this->checkout($idempotencyKey, 200)
+            ->assertOk();
 
         $this->assertEquals($r1->json('order.id'), $r2->json('order.id'));
         $this->assertEquals($orderCount, Order::withoutGlobalScopes()->count());

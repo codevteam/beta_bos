@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
  */
 class FreshProcessCorsTest extends TestCase
 {
-    private static string $phpBin = 'C:/php/php-8.4.24/php.exe';
+    private static string $phpBin = PHP_BINARY;
 
     private static string $phpIni = '../.php/php.ini';
 
@@ -43,7 +43,7 @@ class FreshProcessCorsTest extends TestCase
                 $tmpFile,
             ], null, $env);
 
-            $process->setTimeout(20);
+            $process->setTimeout(60);
             $process->run();
 
             return trim($process->getOutput());

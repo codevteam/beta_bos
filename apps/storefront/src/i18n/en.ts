@@ -86,6 +86,8 @@ export const messages: Record<string, (params?: Record<string, unknown>) => stri
     'error.forbidden_detail': () => 'You do not have permission to access this page.',
     'error.server_error': () => 'Server error.',
     'error.server_error_detail': () => 'A server error occurred. Please try again later.',
+    'error.invalid_host': () => 'Invalid host',
+    'error.invalid_host_detail': (params) => `This app is served at ${String(params?.expected ?? '')}. You are accessing it from ${String(params?.host ?? '')}.`,
 
     'cart.title': () => 'Shopping Cart',
     'cart.empty': () => 'Your cart is empty.',

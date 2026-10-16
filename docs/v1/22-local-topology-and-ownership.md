@@ -12,8 +12,10 @@
 2. **Store 1:** gateway مستقل، storefront، store-admin و media bridge.
 
 Core از طریق shared edge درخواست دامنه‌های فروشگاه را به store gateway می‌فرستد.
-Store gateway مسیرهای `/api` و `/sanctum` را به API مرکزی می‌فرستد و Host فروشگاه
-را حفظ می‌کند. media bridge فقط دامنه و storage همان فروشگاه را مصرف می‌کند.
+Store gateway همهٔ routeهای allowlistشدهٔ فروشگاه را با credential server-side و
+امضای درخواست به API مرکزی می‌فرستد. Core tenant را از credential gateway تعیین
+می‌کند و Host را فقط به‌عنوان binding ثبت‌شده بررسی می‌کند. media bridge فقط دامنه
+و storage همان فروشگاه را مصرف می‌کند.
 
 ## دامنه‌های توسعه
 

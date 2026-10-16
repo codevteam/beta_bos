@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Domain;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Helpers\ActsAsTenantMember;
 use Tests\TestCase;
@@ -26,24 +27,32 @@ class StoreInfoEndpointTest extends TestCase
     {
         [$tenant] = $this->setUpTenantMember();
 
-        $this->json('GET', 'http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/info')
-            ->assertUnauthorized();
+        $response = $this->browserRequest('get', '/api/v1/store/info', [], null, $this->tenantHosts[$tenant->id]);
+        $response->assertUnauthorized();
     }
 
     public function test_store_info_works_from_panel_host_with_valid_api_key(): void
     {
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
-        $panelHost = config('tenancy.store_admin_host', 'panel.beta-bos.test');
+        $baseDomain = rtrim(config('tenancy.base_domain', 'beta-bos.test'), '.');
+        $panelHost = 'panel.'.$tenant->slug.'.'.$baseDomain;
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey, 'Host' => $panelHost])
-            ->getJson('http://'.$panelHost.'/api/v1/store/info')
+        // Ensure panel domain exists
+        Domain::factory()->for($tenant)->active()->create([
+            'host' => $panelHost,
+            'type' => 'store_admin',
+        ]);
+
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('GET', '/api/v1/store/info', $tenant, [], null, $panelHost, ['X-Store-Api-Key' => $apiKey])
             ->assertOk()
             ->assertJsonPath('slug', $tenant->slug);
     }
 
     public function test_store_info_returns_404_for_unknown_tenant(): void
     {
-        $this->get('/api/v1/store/info', ['Host' => 'unknown.beta-bos.test'])
-            ->assertUnauthorized();
+        $response = $this->browserRequest('get', '/api/v1/store/info', [], null, 'unknown.beta-bos.test');
+        $response->assertUnauthorized();
     }
 }

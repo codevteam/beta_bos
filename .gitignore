@@ -39,5 +39,29 @@ backend/tests/Browser/codecov/
 # Freebuff local state
 .freebuff/
 
+# Restore-drill evidence and backup artifacts are local operational data.
+drill-work/
+
+# Local runtime secrets (never commit credentials)
+.env
+.env.docker
+.env.tmp
+
+# Local agent/tool state
+.codex/
+.kilo/
+
+# Graphify generated knowledge graph
+graphify-out/
+
+# Locally exported docker image artifacts
+docker/image/
+
+# Root workspace test output
+test-results/
+
+# Local dev seeding helper (contains a dummy gateway hash)
+backend/create_gateway.sql
+
 # Package lock (keep committed)
 # package-lock.json

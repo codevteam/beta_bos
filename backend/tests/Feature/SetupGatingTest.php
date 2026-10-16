@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Helpers\GatewayTestHelper;
 use Tests\TestCase;
 
 class SetupGatingTest extends TestCase
 {
-    use RefreshDatabase;
+    use GatewayTestHelper, RefreshDatabase;
 
     public function test_store_register_returns_slug_and_api_key(): void
     {
@@ -54,8 +56,11 @@ class SetupGatingTest extends TestCase
         $tenantId = $response->json('tenant.id');
         $expectedDomain = 'store-'.$response->json('user.id').'.'.config('tenancy.base_domain', 'beta-bos.test');
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post('http://'.$expectedDomain.'/api/v1/store/auth/logout')
+        // Get the tenant to provision gateway
+        $tenant = Tenant::find($tenantId);
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/logout', $tenant, [], null, $expectedDomain, ['X-Store-Api-Key' => $apiKey])
             ->assertNoContent();
     }
 }

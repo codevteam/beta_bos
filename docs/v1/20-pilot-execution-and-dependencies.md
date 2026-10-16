@@ -6,6 +6,7 @@
 
 ## وضعیت فعلی
 
+- محصول در توسعه و رفع نقص است. برنامهٔ launch یا پایلوت عملیاتی تأیید نشده است.
 - سرور واقعی برای deploy آماده نیست.
 - دامنه و برند انتخاب نشده است.
 - درگاه پرداخت انتخاب نشده است.
@@ -16,6 +17,17 @@
 Topology توسعه نهایی شده است: shared edge در core، store gateway مستقل برای
 `store1.test`، `panel.store1.test` و `media.store1.test`، و API/PostgreSQL/Redis
 مرکزی در core. T-522 تا تأیید scope مالک محصول PROPOSED است.
+
+## تصمیم توسعهٔ فعلی — ۲۰۲۶-۰۹-۰۳
+
+- محیط `*.test` فقط محیط توسعه و regression است. این محیط پایلوت یا production نیست.
+- `store1.test` فروشگاه نمونهٔ اصلی است. دادهٔ آن ساختگی است.
+- تست isolation باید دست‌کم یک tenant دوم ساختگی را در سطح backend پوشش دهد. برای آن gateway یا دامنهٔ runtime جدید ساخته نمی‌شود.
+- catalog نمونه شامل پوشاک ساختگی، category، variant، محصول active، محصول draft یا archived و media مجاز است. دادهٔ واقعی مشتری یا فروشگاه وارد repository نمی‌شود.
+- `FakePaymentService` با HMAC-SHA256 sandbox داخلی توسعه است. مبلغ canonical فقط integer `IRR` است. پرداخت واقعی، adapter درگاه و تبدیل یا نمایش تومان در این مرحله تغییر نمی‌کند.
+- email، SMS و push خارجی provision نمی‌شوند. آزمون‌ها فقط delivery record و fake adapter موجود را بررسی می‌کنند.
+- مالک پروژه تنها صاحب sign-off نهایی است. تا اعلام صریح مالک، T-522-D و هر پذیرش پایلوت یا production اجرا نمی‌شود.
+- T-523 تا تعیین برنامهٔ launch، target عملیاتی و owner عملیاتی پارک‌شده است. proof محلی جایگزین آن نیست.
 
 ## تصمیم‌های موردنیاز مالک
 

@@ -1,3 +1,5 @@
+name: beta-bos-drill
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -20,6 +22,13 @@ services:
     volumes:
       - restore_drill_redis:/data
 
+  media-storage:
+    image: alpine:3.20
+    command: ["sh", "-c", "mkdir -p /data/media && tail -f /dev/null"]
+    restart: unless-stopped
+    volumes:
+      - restore_drill_media:/data/media
+
   postgres-tools:
     build:
       context: .
@@ -30,11 +39,27 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      media-storage:
+        condition: service_started
+    environment:
+      TARGET_ENV: restore-drill
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: drill_owner
+      PGPASSWORD: drill_password
+      PGDATABASE: drill_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DIR: /drill-redis-data
+      MEDIA_SOURCE_DIR: /drill-media
+      MEDIA_TARGET_DIR: /drill-media
     volumes:
       - ./scripts:/workspace/scripts:ro
       - ./drill-work:/workspace/drill-work
       - restore_drill_redis:/drill-redis-data
+      - restore_drill_media:/drill-media
 
 volumes:
   restore_drill_postgres:
   restore_drill_redis:
+  restore_drill_media:

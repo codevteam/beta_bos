@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\GatewaySecretRepository;
 use App\Contracts\HashChainService as HashChainServiceInterface;
 use App\Contracts\IntegritySigner;
 use App\Contracts\MediaStorageDriver;
@@ -10,6 +11,7 @@ use App\Contracts\PaymentServiceInterface;
 use App\Contracts\SmsProvider;
 use App\Contracts\TenantRepository;
 use App\Infrastructure\Notifications\NullSmsProvider;
+use App\Infrastructure\Persistence\ArrayGatewaySecretRepository;
 use App\Infrastructure\Persistence\EloquentTenantRepository;
 use App\Infrastructure\Security\Ed25519IntegritySigner;
 use App\Services\DbHashChainService;
@@ -34,6 +36,28 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(TenantContext::class);
         $this->app->bind(TenantRepository::class, EloquentTenantRepository::class);
+        $this->app->singleton(GatewaySecretRepository::class, function (): GatewaySecretRepository {
+            // T-527-B: gateway credentials reach Core only through the runtime
+            // environment as a JSON map of public_id => raw secret. They are
+            // never stored in the database, config cache, files or logs.
+            $repository = new ArrayGatewaySecretRepository;
+
+            $raw = (string) env('GATEWAY_SECRETS');
+
+            if ($raw !== '') {
+                $decoded = json_decode($raw, true);
+
+                if (is_array($decoded)) {
+                    foreach ($decoded as $publicId => $secret) {
+                        if (is_string($publicId) && $publicId !== '' && is_string($secret) && $secret !== '') {
+                            $repository->store($publicId, $secret);
+                        }
+                    }
+                }
+            }
+
+            return $repository;
+        });
         $this->app->bind(SmsProvider::class, NullSmsProvider::class);
         $this->app->bind(IntegritySigner::class, Ed25519IntegritySigner::class);
         $this->app->bind(HashChainServiceInterface::class, DbHashChainService::class);

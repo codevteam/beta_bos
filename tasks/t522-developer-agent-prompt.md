@@ -12,12 +12,14 @@
 - دامنه‌های Store 1: `store1.test`، `panel.store1.test` و `media.store1.test`.
 
 T-521 و T-524 DONE هستند. PostgreSQL 16 روی `beta_bos_test` تنها مسیر رسمی تست
-است. T-522 تا تأیید scope مالک محصول فعال نیست.
+است. T-522 فقط برای پذیرش پایلوت عملیاتی است و تا sign-off صریح مالک فعال نیست.
+محیط `*.test` فقط برای توسعه و regression است.
 
 ## دستور فعلی Developer
 
-فعلاً فقط قرارداد و acceptance plan را آماده کن. هیچ migration، seed، provider یا
-قابلیت جدید commerce را شروع نکن تا مالک محصول scope را تأیید کند.
+فعلاً فقط نقص قابل بازتولید را با regression test رفع کن. هیچ migration، seed
+پایدار، provider خارجی یا قابلیت جدید commerce را شروع نکن. برای تست، فقط از
+دادهٔ ساختگی و `FakePaymentService` استفاده کن.
 
 پس از تأیید مالک، sliceها را دقیقاً به این ترتیب اجرا کن:
 
@@ -108,10 +110,10 @@ backend test path. The development topology is:
 - domains: beta-bos.test, api.beta-bos.test, admin.beta-bos.test,
   store1.test, panel.store1.test, media.store1.test.
 
-T-522 is PROPOSED and requires owner scope approval. Until approval is recorded,
-do documentation-only work: prepare acceptance criteria, dependency list, test
-matrix, manual checklist, and open decisions. Do not create migrations, seed data,
-providers, or new commerce behavior yet.
+T-522 is PROPOSED only for an operational pilot. The current `*.test` environment
+is development-only. Until explicit owner sign-off, work only on reproducible
+defects with a regression test. Do not create persistent seeds, external providers,
+or new commerce behavior.
 
 After owner approval, execute only one slice at a time:
 T-522-A domain binding, then T-522-B catalog/media seed, then T-522-C customer-to-order,

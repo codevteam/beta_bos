@@ -12,11 +12,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Helpers\GatewayTestHelper;
 use Tests\TestCase;
 
 class StoreRecoveryAndRotationTest extends TestCase
 {
-    use RefreshDatabase;
+    use GatewayTestHelper, RefreshDatabase;
 
     #[Test]
     public function recovery_requires_valid_credentials_and_tenant_membership(): void
@@ -27,11 +28,12 @@ class StoreRecoveryAndRotationTest extends TestCase
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['role' => MembershipRole::TenantOwner->value, 'status' => 'active']);
 
-        $response = $this->withHeaders(['Host' => $domain->host])
-            ->post('http://'.$domain->host.'/api/v1/store/auth/recover', [
-                'email' => $user->email,
-                'password' => 'secret',
-            ]);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/store/auth/recover', $tenant, [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host);
 
         $response->assertOk()
             ->assertJsonStructure(['message', 'api_key', 'tenant' => ['id', 'slug', 'name']]);
@@ -46,11 +48,12 @@ class StoreRecoveryAndRotationTest extends TestCase
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['role' => MembershipRole::TenantOwner->value, 'status' => 'active']);
 
-        $this->withHeaders(['Host' => $domain->host, 'Accept' => 'application/json'])
-            ->post('http://'.$domain->host.'/api/v1/store/auth/recover', [
-                'email' => $user->email,
-                'password' => 'wrong',
-            ])
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/recover', $tenant, [
+            'email' => $user->email,
+            'password' => 'wrong',
+        ], null, $domain->host)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     }
@@ -75,11 +78,12 @@ class StoreRecoveryAndRotationTest extends TestCase
             'created_by' => $user->id,
         ]);
 
-        $this->withHeaders(['Host' => $domain->host])
-            ->post('http://'.$domain->host.'/api/v1/store/auth/recover', [
-                'email' => $user->email,
-                'password' => 'secret',
-            ])
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/recover', $tenant, [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host)
             ->assertOk();
 
         $this->assertFalse(ApiKey::where('key_prefix', substr($oldPlainKey, 0, 16))->first()->is_active);
@@ -100,11 +104,13 @@ class StoreRecoveryAndRotationTest extends TestCase
         $userB = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenantB)->for($userB, 'user')->create(['role' => MembershipRole::TenantOwner->value, 'status' => 'active']);
 
-        $this->withHeaders(['Host' => $domainA->host, 'Accept' => 'application/json'])
-            ->post('http://'.$domainA->host.'/api/v1/store/auth/recover', [
-                'email' => $userB->email,
-                'password' => 'secret',
-            ])
+        $this->setUpGatewayForTenant($tenantA);
+        $this->setUpGatewayForTenant($tenantB);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/recover', $tenantA, [
+            'email' => $userB->email,
+            'password' => 'secret',
+        ], null, $domainA->host)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     }
@@ -129,10 +135,11 @@ class StoreRecoveryAndRotationTest extends TestCase
             'created_by' => $user->id,
         ]);
 
-        $response = $this->withHeaders(['Host' => $domain->host, 'X-Store-Api-Key' => $oldPlainKey])
-            ->post('http://'.$domain->host.'/api/v1/store/auth/rotate', [
-                'current_api_key' => $oldPlainKey,
-            ]);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/store/auth/rotate', $tenant, [
+            'current_api_key' => $oldPlainKey,
+        ], null, $domain->host, ['X-Store-Api-Key' => $oldPlainKey]);
 
         $response->assertOk()
             ->assertJsonStructure(['message', 'api_key', 'tenant' => ['id', 'slug', 'name']]);
@@ -149,10 +156,11 @@ class StoreRecoveryAndRotationTest extends TestCase
         $user = User::factory()->create(['password' => Hash::make('secret')]);
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['role' => MembershipRole::TenantOwner->value, 'status' => 'active']);
 
-        $this->withHeaders(['Host' => $domain->host, 'X-Store-Api-Key' => 'sk_invalid'])
-            ->post('http://'.$domain->host.'/api/v1/store/auth/rotate', [
-                'current_api_key' => 'sk_invalid',
-            ])
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/rotate', $tenant, [
+            'current_api_key' => 'sk_invalid',
+        ], null, $domain->host, ['X-Store-Api-Key' => 'sk_invalid'])
             ->assertUnauthorized();
     }
 
@@ -182,10 +190,12 @@ class StoreRecoveryAndRotationTest extends TestCase
             'created_by' => $userB->id,
         ]);
 
-        $this->withHeaders(['Host' => $domainA->host, 'X-Store-Api-Key' => $keyB])
-            ->post('http://'.$domainA->host.'/api/v1/store/auth/rotate', [
-                'current_api_key' => $keyB,
-            ])
+        $this->setUpGatewayForTenant($tenantA);
+        $this->setUpGatewayForTenant($tenantB);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/rotate', $tenantA, [
+            'current_api_key' => $keyB,
+        ], null, $domainA->host, ['X-Store-Api-Key' => $keyB])
             ->assertUnauthorized();
     }
 

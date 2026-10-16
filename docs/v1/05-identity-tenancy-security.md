@@ -6,12 +6,13 @@
 
 ## tenant
 
-- tenant فقط از Host و `tenant.resolve` تعیین می‌شود.
+- tenant در Core فقط از gateway credential معتبر تعیین می‌شود. Host فقط binding ثانویه با tenant gateway است.
 - `tenant_id` از body، query یا route پذیرفته نمی‌شود.
 - مدل tenant-owned از `BelongsToTenant` استفاده می‌کند.
 - منبع tenant دیگر 404 می‌دهد، نه 403.
 - host ناشناخته نباید وجود یا نام فروشگاه را افشا کند.
 - storage، backup، log و support باید tenant-aware باشند.
+- درخواست مستقیم browser به Core، حتی برای catalog عمومی، رد می‌شود.
 
 مدل MVP پایگاه داده مشترک با `tenant_id` اجباری است. طراحی migration و backup باید مهاجرت آینده به database جدا را ممکن نگه دارد.
 
@@ -50,4 +51,3 @@
 ## مالکیت و خروج داده
 
 داده تجاری فروشگاه محرمانه است. فروشگاه باید خروجی داده اصلی، policy حذف، retention backup و مسیر رخداد امنیتی مشخص داشته باشد.
-

@@ -41,6 +41,18 @@ Beta BOS یک modular monolith API-first است. backend منطق دامنه ر�
 - pagination، filter و sort قرارداد استاندارد دارند.
 - rate limit، audit، scope کلید، webhook امضاشده و sandbox پیش‌نیاز API عمومی هستند.
 
+## مرز Gateway فروشگاه
+
+- Browser مشتری و مالک فقط با gateway مدیریت‌شدهٔ همان فروشگاه ارتباط دارد.
+- همهٔ درخواست‌های storefront و store-admin، از جمله catalog عمومی، از gateway عبور می‌کنند.
+- Core API درخواست مستقیم browser را نمی‌پذیرد.
+- gateway با credential server-side و امضای درخواست به Core احراز هویت می‌شود.
+- Core tenant را از gateway credential معتبر تعیین می‌کند. `tenant_id`، store identifier و Host ارسالی browser منبع tenant نیستند.
+- Core Host ثبت‌شده را فقط به‌عنوان binding ثانویه با tenant credential بررسی می‌کند.
+- gateway فقط routeهای allowlistشده را forward می‌کند. headerهای tenant و identity از browser trusted نیستند.
+- credential gateway در secret store یا runtime secret قرار دارد. این مقدار در browser، bundle، log یا پاسخ API نیست.
+- عملیات نوشتن علاوه بر gateway credential به session کاربر و RBAC نیاز دارند.
+
 ## bootstrap فروشگاه
 
 1. app مقدار `slug` و credential محدودشده را دریافت می‌کند.
@@ -53,4 +65,3 @@ secret واقعی نباید در bundle یا پاسخ عمومی قرار گی�
 ## مستندات API
 
 Swagger/OpenAPI مرجع انتشار API عمومی است. `apps/site` باید ورودی عمومی docs و Swagger UI داشته باشد.
-

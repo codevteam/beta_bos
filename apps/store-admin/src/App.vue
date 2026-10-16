@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t } from './i18n';
-import { webAuth, api, getStoredApiKey, getStoredTenantSlug, setStoredTenantSlug, clearAppAuth } from './http';
+import { webAuth, api, getStoredTenantSlug, setStoredTenantSlug, clearAppAuth } from './http';
 import type { StoreInfo, User } from './types';
 
 const route = useRoute();
@@ -16,7 +16,7 @@ const checkingAuth = ref(true);
 const storeInfo = ref<StoreInfo | null>(null);
 const currentUser = ref<User | null>(null);
 
-// P1-9: Sidebar navigation items for authenticated staff
+// Sidebar navigation items for authenticated staff
 const SIDEBAR_ITEMS: Array<{ path: string; labelKey: string; icon: string }> = [
     { path: '/products', labelKey: 'product.list.title', icon: '📦' },
     { path: '/categories', labelKey: 'categories.title', icon: '🏷️' },
@@ -24,17 +24,13 @@ const SIDEBAR_ITEMS: Array<{ path: string; labelKey: string; icon: string }> = [
     { path: '/profile', labelKey: 'nav.profile', icon: '👤' },
 ];
 
-// P1-9: Storefront link
+// Storefront link
 const storefrontUrl = computed(() => {
     const slug = storeInfo.value?.slug;
     if (!slug) return null;
     const baseDomain = import.meta.env.VITE_BASE_DOMAIN || 'beta-bos.test';
     return `http://${slug}.${baseDomain}`;
 });
-
-function hasBootstrap(): boolean {
-    return getStoredApiKey() !== null;
-}
 
 async function checkStoreInfo(): Promise<StoreInfo> {
     const response = await api.get('/store/info');
@@ -57,10 +53,6 @@ async function bootstrap(): Promise<void> {
     storeInfo.value = null;
 
     try {
-        if (!hasBootstrap()) {
-            return;
-        }
-
         storeInfo.value = await checkStoreInfo();
         const slug = storeInfo.value.slug;
         if (slug) {
@@ -99,11 +91,11 @@ onMounted(async () => {
     await bootstrap();
 });
 
-// P1-7: Re-check store info when navigating (handles fresh login)
+// Re-check store info when navigating (handles fresh login)
 watch(
     () => route.fullPath,
     async () => {
-        if (hasBootstrap() && storeInfo.value === null) {
+        if (storeInfo.value === null) {
             try {
                 storeInfo.value = await checkStoreInfo();
             } catch {

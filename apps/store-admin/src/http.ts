@@ -1,17 +1,18 @@
 import axios, { AxiosError } from 'axios';
 
+// T-527-Remediation: browser must never use absolute URLs (127.0.0.1:8000,
+// api.beta-bos.test). API base is always relative so the same-origin browser
+// request goes through the Caddy/gateway fronting the tenant host.
 const apiBaseURL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+
+// Auth base must be same-origin relative too. Never derive an origin from an
+// absolute API URL — that would leak the backend host into the browser.
 let authBaseURL = (import.meta.env.VITE_AUTH_BASE_URL || '').replace(/\/$/, '');
 
-// If no explicit auth base URL, derive from API base URL origin.
-// This prevents relative URLs from hitting the Vite dev server instead of the backend.
 if (!authBaseURL) {
-    try {
-        const apiURL = new URL(apiBaseURL, window.location.origin);
-        authBaseURL = apiURL.origin;
-    } catch {
-        authBaseURL = window.location.origin;
-    }
+    // Relative auth base: same origin as the page. No absolute URL, no
+    // 127.0.0.1, no api.beta-bos.test.
+    authBaseURL = '';
 }
 
 let csrfToken: string | null = null;
@@ -32,22 +33,15 @@ function captureCsrfFromResponse(response: { headers: { 'set-cookie'?: string[] 
 const STORE_API_KEY_STORAGE_KEY = 'store_api_key';
 const TENANT_SLUG_STORAGE_KEY = 'tenant_slug';
 
+// T-527-Remediation: store-admin no longer keeps the API key in localStorage
+// or in request headers. Bootstrap and auth go through session + CSRF only.
+// The gateway credential lives exclusively in the runtime signer process.
 export function getStoredApiKey(): string | null {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    return localStorage.getItem(STORE_API_KEY_STORAGE_KEY);
+    return null;
 }
 
-export function setStoredApiKey(key: string): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    localStorage.setItem(STORE_API_KEY_STORAGE_KEY, key);
-    api.defaults.headers.common['X-Store-Api-Key'] = key;
-    webAuth.defaults.headers.common['X-Store-Api-Key'] = key;
+export function setStoredApiKey(_key: string): void {
+    // No-op: API key is never stored client-side.
 }
 
 export function getStoredTenantSlug(): string | null {
@@ -119,12 +113,6 @@ webAuth.interceptors.request.use((config) => {
     return config;
 });
 
-const storedApiKey = getStoredApiKey();
-if (storedApiKey !== null) {
-    api.defaults.headers.common['X-Store-Api-Key'] = storedApiKey;
-    webAuth.defaults.headers.common['X-Store-Api-Key'] = storedApiKey;
-}
-
 export async function fetchCsrf(): Promise<void> {
     await webAuth.get('/sanctum/csrf-cookie');
 }
@@ -160,11 +148,11 @@ export function validationErrors(error: unknown): Record<string, string> {
 }
 
 export function serverErrorMessage(error: unknown): string {
+    const data = (error instanceof AxiosError ? error.response?.data : undefined) as { code?: string; message?: string } | undefined;
+    if (data?.message) {
+        return translateBackendMessage(data.message);
+    }
     if (error instanceof AxiosError) {
-        const data = error.response?.data as { code?: string; message?: string } | undefined;
-        if (data?.message) {
-            return translateBackendMessage(data.message);
-        }
         if (error.response?.status === 401) {
             return 'auth.unauthorized';
         }

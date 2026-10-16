@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { t } from '../i18n';
-import { fetchCsrf, webAuth, validationErrors, serverErrorMessage } from '../http';
+import { webAuth, validationErrors, serverErrorMessage, isUnauthorized } from '../http';
 
-const route = useRoute();
 const router = useRouter();
 
 const email = ref('');
@@ -13,41 +12,34 @@ const formError = ref('');
 const fieldErrors = ref<Record<string, string>>({});
 const loading = ref(false);
 
-function validateForm(): boolean {
-    fieldErrors.value = {};
-    if (!email.value.trim()) {
-        fieldErrors.value.email = 'auth.login.error.email_required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-        fieldErrors.value.email = 'auth.login.error.email_invalid';
-    }
-    if (!password.value) {
-        fieldErrors.value.password = 'auth.login.error.password_required';
-    }
-    return Object.keys(fieldErrors.value).length === 0;
-}
-
 async function submit(): Promise<void> {
-    if (!validateForm()) {
+    if (!email.value.trim() || !password.value.trim()) {
+        formError.value = 'validation.required';
         return;
     }
+
     loading.value = true;
     formError.value = '';
+    fieldErrors.value = {};
 
     try {
-        await fetchCsrf();
         await webAuth.post('/api/v1/store/auth/login', {
-            email: email.value,
+            email: email.value.trim(),
             password: password.value,
         });
-        const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/products';
-        await router.push(redirect);
+
+        await router.push('/products');
     } catch (error) {
-        const rawErrors = validationErrors(error);
-        if (Object.keys(rawErrors).length > 0) {
-            fieldErrors.value = rawErrors;
-        } else {
-            formError.value = serverErrorMessage(error);
+        if (isUnauthorized(error)) {
+            formError.value = 'auth.invalid_credentials';
+            return;
         }
+        const errs = validationErrors(error);
+        if (Object.keys(errs).length > 0) {
+            fieldErrors.value = errs;
+            return;
+        }
+        formError.value = serverErrorMessage(error);
     } finally {
         loading.value = false;
     }
@@ -56,7 +48,10 @@ async function submit(): Promise<void> {
 
 <template>
     <div class="max-w-md mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-6">
-        <h1 class="text-xl font-bold mb-4 text-center">{{ t('auth.login.title') }}</h1>
+        <h1 class="text-xl font-bold mb-4 text-center">{{ t('app.brand') }}</h1>
+        <p class="text-sm text-gray-600 mb-4 text-center">
+            {{ t('login.description') }}
+        </p>
 
         <form @submit.prevent="submit" novalidate>
             <div class="mb-4">
@@ -70,7 +65,7 @@ async function submit(): Promise<void> {
                     autocomplete="email"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
-                <p v-if="fieldErrors.email" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.email) }}</p>
+                <p v-if="fieldErrors.email" class="text-red-600 text-xs mt-1">{{ fieldErrors.email }}</p>
             </div>
 
             <div class="mb-4">
@@ -84,29 +79,18 @@ async function submit(): Promise<void> {
                     autocomplete="current-password"
                     class="w-full border border-gray-300 rounded px-3 py-2"
                 />
-                <p v-if="fieldErrors.password" class="text-red-600 text-sm mt-1">{{ t(fieldErrors.password) }}</p>
+                <p v-if="fieldErrors.password" class="text-red-600 text-xs mt-1">{{ fieldErrors.password }}</p>
             </div>
 
-            <p v-if="formError" class="text-red-600 text-sm mb-3">
-                {{ t(formError) }}
-            </p>
+            <p v-if="formError" class="text-red-600 text-sm mb-3">{{ t(formError) }}</p>
 
             <button
                 type="submit"
                 :disabled="loading"
                 class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded px-4 py-2 disabled:opacity-50"
             >
-                {{ loading ? t('auth.login.loading') : t('auth.login.submit') }}
+                {{ loading ? t('common.loading') : t('login.submit') }}
             </button>
         </form>
-
-        <div class="flex items-center justify-between text-sm mt-4">
-            <RouterLink to="/register" class="text-blue-600 hover:underline">
-                {{ t('auth.register.have_account') }} {{ t('auth.register.login_link') }}
-            </RouterLink>
-            <RouterLink to="/forgot-password" class="text-blue-600 hover:underline">
-                {{ t('auth.login.forgot') }}
-            </RouterLink>
-        </div>
     </div>
 </template>

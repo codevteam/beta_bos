@@ -5,12 +5,36 @@ services:
       - storefront
       - store-admin
       - media-bridge
+      - gateway-signer
     volumes:
       - ./infra/dev/store1/Caddyfile:/etc/caddy/Caddyfile:ro
     networks:
       devnet:
         aliases:
           - store1-gateway
+
+  gateway-signer:
+    image: node:22-alpine
+    working_dir: /app
+    command: node server.js
+    environment:
+      # T-527-B: the store gateway credential exists only in this process
+      # environment. It is never stored in images, files or the repository.
+      GATEWAY_PUBLIC_ID: ${STORE1_GATEWAY_PUBLIC_ID:?set STORE1_GATEWAY_PUBLIC_ID}
+      GATEWAY_SECRET: ${STORE1_GATEWAY_SECRET:?set STORE1_GATEWAY_SECRET}
+      GATEWAY_UPSTREAM_HOST: api
+      GATEWAY_UPSTREAM_PORT: "8000"
+      GATEWAY_ALLOWED_PREFIXES: /api/v1/,/sanctum/
+    volumes:
+      - ./docker/gateway-signer:/app:ro
+    depends_on:
+      - storefront
+      - store-admin
+    networks:
+      devnet:
+        aliases:
+          - store1-signer
+      api_internal: {}
 
   storefront:
     build:
@@ -20,6 +44,12 @@ services:
         APP_WORKSPACE: '@beta-bos/storefront'
         APP_DIR: apps/storefront
         VITE_APP_HOST: store1.test
+    environment:
+      # T-527-REM: browser must use same-origin gateway paths only. Process
+      # env wins over local .env files in Vite dev, so a stale absolute
+      # VITE_API_BASE_URL (127.0.0.1/api domain) can never reach the browser.
+      VITE_API_BASE_URL: /api/v1
+      VITE_AUTH_BASE_URL: ""
     networks:
       devnet:
         aliases:
@@ -33,6 +63,10 @@ services:
         APP_WORKSPACE: '@beta-bos/store-admin'
         APP_DIR: apps/store-admin
         VITE_APP_HOST: panel.store1.test
+    environment:
+      # T-527-REM: same-origin gateway paths only (see storefront note).
+      VITE_API_BASE_URL: /api/v1
+      VITE_AUTH_BASE_URL: ""
     networks:
       devnet:
         aliases:
@@ -55,8 +89,15 @@ services:
 
 volumes:
   store1_media_data:
+    name: beta_bos_store1_media_data
 
 networks:
   devnet:
     external: true
     name: beta_bos_dev
+  # T-527-B: the internal Core network is owned by the core compose project.
+  # The signer joins it so signed store traffic can reach the API; browser-facing
+  # store containers stay on devnet only.
+  api_internal:
+    external: true
+    name: beta_bos_api_internal

@@ -111,15 +111,15 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_store_admin_can_access_catalog_via_store_prefix(): void
     {
-        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
+        [$tenant, $user, , $token, $apiKey] = $this->setUpTenantMember();
         $category = Category::factory()->for($tenant)->create();
         Product::factory()->for($tenant)->for($category)->create([
             'status' => ProductStatus::Draft,
         ]);
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->actingAs($user)
-            ->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/store/products', $tenant, [], $token, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => $apiKey]);
 
         $response->assertOk()
             ->assertJsonStructure(['products' => [['id', 'name', 'slug', 'status', 'variants', 'media']]]);
@@ -128,14 +128,15 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_store_admin_cannot_access_other_tenant_catalog(): void
     {
-        [$tenantA, $userA, , , $apiKeyA] = $this->setUpTenantMember();
-        [$tenantB, , , , $apiKeyB] = $this->setUpTenantMember();
+        [$tenantA, $userA, , $tokenA, $apiKeyA] = $this->setUpTenantMember();
+        [$tenantB] = $this->setUpTenantMember();
         Category::factory()->for($tenantB)->create();
         Product::factory()->for($tenantB)->create(['status' => ProductStatus::Active]);
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->actingAs($userA)
-            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/products');
+        $this->setUpGatewayForTenant($tenantA);
+        $this->setUpGatewayForTenant($tenantB);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/store/products', $tenantA, [], $tokenA, $this->tenantHosts[$tenantA->id], ['X-Store-Api-Key' => $apiKeyA]);
 
         $response->assertOk()
             ->assertJsonCount(0, 'products');
@@ -170,8 +171,14 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_storefront_requires_tenant_context(): void
     {
-        $response = $this->get('/api/v1/public/products');
-        $response->assertNotFound();
+        // Direct browser request without gateway auth should be rejected (401)
+        // Need to provide a host so route can be resolved, but no gateway signature
+        $tenant = Tenant::factory()->create(['slug' => 'test-tenant']);
+        Domain::factory()->for($tenant)->active()->create(['host' => 'test-tenant.beta-bos.test']);
+        Store::factory()->for($tenant)->create();
+
+        $response = $this->browserRequest('get', '/api/v1/public/products', [], null, 'test-tenant.beta-bos.test');
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -193,10 +200,11 @@ class AppSeparationAcceptanceTest extends TestCase
             'created_by' => $user->id,
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
+        $token = $user->createToken('test')->plainTextToken;
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
-            ->actingAs($user)
-            ->get('http://'.$domain->host.'/api/v1/store/products');
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/store/products', $tenant, [], $token, $domain->host, ['X-Store-Api-Key' => $plainKey]);
 
         $response->assertOk(); // Now has membership, should work
     }
@@ -220,11 +228,12 @@ class AppSeparationAcceptanceTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
-            ->actingAs($user)
-            ->get('/api/v1/store/products', ['Host' => $domain->host]);
+        $this->setUpGatewayForTenant($tenant);
 
-        $response->assertNotFound(); // tenant.resolve returns 404 before tenant.member
+        // Direct browser request without gateway auth should be rejected
+        $response = $this->browserRequest('get', '/api/v1/store/products', [], null, $domain->host, ['X-Store-Api-Key' => $plainKey]);
+
+        $response->assertUnauthorized(); // Direct browser access returns 401
     }
 
     #[Test]
@@ -351,29 +360,28 @@ class AppSeparationAcceptanceTest extends TestCase
     #[Test]
     public function test_api_key_with_write_scope_can_access_store_endpoints(): void
     {
-        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
+        [$tenant, $user] = $this->setUpTenantMember();
+        $token = $user->createToken('test')->plainTextToken;
 
         // Create API key with catalog_write scope
+        $writeKey = 'sk_test_write123456789012345678';
         ApiKey::create([
             'tenant_id' => $tenant->id,
             'name' => 'Write Key',
-            'key_hash' => ApiKey::hashKey('sk_test_write123456789012345678'),
-            'key_prefix' => substr('sk_test_write123456789012345678', 0, 16),
+            'key_hash' => ApiKey::hashKey($writeKey),
+            'key_prefix' => substr($writeKey, 0, 16),
             'scopes' => ['catalog_write'],
             'is_active' => true,
             'created_by' => $user->getKey(),
         ]);
 
-        $response = $this->withHeaders([
-            'X-Store-Api-Key' => 'sk_test_write123456789012345678',
-            'Authorization' => 'Bearer '.$user->createToken('test')->plainTextToken,
-            'Accept' => 'application/json',
-        ])
-            ->post('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products', [
-                'name' => 'Test Product',
-                'slug' => 'test-product',
-                'status' => 'draft',
-            ]);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/store/products', $tenant, [
+            'name' => 'Test Product',
+            'slug' => 'test-product',
+            'status' => 'draft',
+        ], $token, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => $writeKey]);
 
         $response->assertCreated()
             ->assertJsonPath('name', 'Test Product');
@@ -430,13 +438,13 @@ class AppSeparationAcceptanceTest extends TestCase
         Store::factory()->for($tenant)->create();
         $user = User::factory()->create(['password' => Hash::make('secret')]);
 
-        // Without tenant context (no Host header), the route returns 404.
-        $response = $this->postJson('/api/v1/storefront/auth/login', [
+        // Without tenant context (no Host header), direct browser request returns 401
+        $response = $this->browserRequest('post', '/api/v1/storefront/auth/login', [
             'email' => $user->email,
             'password' => 'secret',
-        ]);
+        ], null, $domain->host);
 
-        $response->assertNotFound();
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -459,11 +467,12 @@ class AppSeparationAcceptanceTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
-            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
-                'email' => $user->email,
-                'password' => 'secret',
-            ], null, $domain->host);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/storefront/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host, ['X-Store-Api-Key' => $plainKey]);
 
         $response->assertOk()
             ->assertJsonPath('user.email', $user->email);
@@ -490,11 +499,12 @@ class AppSeparationAcceptanceTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
-                'email' => $user->email,
-                'password' => 'wrong-password',
-            ], null, $domain->host);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/storefront/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ], null, $domain->host, ['X-Store-Api-Key' => $this->apiKeys[$tenant->id]]);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('email');
@@ -524,11 +534,12 @@ class AppSeparationAcceptanceTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
-                'email' => $platformAdmin->email,
-                'password' => 'secret',
-            ], null, $domain->host);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/storefront/auth/login', $tenant, [
+            'email' => $platformAdmin->email,
+            'password' => 'secret',
+        ], null, $domain->host, ['X-Store-Api-Key' => $this->apiKeys[$tenant->id]]);
 
         $response->assertForbidden();
     }
@@ -552,11 +563,12 @@ class AppSeparationAcceptanceTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->tenantRequest('post', '/api/v1/storefront/auth/login', [
-                'email' => $user->email,
-                'password' => 'secret',
-            ], null, $domain->host);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/storefront/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host, ['X-Store-Api-Key' => $this->apiKeys[$tenant->id]]);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('email');
@@ -599,11 +611,13 @@ class AppSeparationAcceptanceTest extends TestCase
 
         TenantMembership::factory()->for($tenantA)->for($user, 'user')->create(['status' => 'active']);
 
+        $this->setUpGatewayForTenant($tenantB);
+
         // User belongs to tenant A only, so login on tenant B's host must fail.
-        $response = $this->tenantRequest('post', '/api/v1/storefront/auth/login', [
+        $response = $this->gatewayRequest('POST', '/api/v1/storefront/auth/login', $tenantB, [
             'email' => $user->email,
             'password' => 'secret',
-        ], null, $hostB);
+        ], null, $hostB, ['X-Store-Api-Key' => $plainKeyB]);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('email');
@@ -616,10 +630,10 @@ class AppSeparationAcceptanceTest extends TestCase
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store1.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
 
-        // Without tenant context (no Host header), the route returns 404.
-        $response = $this->post('/api/v1/storefront/auth/logout');
+        // Direct browser request without gateway auth should be rejected
+        $response = $this->browserRequest('post', '/api/v1/storefront/auth/logout', [], null, $domain->host);
 
-        $response->assertNotFound();
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -649,11 +663,13 @@ class AppSeparationAcceptanceTest extends TestCase
         $this->apiKeys[$tenantB->id] = $plainKeyB;
         $this->tenantHosts[$tenantB->id] = $hostB;
 
+        $this->setUpGatewayForTenant($tenantB);
+
         // Owner belongs to tenant A only, so store-admin login on tenant B's host must fail.
-        $response = $this->tenantRequest('post', '/api/v1/store/auth/login', [
+        $response = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenantB, [
             'email' => $userA->email,
             'password' => 'password',
-        ], null, $hostB);
+        ], null, $hostB, ['X-Store-Api-Key' => $plainKeyB]);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('email');
@@ -678,17 +694,17 @@ class AppSeparationAcceptanceTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
         TenantMembership::factory()->for($tenant)->for($user, 'user')->create(['status' => 'active']);
-        $loginUrl = 'http://'.$domain->host.'/api/v1/storefront/auth/login';
-        $logoutUrl = 'http://'.$domain->host.'/api/v1/storefront/auth/logout';
 
-        $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->post($loginUrl, [
-                'email' => $user->email,
-                'password' => 'secret',
-            ]);
+        $this->setUpGatewayForTenant($tenant);
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->post($logoutUrl);
+        $response = $this->gatewayRequest('POST', '/api/v1/storefront/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host, ['X-Store-Api-Key' => $this->apiKeys[$tenant->id]]);
+
+        $response->assertOk();
+
+        $response = $this->gatewayRequest('POST', '/api/v1/storefront/auth/logout', $tenant, [], null, $domain->host, ['X-Store-Api-Key' => $this->apiKeys[$tenant->id]]);
 
         $response->assertNoContent();
     }

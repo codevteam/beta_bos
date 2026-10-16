@@ -24,11 +24,10 @@ class StoreLoginFlowTest extends TestCase
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $loginResponse = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post("http://{$host}/api/v1/store/auth/login", [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
+        $loginResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey]);
 
         $loginResponse->assertOk()
             ->assertJsonPath('user.email', $user->email)
@@ -38,11 +37,11 @@ class StoreLoginFlowTest extends TestCase
 
         $category = Category::factory()->for($tenant)->create();
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post("http://{$host}/api/v1/store/categories", [
-                'name' => 'Logged-in Category',
-                'slug' => 'logged-in-category',
-            ])->assertCreated()
+        $this->gatewayRequest('POST', '/api/v1/store/categories', $tenant, [
+            'name' => 'Logged-in Category',
+            'slug' => 'logged-in-category',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey])
+            ->assertCreated()
             ->assertJsonPath('name', 'Logged-in Category');
     }
 
@@ -51,14 +50,12 @@ class StoreLoginFlowTest extends TestCase
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post("http://{$host}/api/v1/store/auth/login", [
-                'email' => $user->email,
-                'password' => 'password',
-            ])->assertOk();
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey])->assertOk();
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post("http://{$host}/api/v1/store/auth/logout")
+        $this->gatewayRequest('POST', '/api/v1/store/auth/logout', $tenant, [], null, $host, ['X-Store-Api-Key' => $apiKey])
             ->assertNoContent();
     }
 
@@ -67,11 +64,11 @@ class StoreLoginFlowTest extends TestCase
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->postJson("http://{$host}/api/v1/store/auth/login", [
-                'email' => $user->email,
-                'password' => 'wrong-password',
-            ])->assertUnprocessable()
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey])
+            ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     }
 
@@ -93,11 +90,13 @@ class StoreLoginFlowTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
 
-        $response = $this->withHeaders(['Host' => $domain->host, 'X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->postJson('http://'.$domain->host.'/api/v1/store/auth/login', [
-                'email' => $user->email,
-                'password' => 'secret',
-            ]);
+        // Provision gateway for this tenant
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'secret',
+        ], null, $domain->host, ['X-Store-Api-Key' => $plainKey]);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('email');
@@ -129,11 +128,14 @@ class StoreLoginFlowTest extends TestCase
             ->for($platformAdmin, 'user')
             ->create(['role' => MembershipRole::TenantOwner->value, 'status' => 'active']);
 
-        $this->withHeaders(['Host' => $domain->host, 'X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->postJson('http://'.$domain->host.'/api/v1/store/auth/login', [
-                'email' => $platformAdmin->email,
-                'password' => 'secret',
-            ])->assertForbidden();
+        // Provision gateway for this tenant
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $platformAdmin->email,
+            'password' => 'secret',
+        ], null, $domain->host, ['X-Store-Api-Key' => $plainKey])
+            ->assertForbidden();
     }
 
     public function test_unauthenticated_user_cannot_access_store_api(): void
@@ -141,8 +143,7 @@ class StoreLoginFlowTest extends TestCase
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->withHeaders(['Host' => $host, 'X-Store-Api-Key' => $apiKey])
-            ->getJson('/api/v1/store/products')
+        $this->browserRequest('GET', '/api/v1/store/products', [], null, $host, ['X-Store-Api-Key' => $apiKey])
             ->assertUnauthorized();
     }
 
@@ -159,8 +160,7 @@ class StoreLoginFlowTest extends TestCase
             'password_confirmation' => 'StrongPass1!',
         ];
 
-        $registerResponse = $this->withHeaders(['Host' => $host])
-            ->post('http://'.$host.'/api/v1/store/register', $registerPayload);
+        $registerResponse = $this->browserRequest('POST', '/api/v1/store/register', $registerPayload, null, $host);
 
         $registerResponse->assertOk();
         $registeredUserId = $registerResponse->json('user.id');
@@ -196,8 +196,7 @@ class StoreLoginFlowTest extends TestCase
             'password_confirmation' => 'StrongPass1!',
         ];
 
-        $csrfResponse = $this->withHeaders(['Host' => $host])
-            ->get('http://'.$host.'/sanctum/csrf-cookie');
+        $csrfResponse = $this->browserRequest('GET', '/sanctum/csrf-cookie', [], null, $host);
         $csrfResponse->assertStatus(204);
 
         $xssToken = '';
@@ -210,8 +209,7 @@ class StoreLoginFlowTest extends TestCase
 
         $this->assertNotEmpty($xssToken, 'XSRF-TOKEN cookie should be present after CSRF endpoint hit');
 
-        $response = $this->withHeaders(['Host' => $host, 'X-XSRF-TOKEN' => $xssToken])
-            ->post('http://'.$host.'/api/v1/store/register', $registerPayload);
+        $response = $this->browserRequest('POST', '/api/v1/store/register', $registerPayload, null, $host, ['X-XSRF-TOKEN' => $xssToken]);
 
         $response->assertOk();
     }
@@ -229,16 +227,18 @@ class StoreLoginFlowTest extends TestCase
             'password_confirmation' => 'StrongPass1!',
         ];
 
-        $registerResponse = $this->withHeaders(['Host' => $host])
-            ->post('http://'.$host.'/api/v1/store/register', $registerPayload);
+        $registerResponse = $this->browserRequest('POST', '/api/v1/store/register', $registerPayload, null, $host);
 
         $registerResponse->assertOk();
         $tenantId = $registerResponse->json('tenant.id');
         $apiKey = $registerResponse->json('api_key');
         $expectedDomain = 'store-'.$registerResponse->json('user.id').'.'.config('tenancy.base_domain', 'beta-bos.test');
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post('http://'.$expectedDomain.'/api/v1/store/auth/logout')
+        // After registration, the tenant has a gateway provisioned. Use gatewayRequest for subsequent calls.
+        $tenant = Tenant::find($tenantId);
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/logout', $tenant, [], null, $expectedDomain, ['X-Store-Api-Key' => $apiKey])
             ->assertNoContent();
     }
 
@@ -255,8 +255,7 @@ class StoreLoginFlowTest extends TestCase
             'password_confirmation' => 'StrongPass1!',
         ];
 
-        $registerResponse = $this->withHeaders(['Host' => $host])
-            ->post('http://'.$host.'/api/v1/store/register', $registerPayload);
+        $registerResponse = $this->browserRequest('POST', '/api/v1/store/register', $registerPayload, null, $host);
 
         $registerResponse->assertOk();
         $registeredEmail = $registerResponse->json('user.email');
@@ -266,11 +265,13 @@ class StoreLoginFlowTest extends TestCase
 
         $this->apiKeys[$tenantId] = $apiKey;
 
-        $loginResponse = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post('http://'.$expectedDomain.'/api/v1/store/auth/login', [
-                'email' => $registeredEmail,
-                'password' => 'StrongPass1!',
-            ]);
+        $tenant = Tenant::find($tenantId);
+        $this->setUpGatewayForTenant($tenant);
+
+        $loginResponse = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $registeredEmail,
+            'password' => 'StrongPass1!',
+        ], null, $expectedDomain, ['X-Store-Api-Key' => $apiKey]);
 
         $loginResponse->assertOk()
             ->assertJsonPath('user.email', $registeredEmail)
@@ -298,11 +299,13 @@ class StoreLoginFlowTest extends TestCase
         ]);
         $this->apiKeys[$tenant->id] = $plainKey;
 
-        $this->withHeaders(['X-Tenant-Host' => $host, 'X-Store-Api-Key' => $this->apiKeys[$tenant->id]])
-            ->postJson('http://127.0.0.1:8000/api/v1/store/auth/login', [
-                'email' => 'demo@beta-bos.test',
-                'password' => 'password',
-            ])->assertOk()
+        $this->setUpGatewayForTenant($tenant);
+
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => 'demo@beta-bos.test',
+            'password' => 'password',
+        ], null, $host, ['X-Store-Api-Key' => $plainKey])
+            ->assertOk()
             ->assertJsonPath('user.email', 'demo@beta-bos.test')
             ->assertJsonPath('membership.tenant_id', $tenant->id);
     }

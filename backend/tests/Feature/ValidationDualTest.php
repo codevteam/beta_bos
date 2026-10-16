@@ -25,11 +25,11 @@ class ValidationDualTest extends TestCase
         [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->post('http://'.$host.'/api/v1/store/auth/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ])->assertOk()
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey])
+            ->assertOk()
             ->assertJsonPath('user.email', $user->email);
     }
 
@@ -39,16 +39,16 @@ class ValidationDualTest extends TestCase
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-val-'.$tenant->id.'.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
 
-        $this->withHeaders(['Host' => $domain->host])
-            ->post('/api/v1/store/register', [
-                'slug' => 'validation-store',
-                'store_name' => 'Validation Store',
-                'manager_first_name' => 'Test',
-                'manager_last_name' => 'User',
-                'email' => 'validation-register@example.test',
-                'password' => 'StrongPass1!',
-                'password_confirmation' => 'StrongPass1!',
-            ])->assertOk()
+        $this->browserRequest('POST', '/api/v1/store/register', [
+            'slug' => 'validation-store',
+            'store_name' => 'Validation Store',
+            'manager_first_name' => 'Test',
+            'manager_last_name' => 'User',
+            'email' => 'validation-register@example.test',
+            'password' => 'StrongPass1!',
+            'password_confirmation' => 'StrongPass1!',
+        ], null, $domain->host)
+            ->assertOk()
             ->assertJsonPath('user.email', 'validation-register@example.test');
     }
 
@@ -57,11 +57,12 @@ class ValidationDualTest extends TestCase
         [$tenant, , , $token] = $this->setUpTenantMember();
         $category = Category::factory()->for($tenant)->create();
 
-        $this->tenantRequest('post', '/api/v1/store/products', [
+        $this->gatewayRequest('POST', '/api/v1/store/products', $tenant, [
             'name' => 'Valid Product',
             'category_id' => $category->id,
             'status' => ProductStatus::Draft->value,
-        ], $token)->assertCreated()
+        ], $token)
+            ->assertCreated()
             ->assertJsonPath('name', 'Valid Product');
     }
 
@@ -71,12 +72,13 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/variants', [
+        $this->gatewayRequest('POST', '/api/v1/store/products/'.$product->id.'/variants', $tenant, [
             'sku' => 'VALID-SKU',
             'name' => 'Valid Variant',
             'price' => 1000,
             'status' => 'active',
-        ], $token)->assertCreated()
+        ], $token)
+            ->assertCreated()
             ->assertJsonPath('sku', 'VALID-SKU');
     }
 
@@ -86,10 +88,11 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/media', [
+        $this->gatewayRequest('POST', '/api/v1/store/products/'.$product->id.'/media', $tenant, [
             'file' => UploadedFile::fake()->image('valid.jpg', 800, 600),
             'visibility' => 'public',
-        ], $token)->assertCreated()
+        ], $token)
+            ->assertCreated()
             ->assertJsonPath('original_name', 'valid.jpg');
     }
 
@@ -97,10 +100,11 @@ class ValidationDualTest extends TestCase
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
 
-        $this->tenantRequest('post', '/api/v1/store/api-keys', [
+        $this->gatewayRequest('POST', '/api/v1/store/api-keys', $tenant, [
             'name' => 'Valid Key',
             'scopes' => ['catalog_read'],
-        ], $token)->assertCreated()
+        ], $token)
+            ->assertCreated()
             ->assertJsonPath('api_key.name', 'Valid Key');
     }
 
@@ -128,9 +132,8 @@ class ValidationDualTest extends TestCase
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->postJson('http://'.$host.'/api/v1/store/auth/login', []);
-        $response->assertUnprocessable()
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [], null, $host, ['X-Store-Api-Key' => $apiKey])
+            ->assertUnprocessable()
             ->assertJsonValidationErrors(['email', 'password']);
     }
 
@@ -139,11 +142,11 @@ class ValidationDualTest extends TestCase
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->postJson('http://'.$host.'/api/v1/store/auth/login', [
-                'email' => 'not-an-email',
-                'password' => 'password',
-            ])->assertUnprocessable()
+        $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => 'not-an-email',
+            'password' => 'password',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey])
+            ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     }
 
@@ -153,19 +156,16 @@ class ValidationDualTest extends TestCase
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-val2-'.$tenant->id.'.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
 
-        $response = $this->withHeaders(['Host' => $domain->host])
-            ->postJson('/api/v1/store/register', [
-                'slug' => 'test-store',
-                'store_name' => 'Test Store',
-                'manager_first_name' => 'Test',
-                'manager_last_name' => 'User',
-                'email' => 'shortpass@example.test',
-                'password' => 'Short1!',
-                'password_confirmation' => 'Short1!',
-            ]);
-
-        dump($response->status(), $response->getContent());
-        $response->assertUnprocessable()
+        $this->browserRequest('POST', '/api/v1/store/register', [
+            'slug' => 'test-store',
+            'store_name' => 'Test Store',
+            'manager_first_name' => 'Test',
+            'manager_last_name' => 'User',
+            'email' => 'shortpass@example.test',
+            'password' => 'Short1!',
+            'password_confirmation' => 'Short1!',
+        ], null, $domain->host)
+            ->assertUnprocessable()
             ->assertJsonValidationErrors('password');
     }
 
@@ -175,19 +175,16 @@ class ValidationDualTest extends TestCase
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-val3-'.$tenant->id.'.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
 
-        $response = $this->withHeaders(['Host' => $domain->host])
-            ->postJson('/api/v1/store/register', [
-                'slug' => 'test-store-2',
-                'store_name' => 'Test Store',
-                'manager_first_name' => 'Test',
-                'manager_last_name' => 'User',
-                'email' => 'mismatch@example.test',
-                'password' => 'StrongPass1!',
-                'password_confirmation' => 'DifferentPass1!',
-            ]);
-
-        dump($response->status(), $response->getContent());
-        $response->assertUnprocessable()
+        $this->browserRequest('POST', '/api/v1/store/register', [
+            'slug' => 'test-store-2',
+            'store_name' => 'Test Store',
+            'manager_first_name' => 'Test',
+            'manager_last_name' => 'User',
+            'email' => 'mismatch@example.test',
+            'password' => 'StrongPass1!',
+            'password_confirmation' => 'DifferentPass1!',
+        ], null, $domain->host)
+            ->assertUnprocessable()
             ->assertJsonValidationErrors('password');
     }
 
@@ -195,7 +192,7 @@ class ValidationDualTest extends TestCase
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
 
-        $this->tenantRequest('post', '/api/v1/store/products', [
+        $this->gatewayRequest('POST', '/api/v1/store/products', $tenant, [
             'status' => ProductStatus::Draft->value,
         ], $token)->assertUnprocessable()
             ->assertJsonValidationErrors('name');
@@ -205,7 +202,7 @@ class ValidationDualTest extends TestCase
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
 
-        $this->tenantRequest('post', '/api/v1/store/products', [
+        $this->gatewayRequest('POST', '/api/v1/store/products', $tenant, [
             'name' => 'Test',
             'status' => 'invalid_status',
         ], $token)->assertUnprocessable()
@@ -218,7 +215,7 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/variants', [
+        $this->gatewayRequest('POST', '/api/v1/store/products/'.$product->id.'/variants', $tenant, [
             'price' => 1000,
         ], $token)->assertUnprocessable()
             ->assertJsonValidationErrors('sku');
@@ -230,7 +227,7 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/variants', [
+        $this->gatewayRequest('POST', '/api/v1/store/products/'.$product->id.'/variants', $tenant, [
             'sku' => 'NEG-PRICE',
             'price' => -100,
         ], $token)->assertUnprocessable()
@@ -243,7 +240,7 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/media', [
+        $this->gatewayRequest('POST', '/api/v1/store/products/'.$product->id.'/media', $tenant, [
             'visibility' => 'public',
         ], $token)->assertUnprocessable()
             ->assertJsonValidationErrors('file');
@@ -255,7 +252,7 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $this->tenantRequest('patch', '/api/v1/store/products/'.$product->id.'/media/reorder', [
+        $this->gatewayRequest('PATCH', '/api/v1/store/products/'.$product->id.'/media/reorder', $tenant, [
             'media_asset_ids' => [],
         ], $token)->assertUnprocessable()
             ->assertJsonValidationErrors('media_asset_ids');
@@ -265,7 +262,7 @@ class ValidationDualTest extends TestCase
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
 
-        $this->tenantRequest('post', '/api/v1/store/api-keys', [
+        $this->gatewayRequest('POST', '/api/v1/store/api-keys', $tenant, [
             'scopes' => ['catalog_read'],
         ], $token)->assertUnprocessable()
             ->assertJsonValidationErrors('name');
@@ -297,13 +294,13 @@ class ValidationDualTest extends TestCase
             ->assertJsonValidationErrors('slug');
     }
 
-    // ── Field mismatch contract ────────────────────────────────────────────
+    // ── Field mismatch contract ────────────────────────────────────────
 
     public function test_product_validation_uses_snake_case_matching_vue(): void
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
 
-        $response = $this->tenantRequest('post', '/api/v1/store/products', [
+        $response = $this->gatewayRequest('POST', '/api/v1/store/products', $tenant, [
             'name' => '',
             'category_id' => 'not-a-number',
         ], $token);
@@ -319,7 +316,7 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $response = $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/variants', [
+        $response = $this->gatewayRequest('POST', '/api/v1/store/products/'.$product->id.'/variants', $tenant, [
             'sku' => '',
             'price' => 'not-a-number',
         ], $token);
@@ -335,7 +332,7 @@ class ValidationDualTest extends TestCase
         $category = Category::factory()->for($tenant)->create();
         $product = Product::factory()->for($tenant)->create(['category_id' => $category->id]);
 
-        $response = $this->tenantRequest('post', '/api/v1/store/products/'.$product->id.'/media', [
+        $response = $this->gatewayRequest('POST', '/api/v1/store/products/'.$product->id.'/media', $tenant, [
             'file' => 'not-a-file',
         ], $token);
 
@@ -348,11 +345,10 @@ class ValidationDualTest extends TestCase
         [$tenant, , , , $apiKey] = $this->setUpTenantMember();
         $host = $this->tenantHosts[$tenant->id];
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->postJson('http://'.$host.'/api/v1/store/auth/login', [
-                'email' => 'invalid',
-                'password' => '',
-            ]);
+        $response = $this->gatewayRequest('POST', '/api/v1/store/auth/login', $tenant, [
+            'email' => 'invalid',
+            'password' => '',
+        ], null, $host, ['X-Store-Api-Key' => $apiKey]);
 
         $response->assertUnprocessable();
         $errors = $response->json('errors');
@@ -366,15 +362,14 @@ class ValidationDualTest extends TestCase
         $domain = Domain::factory()->for($tenant)->create(['host' => 'store-val4-'.$tenant->id.'.test', 'status' => 'active']);
         Store::factory()->for($tenant)->create();
 
-        $response = $this->withHeaders(['Host' => $domain->host])
-            ->postJson('/api/v1/store/register', [
-                'store_name' => '',
-                'manager_first_name' => '',
-                'manager_last_name' => '',
-                'email' => 'invalid',
-                'password' => 'Short1!',
-                'password_confirmation' => 'Mismatch1!',
-            ]);
+        $response = $this->browserRequest('POST', '/api/v1/store/register', [
+            'store_name' => '',
+            'manager_first_name' => '',
+            'manager_last_name' => '',
+            'email' => 'invalid',
+            'password' => 'Short1!',
+            'password_confirmation' => 'Mismatch1!',
+        ], null, $domain->host);
 
         $response->assertUnprocessable();
         $errors = $response->json('errors');
@@ -389,7 +384,7 @@ class ValidationDualTest extends TestCase
     {
         [$tenant, , , $token] = $this->setUpTenantMember();
 
-        $response = $this->tenantRequest('post', '/api/v1/store/api-keys', [
+        $response = $this->gatewayRequest('POST', '/api/v1/store/api-keys', $tenant, [
             'expires_at' => 'invalid-date',
         ], $token);
 

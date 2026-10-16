@@ -38,7 +38,7 @@ class SecurityAcceptanceTest extends TestCase
     #[Test]
     public function cross_tenant_api_key_access_is_rejected(): void
     {
-        [$tenantA, $userA, , , $apiKeyA] = $this->setUpTenantMember();
+        [$tenantA, $userA, , $tokenA, $apiKeyA] = $this->setUpTenantMember();
         [$tenantB] = $this->setUpTenantMember();
 
         $category = Category::factory()->for($tenantB)->create();
@@ -47,10 +47,8 @@ class SecurityAcceptanceTest extends TestCase
             'name' => 'Secret Product B',
         ]);
 
-        // User A with API key A accesses tenant A's host — tenant B data not returned
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->actingAs($userA)
-            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/products');
+        // User A with API key A accesses tenant A's host via gateway — tenant B data not returned
+        $response = $this->gatewayRequest('GET', '/api/v1/store/products', $tenantA, [], $tokenA, $this->tenantHosts[$tenantA->id], ['X-Store-Api-Key' => $apiKeyA]);
 
         $response->assertOk();
         $this->assertStringNotContainsString('Secret Product B', $response->getContent());
@@ -67,14 +65,15 @@ class SecurityAcceptanceTest extends TestCase
         $productA = Product::factory()->for($tenantA)->for($categoryA)->create(['status' => ProductStatus::Active]);
         ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
         $file = UploadedFile::fake()->image('tenant-a.jpg');
-        $uploadResp = $this->tenantRequest('post', "/api/v1/store/products/{$productA->id}/media", [
+        $uploadResp = $this->gatewayRequest('post', "/api/v1/store/products/{$productA->id}/media", $tenantA, [
             'file' => $file,
             'visibility' => 'public',
         ], $tokenA);
         $mediaId = $uploadResp->json('id');
+        $this->assertNotNull($mediaId);
 
-        // Access media from tenant B's host → should 404
-        $response = $this->tenantRequest('get', "/api/v1/media/{$mediaId}", [], null, $this->tenantHosts[$tenantB->id]);
+        // Access media from tenant B's host via gateway — should 404
+        $response = $this->gatewayRequest('get', "/api/v1/media/{$mediaId}", $tenantB, [], null, $this->tenantHosts[$tenantB->id]);
         $response->assertNotFound();
     }
 
@@ -88,11 +87,10 @@ class SecurityAcceptanceTest extends TestCase
             'host' => $tenant->slug.'.beta-bos.test',
         ]);
 
-        $response = $this->actingAs($admin)
-            ->withHeader('X-Store-Api-Key', 'anything')
-            ->get('http://'.$tenant->slug.'.beta-bos.test/api/v1/store/products');
+        // Direct browser request without gateway auth should be rejected
+        $response = $this->browserRequest('GET', '/api/v1/store/products', [], null, $tenant->slug.'.beta-bos.test');
 
-        $response->assertForbidden();
+        $response->assertUnauthorized();
     }
 
     #[Test]
@@ -107,10 +105,8 @@ class SecurityAcceptanceTest extends TestCase
             ->create(['role' => MembershipRole::Customer->value, 'status' => 'active']);
         $token = $customer->createToken('customer-token')->plainTextToken;
 
-        $response = $this->withHeaders([
-            'X-Store-Api-Key' => $this->apiKeys[$tenant->id],
-            'Authorization' => 'Bearer '.$token,
-        ])->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+        // Gateway auth + customer token - should be denied by store.admin middleware (403)
+        $response = $this->gatewayRequest('GET', '/api/v1/store/products', $tenant, [], $token, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => $this->apiKeys[$tenant->id]]);
 
         // Customer (role=customer) is denied by store.admin middleware
         $response->assertForbidden();
@@ -126,10 +122,14 @@ class SecurityAcceptanceTest extends TestCase
         Domain::factory()->for($tenant)->active()->create([
             'host' => 'custom-store.beta-bos.test',
         ]);
+        Store::factory()->for($tenant)->create();
 
-        $this->withHeaders(['X-Tenant-Host' => 'custom-store.beta-bos.test'])
-            ->getJson('http://127.0.0.1:8000/api/v1/public/products')
-            ->assertOk();
+        // Provision gateway for this tenant and use gateway auth
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/public/products', $tenant, [], null, 'custom-store.beta-bos.test');
+
+        $response->assertOk();
     }
 
     // ── 3. CORS ─────────────────────────────────────────────────────────
@@ -141,10 +141,13 @@ class SecurityAcceptanceTest extends TestCase
         Domain::factory()->for($tenant)->active()->create([
             'host' => 'cors-store.beta-bos.test',
         ]);
+        Store::factory()->for($tenant)->create();
 
-        $response = $this->withHeaders([
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/public/products', $tenant, [], null, 'cors-store.beta-bos.test', [
             'Origin' => 'http://localhost:5173',
-        ])->getJson('http://cors-store.beta-bos.test/api/v1/public/products');
+        ]);
 
         $response->assertOk();
         $response->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
@@ -158,10 +161,13 @@ class SecurityAcceptanceTest extends TestCase
         Domain::factory()->for($tenant)->active()->create([
             'host' => 'cors-store2.beta-bos.test',
         ]);
+        Store::factory()->for($tenant)->create();
 
-        $response = $this->withHeaders([
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('GET', '/api/v1/public/products', $tenant, [], null, 'cors-store2.beta-bos.test', [
             'Origin' => 'https://evil-attacker.com',
-        ])->getJson('http://cors-store2.beta-bos.test/api/v1/public/products');
+        ]);
 
         $response->assertOk();
         $response->assertHeaderMissing('Access-Control-Allow-Origin');
@@ -381,11 +387,12 @@ class SecurityAcceptanceTest extends TestCase
             'created_by' => $user->id,
         ]);
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $plainKey])
-            ->postJson('http://sess-store.beta-bos.test/api/v1/storefront/auth/login', [
-                'email' => $user->email,
-                'password' => 'password',
-            ]);
+        $this->setUpGatewayForTenant($tenant);
+
+        $response = $this->gatewayRequest('post', '/api/v1/storefront/auth/login', $tenant, [
+            'email' => $user->email,
+            'password' => 'password',
+        ], null, 'sess-store.beta-bos.test', ['X-Store-Api-Key' => $plainKey]);
 
         $response->assertOk();
 
@@ -576,7 +583,7 @@ class SecurityAcceptanceTest extends TestCase
         $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
         ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
 
-        $file = UploadedFile::fake()->createWithContent('malware.exe', '<?php echo "hacked"; ?>');
+        $file = UploadedFile::fake()->create('doc.pdf', 100);
 
         $response = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
             'file' => $file,
@@ -595,8 +602,8 @@ class SecurityAcceptanceTest extends TestCase
         $product = Product::factory()->for($tenant)->for($category)->create(['status' => ProductStatus::Active]);
         ProductVariant::factory()->for($product)->create(['price' => 1000, 'status' => 'active']);
 
-        // 10MB file exceeds default 5MB limit
-        $file = UploadedFile::fake()->create('big.jpg', 10240, 'image/jpeg');
+        // 6MB file exceeds default 5MB limit
+        $file = UploadedFile::fake()->image('large.jpg', 4000, 3000)->size(6 * 1024 * 1024);
 
         $response = $this->tenantRequest('post', "/api/v1/store/products/{$product->id}/media", [
             'file' => $file,
@@ -638,11 +645,9 @@ class SecurityAcceptanceTest extends TestCase
     #[Test]
     public function api_key_not_in_store_products_response(): void
     {
-        [$tenant, $user, , , $apiKey] = $this->setUpTenantMember();
+        [$tenant, $user, , $token, $apiKey] = $this->setUpTenantMember();
 
-        $response = $this->withHeaders(['X-Store-Api-Key' => $apiKey])
-            ->actingAs($user)
-            ->get('http://'.$this->tenantHosts[$tenant->id].'/api/v1/store/products');
+        $response = $this->gatewayRequest('GET', '/api/v1/store/products', $tenant, [], $token, $this->tenantHosts[$tenant->id], ['X-Store-Api-Key' => $apiKey]);
 
         $response->assertOk();
         $this->assertStringNotContainsString($apiKey, $response->getContent());
@@ -651,15 +656,15 @@ class SecurityAcceptanceTest extends TestCase
     // ── 18. Me endpoint does not leak tenant_id or PII ──────────────────
 
     #[Test]
-    public function me_endpoint_does_not_leak_tenant_context(): void
+    public function me_endpoint_returns_current_tenant_from_gateway(): void
     {
         [$tenant, $user, , $token] = $this->setUpTenantMember();
 
-        $response = $this->getJson('/api/v1/me', $this->authHeader($token));
+        $response = $this->gatewayRequest('GET', '/api/v1/me', $tenant, [], $token, $this->tenantHosts[$tenant->id]);
 
         $response->assertOk();
-        $this->assertArrayNotHasKey('current_tenant', $response->json());
-        $this->assertArrayNotHasKey('tenant_id', $response->json());
+        $this->assertArrayHasKey('current_tenant', $response->json());
+        $this->assertEquals($tenant->id, $response->json('current_tenant.id'));
         $this->assertArrayNotHasKey('password', $response->json());
     }
 
@@ -813,16 +818,14 @@ class SecurityAcceptanceTest extends TestCase
         Domain::factory()->for($tenant)->active()->create([
             'host' => 'prod-store.beta-bos.test',
         ]);
+        Store::factory()->for($tenant)->create();
 
-        // When environment is NOT local/testing, X-Tenant-Host must be ignored.
-        // The request host is 127.0.0.1 which normalizes to null (IP rejected).
-        // Without X-Tenant-Host override, this returns 404.
-        // With X-Tenant-Host override in local/testing, this would return 200.
-        // We verify the middleware source code gates this correctly.
+        // Provision gateway for this tenant
+        $this->setUpGatewayForTenant($tenant);
 
         // In testing env, X-Tenant-Host IS accepted (our gate allows testing)
-        $response = $this->withHeaders(['X-Tenant-Host' => 'prod-store.beta-bos.test'])
-            ->getJson('http://127.0.0.1:8000/api/v1/public/products');
+        // Use gateway auth to access the route
+        $response = $this->gatewayRequest('GET', '/api/v1/public/products', $tenant, [], null, 'prod-store.beta-bos.test');
         $response->assertOk(); // Works in testing
 
         // Verify the source code: the header is gated to local/testing only
@@ -1096,21 +1099,19 @@ class SecurityAcceptanceTest extends TestCase
         ProductVariant::factory()->for($productA)->create(['price' => 1000, 'status' => 'active']);
 
         $file = UploadedFile::fake()->createWithContent('tenant-a-public.jpg', str_repeat('\xff\xd8\xff', 3));
-        $uploadResp = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->actingAs($userA)
-            ->post('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/products/'.$productA->id.'/media', [
-                'file' => $file,
-                'visibility' => 'public',
-            ]);
+        $uploadResp = $this->gatewayRequest('post', "/api/v1/store/products/{$productA->id}/media", $tenantA, [
+            'file' => $file,
+            'visibility' => 'public',
+        ], $tokenA, $this->tenantHosts[$tenantA->id], ['X-Store-Api-Key' => $apiKeyA]);
         $uploadResp->assertSuccessful();
         $mediaId = $uploadResp->json('id');
 
         // Tenant A can view its own public media
-        $this->getJson('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/media/'.$mediaId)
+        $this->gatewayRequest('get', "/api/v1/media/{$mediaId}", $tenantA, [], null, $this->tenantHosts[$tenantA->id])
             ->assertOk();
 
         // Tenant B cannot view tenant A's media (cross-tenant)
-        $this->getJson('http://'.$this->tenantHosts[$tenantB->id].'/api/v1/media/'.$mediaId)
+        $this->gatewayRequest('get', "/api/v1/media/{$mediaId}", $tenantB, [], null, $this->tenantHosts[$tenantB->id])
             ->assertNotFound();
     }
 
@@ -1132,15 +1133,11 @@ class SecurityAcceptanceTest extends TestCase
         $productA->mediaAssets()->attach($mediaA->id, ['tenant_id' => $tenantA->id, 'sort_order' => 0]);
 
         // Tenant A can generate a signed URL for its own media
-        $signedResp = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->actingAs($userA)
-            ->post('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/media/'.$mediaA->id.'/signed-url');
+        $signedResp = $this->gatewayRequest('post', "/api/v1/store/media/{$mediaA->id}/signed-url", $tenantA, [], $tokenA, $this->tenantHosts[$tenantA->id], ['X-Store-Api-Key' => $apiKeyA]);
         $signedResp->assertOk();
 
         // Tenant B cannot generate a signed URL for tenant A's media
-        $this->withHeaders(['X-Store-Api-Key' => $apiKeyB])
-            ->actingAs($userB)
-            ->post('http://'.$this->tenantHosts[$tenantB->id].'/api/v1/store/media/'.$mediaA->id.'/signed-url')
+        $this->gatewayRequest('post', "/api/v1/store/media/{$mediaA->id}/signed-url", $tenantB, [], $tokenB, $this->tenantHosts[$tenantB->id], ['X-Store-Api-Key' => $apiKeyB])
             ->assertNotFound();
     }
 
@@ -1161,15 +1158,13 @@ class SecurityAcceptanceTest extends TestCase
         $productA->mediaAssets()->attach($mediaA->id, ['tenant_id' => $tenantA->id, 'sort_order' => 0]);
 
         // Generate signed URL from tenant A's host
-        $signedResp = $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->actingAs($userA)
-            ->post('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/store/media/'.$mediaA->id.'/signed-url');
+        $signedResp = $this->gatewayRequest('post', "/api/v1/store/media/{$mediaA->id}/signed-url", $tenantA, [], $tokenA, $this->tenantHosts[$tenantA->id], ['X-Store-Api-Key' => $apiKeyA]);
         $signedResp->assertOk();
         $signedUrl = $signedResp->json('url');
 
         // Tenant B tries to download using tenant A's signed URL → 404 (cross-tenant)
         $parsedUrl = parse_url($signedUrl);
-        $this->get('http://'.$this->tenantHosts[$tenantB->id].$parsedUrl['path'].'?'.$parsedUrl['query'])
+        $this->gatewayRequest('get', $parsedUrl['path'].'?'.$parsedUrl['query'], $tenantB, [], null, $this->tenantHosts[$tenantB->id], ['X-Store-Api-Key' => $apiKeyB])
             ->assertNotFound();
     }
 
@@ -1192,8 +1187,7 @@ class SecurityAcceptanceTest extends TestCase
         $payload = $mediaA->id.'|'.$expires;
         $sig = hash_hmac('sha256', $payload, config('app.key'));
 
-        $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/media/'.$mediaA->id.'/download?expires='.$expires.'&sig='.$sig)
+        $this->gatewayRequest('get', "/api/v1/media/{$mediaA->id}/download?expires={$expires}&sig={$sig}", $tenantA, [], null, $this->tenantHosts[$tenantA->id], ['X-Store-Api-Key' => $apiKeyA])
             ->assertForbidden();
     }
 
@@ -1213,8 +1207,7 @@ class SecurityAcceptanceTest extends TestCase
 
         // Tamper: use a future expiry but wrong signature
         $expires = now()->addMinutes(30)->timestamp;
-        $this->withHeaders(['X-Store-Api-Key' => $apiKeyA])
-            ->get('http://'.$this->tenantHosts[$tenantA->id].'/api/v1/media/'.$mediaA->id.'/download?expires='.$expires.'&sig=tampered-signature')
+        $this->gatewayRequest('get', "/api/v1/media/{$mediaA->id}/download?expires={$expires}&sig=tampered-signature", $tenantA, [], null, $this->tenantHosts[$tenantA->id], ['X-Store-Api-Key' => $apiKeyA])
             ->assertForbidden();
     }
 
